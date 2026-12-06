@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { socialLinks } from '../data/contact';
 
 interface Props {
   title?: string;
@@ -13,14 +14,6 @@ const {
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const socialLinks = [
-  { label: 'GitHub', href: 'https://github.com/mustafa-shah-tech', icon: 'GH' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/mustafa-shah-1aa739314/', icon: 'in' },
-  { label: 'X', href: 'https://x.com/MUSTAFASHA5028', icon: '𝕏' },
-  { label: 'Instagram', href: 'https://www.instagram.com/shahg0411/', icon: 'IG' },
-  { label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=100084870532232', icon: 'f' },
-  { label: 'TikTok', href: 'https://www.tiktok.com/@mustafashah0411', icon: '♪' },
-];
 ---
 <!doctype html>
 <html lang="en">
@@ -65,13 +58,13 @@ const socialLinks = [
           <a href={`${base}about/`} aria-current={Astro.url.pathname === `${base}about/` ? "page" : undefined}>About</a>
           <a href={`${base}projects/`} aria-current={Astro.url.pathname.startsWith(`${base}projects/`) ? "page" : undefined}>Projects</a>
           <a href={`${base}skills/`} aria-current={Astro.url.pathname === `${base}skills/` ? "page" : undefined}>Skills</a>
-          <a href={`${base}#contact`}>Contact</a>
+          <a href={`${base}contact/`} aria-current={Astro.url.pathname === `${base}contact/` ? "page" : undefined}>Contact</a>
         </div>
         <div class="nav-actions">
           <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme">
             <span aria-hidden="true">◐</span>
           </button>
-          <a class="nav-cta" href="mailto:mustafashah@gmail.com">Let's connect <span aria-hidden="true">↗</span></a>
+          <a class="nav-cta" href={`${base}contact/`}>Let's connect <span aria-hidden="true">↗</span></a>
           <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="nav-links">
             <span></span><span></span>
           </button>
