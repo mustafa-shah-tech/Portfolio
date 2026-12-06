@@ -9,7 +9,7 @@ const projects = allProjects.filter((project) => project.featured).slice(0, 4);
 const skills = coreSkills;
 ---
 <SiteLayout>
-  <main id="main">
+  <main id="main" tabindex="-1">
     <section class="hero section-shell" id="hero">
       <div class="hero-grid container">
         <div class="hero-copy" data-reveal>
@@ -25,7 +25,7 @@ const skills = coreSkills;
             <span><i></i> Web · Software · Automation</span>
           </div>
         </div>
-        <div class="hero-art" data-reveal aria-label="Decorative geometric MS monogram">
+        <div class="hero-art" data-reveal aria-hidden="true">
           <div class="orbit orbit-one"></div>
           <div class="orbit orbit-two"></div>
           <div class="orbit orbit-three"></div>
@@ -71,7 +71,7 @@ const skills = coreSkills;
               <h3>{project.name}</h3>
               <p>{project.description}</p>
               <div class="tech-list">{project.stack.map((item) => <span>{item}</span>)}</div>
-              <a class="project-link" href={`${base}projects/${project.slug}/`}>Explore project <span aria-hidden="true">↗</span></a>
+              <a class="project-link" href={`${base}projects/${project.slug}/`} aria-label={`Explore project: ${project.name}`}>Explore project <span aria-hidden="true">↗</span></a>
             </article>
           ))}
         </div>
