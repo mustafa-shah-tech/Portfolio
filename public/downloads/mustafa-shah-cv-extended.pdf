@@ -1,0 +1,108 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [5 0 R 7 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 3721 >>
+stream
+BT /F2 25 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 788 Tm (MUSTAFA SHAH) Tj ET
+BT /F2 12 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 759 Tm (Software Developer & Web Developer) Tj ET
+BT /F1 10 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 743 Tm (Khyber Pakhtunkhwa, Pakistan) Tj ET
+BT /F1 10 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 729 Tm (Portfolio & contact: mustafa-shah-tech.github.io/Portfolio/contact/) Tj ET
+BT /F1 10 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 715 Tm (GitHub: github.com/mustafa-shah-tech) Tj ET
+BT /F1 10 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 701 Tm (LinkedIn: linkedin.com/in/mustafa-shah-1aa739314/) Tj ET
+BT /F2 12 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 671 Tm (PROFESSIONAL SUMMARY) Tj ET
+0.76 0.80 0.85 RG 0.6 w 50 664 m 545 664 l S
+BT /F1 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 647 Tm (Software and web developer with hands-on, project-based experience building) Tj ET
+BT /F1 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 632 Tm (responsive web applications, desktop utilities and data-driven products. Focused on) Tj ET
+BT /F1 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 617 Tm (practical problem solving, usable interfaces and maintainable implementation.) Tj ET
+BT /F2 12 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 590 Tm (TECHNICAL SKILLS) Tj ET
+0.76 0.80 0.85 RG 0.6 w 50 583 m 545 583 l S
+BT /F1 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 566 Tm (Frontend: HTML, CSS, JavaScript, TypeScript, React, Astro, Tailwind CSS.) Tj ET
+BT /F1 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 551 Tm (Backend and data: Node.js, Express, REST APIs, SQLite, Supabase, Firebase.) Tj ET
+BT /F1 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 536 Tm (Desktop and delivery: Python, PySide6, ADB, Git, GitHub, npm, Vite.) Tj ET
+BT /F2 12 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 509 Tm (PROJECT-BASED EXPERIENCE) Tj ET
+0.76 0.80 0.85 RG 0.6 w 50 502 m 545 502 l S
+BT /F2 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 485 Tm (Independent software development) Tj ET
+BT /F1 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 470 Tm (Developing application interfaces, connecting APIs and data services, debugging) Tj ET
+BT /F1 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 455 Tm (features and iterating on software projects.) Tj ET
+BT /F2 12 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 428 Tm (EDUCATION) Tj ET
+0.76 0.80 0.85 RG 0.6 w 50 421 m 545 421 l S
+BT /F1 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 404 Tm (Diploma in Information Technology - Completed) Tj ET
+BT /F1 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 389 Tm (FSc Pre-Medical - Completed) Tj ET
+BT /F1 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 374 Tm (Diploma in Medical Laboratory Technology - Final semester) Tj ET
+BT /F2 12 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 347 Tm (SELECTED PROJECTS) Tj ET
+0.76 0.80 0.85 RG 0.6 w 50 340 m 545 340 l S
+BT /F2 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 323 Tm (Khaata | JavaScript, Supabase, PWA) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 308.5 Tm (Mobile-first account book with income and itemized expense tracking, account) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 294 Tm (isolation, and daily, monthly and yearly profit summaries.) Tj ET
+BT /F2 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 276.5 Tm (LabTech Pro | Node.js, Express, SQLite) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 262 Tm (Offline-first laboratory management software with patient records, test catalogue,) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 247.5 Tm (reporting and invoicing; distributed as a portable executable.) Tj ET
+BT /F2 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 230 Tm (MedLab AI | React, TypeScript, Firebase, Gemini) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 215.5 Tm (AI-assisted workflow application with voice input, authenticated access and) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 201 Tm (synchronized history.) Tj ET
+BT /F1 9 Tf 0.35 0.39 0.45 rg 1 0 0 1 50 32 Tm (Mustafa Shah | 1 of 2) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 2545 >>
+stream
+BT /F2 20 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 788 Tm (MUSTAFA SHAH) Tj ET
+BT /F2 12 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 764 Tm (Software & Web Developer | Selected projects \(continued\)) Tj ET
+BT /F2 12 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 732 Tm (ADDITIONAL SELECTED PROJECTS) Tj ET
+0.76 0.80 0.85 RG 0.6 w 50 725 m 545 725 l S
+BT /F2 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 708 Tm (Android Inspector Pro | Python, PySide6, ADB) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 693.5 Tm (Windows desktop utility for Android device inspection, hardware diagnostics and) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 679 Tm (integrity checks.) Tj ET
+BT /F2 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 655.5 Tm (SaveMedia | Node.js, Express, yt-dlp) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 641 Tm (Self-hosted media archiving application with format selection and real-time) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 626.5 Tm (progress for authorized personal offline viewing.) Tj ET
+BT /F2 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 603 Tm (LOVCUS | HTML, CSS, JavaScript, Supabase) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 588.5 Tm (Responsive storefront with a searchable catalogue, persistent cart, WhatsApp) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 574 Tm (checkout and administrative dashboard.) Tj ET
+BT /F2 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 550.5 Tm (DevToolbox | HTML, CSS, JavaScript) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 536 Tm (Searchable collection of browser-based developer utilities requiring no backend.) Tj ET
+BT /F2 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 512.5 Tm (LanDrop | Node.js, Express) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 498 Tm (Local-network file-sharing server with QR-based access and multiple-file uploads.) Tj ET
+BT /F2 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 474.5 Tm (LabRef | HTML, CSS, JavaScript) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 460 Tm (Mobile-first reference interface with instant search, category filters and local) Tj ET
+BT /F1 10.5 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 445.5 Tm (browser operation.) Tj ET
+BT /F2 12 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 410 Tm (TECHNICAL FOCUS) Tj ET
+0.76 0.80 0.85 RG 0.6 w 50 403 m 545 403 l S
+BT /F1 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 386 Tm (Responsive web design, API integration, authentication and data isolation, desktop) Tj ET
+BT /F1 11 Tf 0.12 0.16 0.22 rg 1 0 0 1 50 371 Tm (diagnostics, installable web apps and static deployment.) Tj ET
+BT /F1 9 Tf 0.35 0.39 0.45 rg 1 0 0 1 50 32 Tm (Mustafa Shah | 2 of 2) Tj ET
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000191 00000 n 
+0000000266 00000 n 
+0000000402 00000 n 
+0000004174 00000 n 
+0000004310 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+6906
+%%EOF
