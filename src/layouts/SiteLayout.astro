@@ -164,11 +164,13 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
       <div class="container footer-inner">
         <a class="brand footer-brand" href={base}><span class="brand-mark" aria-hidden="true">MS</span><span>Mustafa Shah<span class="brand-period">.</span></span></a>
         <p>Building technology. Solving real problems.</p>
-        <div class="social-links" aria-label="Social profiles">
+        <nav class="social-links" aria-label="Social profiles">
           {socialLinks.map((social) => (
-            <a href={social.href} target="_blank" rel="me noopener noreferrer">{social.label}</a>
+            <a href={social.href} target="_blank" rel="me noopener noreferrer" aria-label={social.label} title={social.label}>
+              <social.Icon width="21" height="21" aria-hidden="true" focusable="false" />
+            </a>
           ))}
-        </div>
+        </nav>
         <small>© {new Date().getFullYear()} Mustafa Shah. Built with care.</small>
       </div>
     </footer>
