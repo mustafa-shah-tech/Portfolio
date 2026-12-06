@@ -1,6 +1,7 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { coreSkills } from '../data/skills';
+import { contact } from '../data/contact';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const projects = [
@@ -53,7 +54,7 @@ const skills = coreSkills;
           <p class="hero-lede">I'm Mustafa Shah — a Software Developer &amp; Web Developer creating useful websites, applications and digital products with a focus on thoughtful experiences and practical results.</p>
           <div class="hero-actions">
             <a class="button button-primary" href="#work">Explore my work <span aria-hidden="true">↘</span></a>
-            <a class="button button-quiet" href="mailto:mustafashah@gmail.com">Get in touch <span aria-hidden="true">↗</span></a>
+            <a class="button button-quiet" href={`${base}contact/`}>Get in touch <span aria-hidden="true">↗</span></a>
           </div>
           <div class="hero-meta">
             <span><i></i> Independent product builder</span>
@@ -126,8 +127,9 @@ const skills = coreSkills;
         <h2>Have an interesting<br /><span>opportunity in mind?</span></h2>
         <p>I'm open to software development roles, meaningful collaborations and opportunities to build useful products.</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="mailto:mustafashah@gmail.com">Email me <span aria-hidden="true">↗</span></a>
-          <a class="button button-quiet" href="https://wa.me/923144928492" target="_blank" rel="noopener noreferrer">Connect on WhatsApp <span aria-hidden="true">↗</span></a>
+          <a class="button button-primary" href={'mailto:'+contact.email}>Email me <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href={contact.whatsapp} target="_blank" rel="noopener noreferrer">Connect on WhatsApp <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href={`${base}contact/`}>All contact options <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </section>
