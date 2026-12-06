@@ -87,6 +87,8 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     <meta name="description" content={description} />
     <meta name="author" content={siteMetadata.name} />
     <meta name="robots" content="index, follow, max-image-preview:large" />
+    <!-- Keep Google's issued tag deployed for ongoing ownership verification. -->
+    <meta name="google-site-verification" content="2atb3w2rKleAuR4HUw4T8SjuD6y237OwVqbJrCCSS_s" />
     <link rel="canonical" href={canonical} />
     <link rel="sitemap" type="application/xml" href={new URL('sitemap-index.xml', home)} />
     <link rel="icon" type="image/png" href={`${base}favicon.png`} />
