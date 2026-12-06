@@ -1,6 +1,7 @@
 export const projects = [
   {
     "repo": "khaata",
+    "sourceAvailable": true,
     "name": "Khaata",
     "slug": "khaata",
     "category": "Business app",
@@ -20,6 +21,7 @@ export const projects = [
   },
   {
     "repo": "LabTech-Pro",
+    "sourceAvailable": false,
     "name": "LabTech Pro",
     "slug": "labtech-pro",
     "category": "Desktop software",
@@ -39,6 +41,7 @@ export const projects = [
   },
   {
     "repo": "medlab-ai",
+    "sourceAvailable": false,
     "name": "MedLab AI",
     "slug": "medlab-ai",
     "category": "AI application",
@@ -59,6 +62,7 @@ export const projects = [
   },
   {
     "repo": "Pixel-Inspector-Pro",
+    "sourceAvailable": true,
     "name": "Android Inspector Pro",
     "slug": "pixel-inspector-pro",
     "category": "Desktop utility",
@@ -79,6 +83,7 @@ export const projects = [
   },
   {
     "repo": "savemedia",
+    "sourceAvailable": false,
     "name": "SaveMedia",
     "slug": "savemedia",
     "category": "Web application",
@@ -98,6 +103,7 @@ export const projects = [
   },
   {
     "repo": "LOVCUS",
+    "sourceAvailable": true,
     "name": "LOVCUS",
     "slug": "lovcus",
     "category": "E-commerce",
@@ -118,6 +124,7 @@ export const projects = [
   },
   {
     "repo": "LabRef",
+    "sourceAvailable": true,
     "name": "LabRef",
     "slug": "labref",
     "category": "Reference tool",
@@ -136,6 +143,7 @@ export const projects = [
   },
   {
     "repo": "devtoolbox",
+    "sourceAvailable": true,
     "name": "DevToolbox",
     "slug": "devtoolbox",
     "category": "Developer tools",
@@ -154,6 +162,7 @@ export const projects = [
   },
   {
     "repo": "LanDrop",
+    "sourceAvailable": true,
     "name": "LanDrop",
     "slug": "landrop",
     "category": "Networking utility",

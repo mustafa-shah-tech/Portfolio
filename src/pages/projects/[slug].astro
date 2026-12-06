@@ -14,7 +14,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <section><h2>Project overview</h2><p>{project.description} The following capabilities and technologies are documented in the project repository.</p></section>
   <section><h2>Key capabilities</h2><ul>{project.features.map(feature=><li>{feature}</li>)}</ul></section>
   <section><h2>Technology stack</h2><ul class="tags">{project.stack.map(tech=><li>{tech}</li>)}</ul></section>
-  <a class="repo" href={'https://github.com/mustafa-shah-tech/'+project.repo} rel="noopener noreferrer">View project repository →</a>
+  {project.sourceAvailable ? (
+    <a class="repo" href={'https://github.com/mustafa-shah-tech/'+project.repo} rel="noopener noreferrer">View project repository →</a>
+  ) : (
+    <a class="repo" href={base+'/contact/'}>Discuss this project →</a>
+  )}
 </main>
 </SiteLayout>
 <style>

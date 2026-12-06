@@ -9,6 +9,7 @@
     "check": "astro check"
   },
   "dependencies": {
+    "@astrojs/sitemap": "^3.7.7",
     "astro": "^5.16.0"
   },
   "devDependencies": {

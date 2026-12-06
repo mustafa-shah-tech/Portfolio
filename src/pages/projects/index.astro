@@ -3,7 +3,7 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import { projects } from '../../data/projects';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<SiteLayout title="Projects | Mustafa Shah" description="Explore software, web applications and developer tools by Mustafa Shah.">
+<SiteLayout pageType="CollectionPage" title="Projects | Mustafa Shah" description="Explore software, web applications and developer tools by Mustafa Shah.">
 <main id="main" class="container directory">
   <header><p class="eyebrow">Selected work</p><h1>Ideas into software.</h1><p>Explore documented projects across web development, desktop software and practical digital tools.</p></header>
   { [true,false].map(featured => <section><h2>{featured ? 'Featured projects' : 'More projects'}</h2><div class="project-grid">
