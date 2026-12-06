@@ -1,0 +1,42 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { projects } from '../data/projects';
+import { skillGroups } from '../data/skills';
+import { contact, socialLinks } from '../data/contact';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const education = [
+  ['Diploma in Information Technology','Completed'],
+  ['FSc Pre-Medical','Completed'],
+  ['Diploma in Medical Laboratory Technology','Final semester'],
+];
+---
+<SiteLayout title="CV | Mustafa Shah — Software & Web Developer" description="Professional CV of Mustafa Shah, including software projects, technical skills, project-based experience and education.">
+<main id="main" class="container cv-page">
+  <header class="cv-header">
+    <p class="eyebrow">Curriculum vitae</p>
+    <h1>Mustafa Shah<span>.</span></h1>
+    <p class="role">Software Developer &amp; Web Developer</p>
+    <p class="muted">{contact.location}</p>
+    <div class="actions">
+      <a class="button button-primary" href={base+'downloads/mustafa-shah-cv.pdf'} download>Download CV · 1 page (PDF) <span aria-hidden="true">↓</span></a>
+      <a class="button button-quiet" href={base+'downloads/mustafa-shah-cv-extended.pdf'} download>Extended CV · 2 pages (PDF) <span aria-hidden="true">↓</span></a>
+    </div>
+    <nav aria-label="CV contact links" class="actions profile-links">
+      <a href={base+'contact/'}>Contact</a>
+      {socialLinks.filter(s=>s.primary).map(s=><a href={s.href} target="_blank" rel="me noopener noreferrer">{s.label} ↗</a>)}
+    </nav>
+  </header>
+  <section><h2>Professional summary</h2><p>Software and web developer with hands-on, project-based experience building responsive web applications, desktop utilities and data-driven products. Focused on practical problem solving, usable interfaces and maintainable implementation.</p></section>
+  <section><h2>Technical skills</h2><div class="skill-grid">{skillGroups.map(group=><div><h3>{group.title}</h3><p>{group.skills.join(' · ')}</p></div>)}</div></section>
+  <section><h2>Project-based experience</h2><h3>Independent software development</h3><p>Developing application interfaces, connecting APIs and data services, debugging features and iterating on software projects. Experience is independent and project-based.</p></section>
+  <section><h2>Selected projects</h2><div class="cv-projects">{projects.map(p=><article><h3><a href={base+'projects/'+p.slug+'/'}>{p.name} <span aria-hidden="true">↗</span></a></h3><p>{p.description}</p><p class="stack">{p.stack.join(' · ')}</p></article>)}</div></section>
+  <section><h2>Education</h2><ul class="education">{education.map(([name,status])=><li><strong>{name}</strong><span>{status}</span></li>)}</ul></section>
+</main>
+</SiteLayout>
+<style>
+.cv-page{max-width:940px;padding-block:clamp(3rem,8vw,7rem)}
+.cv-header{padding:clamp(1.5rem,5vw,3rem);border:1px solid var(--line);border-radius:22px;background:var(--surface)}
+.cv-header h1{font-size:clamp(2.7rem,7vw,5rem);line-height:1.08;letter-spacing:-.065em;margin:0}
+.cv-header h1 span{color:var(--teal)}.role{font-size:clamp(1.1rem,3vw,1.5rem);font-weight:700;margin:1rem 0 .25rem}.muted,section p{color:var(--muted)}.actions{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:1.2rem}.profile-links a,.cv-projects a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+section{margin-top:2.5rem;border-bottom:1px solid var(--line);padding-bottom:1.8rem}h2{font-size:1.5rem;letter-spacing:-.03em}h3{font-size:1rem;margin:.6rem 0 .2rem}.skill-grid,.cv-projects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:1rem}.skill-grid>div,.cv-projects article{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:1rem}.skill-grid p,.cv-projects p{margin:.4rem 0}.stack{font-size:.8rem}.education{list-style:none;padding:0}.education li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;padding:.9rem 0;border-bottom:1px solid var(--line)}.education span{color:var(--muted)}a:focus-visible{outline:2px solid var(--teal);outline-offset:4px}
+</style>
