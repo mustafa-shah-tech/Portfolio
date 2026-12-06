@@ -58,6 +58,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
           <a href={`${base}about/`} aria-current={Astro.url.pathname === `${base}about/` ? "page" : undefined}>About</a>
           <a href={`${base}projects/`} aria-current={Astro.url.pathname.startsWith(`${base}projects/`) ? "page" : undefined}>Projects</a>
           <a href={`${base}skills/`} aria-current={Astro.url.pathname === `${base}skills/` ? "page" : undefined}>Skills</a>
+          <a href={`${base}cv/`} aria-current={Astro.url.pathname === `${base}cv/` ? "page" : undefined}>CV</a>
           <a href={`${base}contact/`} aria-current={Astro.url.pathname === `${base}contact/` ? "page" : undefined}>Contact</a>
         </div>
         <div class="nav-actions">
