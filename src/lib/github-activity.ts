@@ -40,14 +40,17 @@ function readActivity(item: unknown): Activity | undefined {
 
 export async function loadGitHubActivity(fetcher: typeof fetch = fetch) {
   const checkedAt = new Date().toISOString();
+  const request = () => fetcher(`https://api.github.com/users/${GITHUB_OWNER}/events/public?per_page=30`, {
+    headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10' },
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.timeout(6_000),
+  }).catch(() => null);
+
   try {
-    const response = await fetcher(`https://api.github.com/users/${GITHUB_OWNER}/events/public?per_page=30`, {
-      headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10' },
-      credentials: 'omit',
-      redirect: 'error',
-      signal: AbortSignal.timeout(6_000),
-    });
-    if (!response.ok) return { checkedAt, events: null };
+    let response = await request();
+    if (!response || response.status >= 500) response = await request();
+    if (!response?.ok) return { checkedAt, events: null };
     const items: unknown = await response.json();
     if (!Array.isArray(items)) return { checkedAt, events: null };
     const events = items.map(readActivity).filter((event): event is Activity => event !== undefined);
@@ -56,4 +59,11 @@ export async function loadGitHubActivity(fetcher: typeof fetch = fetch) {
   } catch {
     return { checkedAt, events: null };
   }
+}
+
+let snapshot: ReturnType<typeof loadGitHubActivity> | undefined;
+
+export function getGitHubActivity() {
+  if (import.meta.env.DEV) return loadGitHubActivity();
+  return snapshot ??= loadGitHubActivity();
 }

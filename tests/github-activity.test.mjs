@@ -36,3 +36,21 @@ test('distinguishes an empty feed from a failed or malformed response', async ()
   assert.equal((await loadGitHubActivity(async () => Response.json({}))).events, null);
   assert.equal((await loadGitHubActivity(() => Promise.reject(new Error('network')))).events, null);
 });
+
+test('retries a transient failure once and skips retries when rate limited', async () => {
+  let attempts = 0;
+  const recovered = await loadGitHubActivity(() => {
+    attempts += 1;
+    return Promise.resolve(attempts === 1 ? new Response(null, { status: 503 }) : Response.json([event(1)]));
+  });
+  assert.equal(attempts, 2);
+  assert.equal(recovered.events.length, 1);
+
+  attempts = 0;
+  const limited = await loadGitHubActivity(() => {
+    attempts += 1;
+    return Promise.resolve(new Response(null, { status: 429 }));
+  });
+  assert.equal(attempts, 1);
+  assert.equal(limited.events, null);
+});

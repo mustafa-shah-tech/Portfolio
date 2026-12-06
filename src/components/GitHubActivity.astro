@@ -1,9 +1,9 @@
 ---
 import { GITHUB_OWNER } from '../lib/github-repositories.mjs';
-import { loadGitHubActivity } from '../lib/github-activity';
+import { getGitHubActivity } from '../lib/github-activity';
 interface Props { limit?: number }
 const { limit = 6 } = Astro.props;
-const { events, checkedAt } = await loadGitHubActivity();
+const { events, checkedAt } = await getGitHubActivity();
 const visibleEvents = events?.slice(0, limit);
 const format = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'Asia/Karachi' });
 ---
