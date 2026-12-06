@@ -64,6 +64,8 @@ export const projects = [
     "category": "Desktop utility",
     "description": "A Windows application for inspecting Android devices through ADB.",
     "stack": [
+      "Python",
+      "PySide6",
       "ADB",
       "Android",
       "Windows"
