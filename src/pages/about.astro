@@ -1,6 +1,6 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-const base = import.meta.env.BASE_URL;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const education = [
   { title: 'Diploma in Information Technology', status: 'Completed', detail: 'A foundation in information technology and computing.' },
   { title: 'FSc Pre-Medical', status: 'Completed', detail: 'Completed intermediate pre-medical studies.' },
@@ -13,7 +13,7 @@ const education = [
       <div data-reveal><p class="eyebrow"><span class="status-dot"></span> ABOUT ME <span class="eyebrow-line"></span> MUSTAFA SHAH</p>
         <h1>Curious by nature.<br /><span>Driven to build.</span></h1>
         <p class="about-lede">I'm a software and web developer who enjoys turning ideas into practical digital products. I like understanding how things work, solving problems step by step and creating experiences that feel clear and useful.</p>
-        <div class="about-actions"><a class="button button-primary" href={`${base}#work`}>Explore my projects <span aria-hidden="true">↗</span></a><a class="button button-quiet" href="https://www.linkedin.com/in/mustafa-shah-1aa739314/" target="_blank" rel="noopener noreferrer">Connect on LinkedIn <span aria-hidden="true">↗</span></a></div>
+        <div class="about-actions"><a class="button button-primary" href={`${base}projects/`}>Explore my projects <span aria-hidden="true">↗</span></a><a class="button button-quiet" href="https://www.linkedin.com/in/mustafa-shah-1aa739314/" target="_blank" rel="noopener noreferrer">Connect on LinkedIn <span aria-hidden="true">↗</span></a></div>
       </div>
       <aside class="about-mark" data-reveal aria-label="Mustafa Shah monogram"><div class="mark-core"><span>MUSTAFA SHAH</span><strong>MS<span>.</span></strong><small>BUILDING WITH PURPOSE</small></div></aside>
     </div></section>
@@ -32,7 +32,7 @@ const education = [
       <div class="section-heading"><div><div class="section-label"><span>03</span> EDUCATION</div><h2>A foundation for <span>continuous learning.</span></h2></div></div>
       <div class="education-list">{education.map((item, index) => <article class="education-item" data-reveal><span class="education-index">0{index + 1}</span><div><h3>{item.title}</h3><p>{item.detail}</p></div><span class="education-status">{item.status}</span></article>)}</div>
     </div></section>
-    <section class="about-next"><div class="container next-panel" data-reveal><div class="section-label"><span>04</span> LOOKING AHEAD</div><h2>Always learning.<br /><span>Always building.</span></h2><p>I'm interested in opportunities where I can keep developing my skills, work with thoughtful people and help turn useful ideas into reliable software.</p><a class="button button-primary" href="mailto:mustafashah@gmail.com">Get in touch <span aria-hidden="true">↗</span></a></div></section>
+    <section class="about-next"><div class="container next-panel" data-reveal><div class="section-label"><span>04</span> LOOKING AHEAD</div><h2>Always learning.<br /><span>Always building.</span></h2><p>I'm interested in opportunities where I can keep developing my skills, work with thoughtful people and help turn useful ideas into reliable software.</p><a class="button button-primary" href={`${base}contact/`}>Get in touch <span aria-hidden="true">↗</span></a></div></section>
   </main>
 </SiteLayout>
 <style>
