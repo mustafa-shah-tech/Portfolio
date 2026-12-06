@@ -1,0 +1,31 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { contact, socialLinks } from '../data/contact';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<SiteLayout title="Contact | Mustafa Shah" description="Connect with Mustafa Shah for software development career opportunities, professional networking and product collaborations.">
+  <main id="main" class="container contact-page">
+    <header class="contact-hero">
+      <p class="eyebrow"><span class="status-dot"></span> OPEN TO OPPORTUNITIES</p>
+      <h1>Good ideas start<br/><span>with a conversation.</span></h1>
+      <p>I'm interested in software and web development roles, professional connections and opportunities to collaborate on useful technology.</p>
+      <div class="location"><span aria-hidden="true">◎</span> {contact.location}</div>
+    </header>
+    <section aria-labelledby="direct-heading">
+      <h2 id="direct-heading">Get in touch</h2>
+      <div class="contact-grid">
+        <article class="contact-card"><span class="contact-mark" aria-hidden="true">@</span><h3>Email</h3><p>For career opportunities, project discussions and professional inquiries.</p><a class="button button-primary" href={'mailto:'+contact.email}>Send an email <span aria-hidden="true">↗</span></a></article>
+        <article class="contact-card"><span class="contact-mark" aria-hidden="true">WA</span><h3>WhatsApp</h3><p>For direct conversations and professional introductions.</p><a class="button button-quiet" href={contact.whatsapp} target="_blank" rel="noopener noreferrer">Open WhatsApp <span aria-hidden="true">↗</span></a></article>
+      </div>
+    </section>
+    <section aria-labelledby="professional-heading">
+      <h2 id="professional-heading">Professional profiles</h2>
+      <div class="contact-grid">{socialLinks.filter(s=>s.primary).map(s=><article class="contact-card"><span class="contact-mark" aria-hidden="true">{s.icon}</span><h3>{s.label}</h3><p>{s.description}</p><a class="text-link" href={s.href} target="_blank" rel="me noopener noreferrer">Visit {s.label} <span aria-hidden="true">↗</span></a></article>)}</div>
+    </section>
+    <section aria-labelledby="social-heading"><h2 id="social-heading">Elsewhere online</h2><div class="social-grid">{socialLinks.filter(s=>!s.primary).map(s=><a class="social-card" href={s.href} target="_blank" rel="me noopener noreferrer"><span class="contact-mark" aria-hidden="true">{s.icon}</span><span>{s.label}</span><span class="arrow" aria-hidden="true">↗</span></a>)}</div></section>
+    <section class="context"><h2>What I'm building</h2><p>Take a look at my software projects and technology stack to learn more about my work.</p><div class="actions"><a class="button button-primary" href={base+'projects/'}>Explore projects</a><a class="button button-quiet" href={base+'skills/'}>View skills</a></div></section>
+  </main>
+</SiteLayout>
+<style>
+.contact-page{padding-block:clamp(3rem,8vw,7rem)}.contact-hero{max-width:760px;margin-bottom:3.5rem}.contact-hero h1{font-size:clamp(2.5rem,6vw,5rem);line-height:1.08;letter-spacing:-.065em;margin:0 0 1.5rem}.contact-hero h1 span{color:var(--blue)}.contact-hero p:not(.eyebrow),.contact-card p,.context p{color:var(--muted);max-width:62ch}.location{color:var(--muted);font-size:.9rem;display:flex;gap:.5rem;align-items:center}.location span{color:var(--teal)}section{margin-block:3rem}.contact-grid,.social-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:1rem}.contact-card,.context,.social-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:clamp(1.25rem,3vw,2rem)}.contact-card{display:flex;flex-direction:column;align-items:flex-start;gap:.65rem}.contact-mark{width:44px;height:44px;display:grid;place-items:center;flex-shrink:0;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised);font:500 15px var(--mono);color:var(--teal)}.contact-card h3,.contact-card p{margin:0}.contact-card a{margin-top:auto}.social-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}.social-card{display:flex;gap:.8rem;align-items:center;padding:1rem;font-weight:700}.arrow{margin-left:auto;color:var(--muted)}.social-card:hover{border-color:var(--teal)}.actions{display:flex;flex-wrap:wrap;gap:.75rem}a:focus-visible{outline:2px solid var(--teal);outline-offset:4px}
+</style>
