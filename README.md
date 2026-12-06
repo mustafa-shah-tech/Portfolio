@@ -98,8 +98,10 @@ Every page links to the generated sitemap index in its HTML head. No artificial 
 
 A `robots.txt` file only controls crawling at the host root, `https://mustafa-shah-tech.github.io/robots.txt`. A file at `/Portfolio/robots.txt` cannot govern crawling. This project does not deploy the legacy root `robots.txt` into its subdirectory or claim to control the account-level host. See [Google's robots.txt guidance](https://developers.google.com/crawling/docs/robots-txt/create-robots-txt).
 
-### Search Console follow-up
+### Google Search Console
 
-After deployment, the site owner can verify the URL-prefix property `https://mustafa-shah-tech.github.io/Portfolio/` in Google Search Console, submit `sitemap-index.xml`, and inspect the homepage and About page. A verification file or token must come from the actual Search Console account; none is fabricated or preconfigured here.
+The URL-prefix property is `https://mustafa-shah-tech.github.io/Portfolio/`. The shared layout in `src/layouts/SiteLayout.astro` contains the exact HTML verification tag issued by Google Search Console for the owner's account. Keep this tag deployed after verification: Google periodically [rechecks ownership](https://support.google.com/webmasters/answer/9008080). Preserve any other owners' verification tokens if additional methods are added later.
+
+In Search Console, submit `sitemap-index.xml` for this property, then inspect the homepage and About page. The full sitemap URL is `https://mustafa-shah-tech.github.io/Portfolio/sitemap-index.xml`. A successful sitemap fetch confirms that Google can read the sitemap; it does not mean every listed page has been crawled or indexed. Search Console is the source of truth for verification, sitemap processing and indexing status.
 
 Use [Google's Rich Results Test](https://search.google.com/test/rich-results) to assess the deployed About page. The repository's build and structural checks are not a substitute for Google's own validation. Structured data and sitemaps help describe and discover content; they do not guarantee indexing, rich results or a Knowledge Panel. See [ProfilePage documentation](https://developers.google.com/search/docs/appearance/structured-data/profile-page) and [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
