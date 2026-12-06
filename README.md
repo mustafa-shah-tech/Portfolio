@@ -65,7 +65,9 @@ The directory reflects visibility at build time. A newly private or deleted repo
 
 ## Accessibility and font loading
 
-The shared layout provides a keyboard skip link, a focusable main-content target, visible focus indicators and a mobile navigation disclosure. Opening the mobile navigation focuses its first link; Escape returns focus to the toggle. Leaving the navigation or switching to the desktop breakpoint closes the disclosure. The theme control announces the theme it will switch to. Decorative monograms are hidden from assistive technology, and repeated project links include the project name in their accessible label.
+The shared layout provides a keyboard skip link, a focusable main-content target and visible focus indicators. On screens up to 800px, the menu opens a right-side push drawer: the entire page, including its header, slides left to make room. The drawer uses a native modal dialog outside the moving page wrapper, keeping focus inside the navigation and the background inactive. Its close button receives initial focus. Close, Escape, tapping the exposed page or choosing a link dismisses it; focus returns to the opener when appropriate. Switching to desktop closes the drawer and restores ordinary navigation.
+
+The drawer locks background scrolling while open, preserves the current scroll position, and respects reduced motion. Its navigation remains available as ordinary header links without JavaScript or modal-dialog support. Desktop and mobile links share one source list. The theme control announces the theme it will switch to. Decorative monograms are hidden from assistive technology, and repeated project links include the project name in their accessible label.
 
 Page content is visible before JavaScript runs. Reveal animations respect reduced motion and immediately reveal keyboard-focused content. The light/dark secondary text colors and primary-button gradient use stronger contrast. These improvements do not constitute a complete assistive-technology or WCAG conformance certification.
 
