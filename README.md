@@ -1,67 +1,72 @@
-# Mustafa Shah | Professional Portfolio
-> Bridging the Gap Between Healthcare Expertise and Technical Innovation.
+# Mustafa Shah | Software & Web Developer
 
-![Portfolio Preview](assets/mustafa.png)
+**Building Technology. Solving Real Problems.**
 
-This repository hosts a high-performance, responsive personal portfolio built with a focus on **Vanilla Web Technologies**. It serves as a showcase of my dual expertise as a **Medical Laboratory Technician** and an **Innovative Developer**, focusing on practical automation and high-end UI/UX.
+A personal portfolio for Mustafa Shah, a Software Developer & Web Developer building practical web applications, desktop utilities and digital products.
 
----
+[Visit the portfolio](https://mustafa-shah-tech.github.io/Portfolio/) · [Projects](https://mustafa-shah-tech.github.io/Portfolio/projects/) · [CV](https://mustafa-shah-tech.github.io/Portfolio/cv/) · [Contact](https://mustafa-shah-tech.github.io/Portfolio/contact/)
 
-## 🔬 Mission & Strategy
-My journey is defined by a unique intersection: leveraging technical precision from the medical field to build robust, user-centric software solutions. This portfolio is designed to demonstrate:
-- **Technical Rigor**: Performance-first code architecture.
-- **Visual Excellence**: Premium, interactive UI elements without heavy frameworks.
-- **Practical Problem Solving**: Tools that drive real-world efficiency.
+## Development
 
----
+The active site uses Astro 5, TypeScript and CSS. Use Node.js 22.12 or later within the Node 22 release line, matching the deployment workflow.
 
-## 🛠 Featured Engineering
+```sh
+npm ci
+npm run dev
+```
 
-### 1. Holographic Avatar System
-A sophisticated, interactive hero component that blends mathematics with visual design.
-- **Physics-Based Interaction**: 3D tilt geometry reacting to real-time cursor coordinates.
-- **Inertia Engine**: Smooth motion stabilization using linear interpolation (Lerp).
-- **Magnetic Glow**: Dynamic radial gradients that interpolate position and opacity for depth.
-- **Orbital Particles**: A lightweight Canvas2D particle system with adaptive density for mobile performance.
+Open the local URL printed by Astro, including the `/Portfolio/` base path.
 
-### 2. High-End UI Architecture
-- **Zero-Flicker Theme Engine**: Inline detection script ensuring a seamless dark/light mode transition without Flash of Unstyled Content (FOUC).
-- **Intersection Observer Reveal**: Optimized scroll animations that trigger as elements enter the viewport.
-- **Performance Capping**: Particle systems and animations are capped at 60 FPS and pause when the tab is inactive to preserve system resources.
+```sh
+npm run check
+npm run build
+npm run preview
+```
 
----
+`npm run check` validates Astro and TypeScript. `npm run build` writes the static website and generated sitemap to `dist/`. Dependencies are recorded in `package-lock.json` for reproducible installations.
 
-## 🚀 Key Projects
+## Content and assets
 
-### 🌐 Professional Web Demos | [Live Demo](https://mustafa-shah-tech.github.io/my-demos/) | [Repository](https://github.com/mustafa-shah-tech/my-demos.git)
-A premium suite of high-performance landing page demos tailored for modern businesses.
-- **Includes**: Creative Agency (Studio Alpha), SaaS Product (FlowTech AI), and Modern Restaurant (The Artisan Kitchen) layouts.
-- **Core**: Semantic HTML5, CSS3 (Grid/Flexbox), and Vanilla JavaScript.
-- **Outcome**: 90+ Lighthouse performance scores with zero external dependencies.
+| Location | Purpose |
+| --- | --- |
+| `src/pages/` | Home, About, Projects, Skills, CV and Contact pages |
+| `src/data/projects.ts` | Curated project content and public-source availability |
+| `src/data/skills.ts` | Skills and related project links |
+| `src/data/contact.ts` | Contact buttons and the six social profile URLs |
+| `src/data/site.ts` | Developer identity and shared search/social metadata |
+| `src/layouts/SiteLayout.astro` | Navigation, metadata, structured data and footer |
+| `src/styles/global.css` | Theme, responsive layout and progressive enhancement |
+| `public/downloads/` | Searchable one-page and extended CV PDFs |
+| `public/social-preview.png` | Shared 1200 × 630 social preview image |
+| `assets/social-preview.svg` | Editable source for the social preview artwork |
 
-### 📥 SaveMedia | [Repository](https://github.com/mustafa-shah-tech/savemedia.git)
+The homepage links to internal project profiles. Projects with private source code link to Contact; only publicly available repositories receive source links. Update `sourceAvailable` when a repository's visibility changes.
 
----
+The original root `index.html`, `css/`, `js/` and image assets are retained as legacy source. Astro builds from `src/` and copies `public/`; those legacy pages are not the deployed website. Contact information and branding in the active site are maintained in the data files above.
 
-## 💻 Technical Stack
-| Category | Technologies |
-| :--- | :--- |
-| **Development** | Python, JavaScript (ES6+), HTML5, CSS3 |
-| **Architecture** | Vanilla Web (Grid, Flexbox, Canvas2D, Intersection Observer) |
-| **Tools** | Git, GitHub, VS Code, Automation Scripts |
+## GitHub Pages deployment
 
----
+The public URL is `https://mustafa-shah-tech.github.io/Portfolio/`. `astro.config.mjs` sets the site origin, `/Portfolio` base and trailing slashes. Keep these settings and public URLs consistent when moving to a custom domain.
 
-## 📈 Learning Roadmap
-Currently focused on mastering advanced Python automation, interactive healthcare dashboards, and high-performance frontend engineering. I am committed to continuous learning and professional growth in the tech ecosystem.
+In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. Publishing from a branch invokes the legacy Jekyll build, which cannot build the Astro source.
 
----
+`.github/workflows/deploy.yml` runs dependency installation, Astro checks and the production build for pull requests. A successful push to `main` also uploads `dist/` and deploys it to Pages. Separate concurrency groups keep PR builds from cancelling main-branch deployment runs.
 
-## 📫 Connect with Me
-- **GitHub**: [@mustafa-shah-tech](https://github.com/mustafa-shah-tech)
-- **Fiverr**: [mustafashah](https://www.fiverr.com/s/995lX6A)
-- **Email**: musstafashah@mail.com
-- **WhatsApp**: [+92 314 3928492](https://wa.me/923143928492)
+## Search and social metadata
 
----
-*Created with focus on performance and precision.*
+Each page provides its own title, description and absolute canonical URL. The shared layout emits Open Graph and X/Twitter card metadata and JSON-LD. The About page is a `ProfilePage` with Mustafa Shah as its `Person` main entity. Other pages use the appropriate page type and refer to the same stable person identifier. `sameAs` uses the six supplied social profile URLs; it does not establish external account verification.
+
+The official `@astrojs/sitemap` integration generates the sitemap from built routes:
+
+- [Sitemap index](https://mustafa-shah-tech.github.io/Portfolio/sitemap-index.xml)
+- [Page sitemap](https://mustafa-shah-tech.github.io/Portfolio/sitemap-0.xml)
+
+Every page links to the generated sitemap index in its HTML head. No artificial modification dates are emitted. The old repository-root `sitemap.xml` is legacy input and is not used by Astro.
+
+A `robots.txt` file only controls crawling at the host root, `https://mustafa-shah-tech.github.io/robots.txt`. A file at `/Portfolio/robots.txt` cannot govern crawling. This project does not deploy the legacy root `robots.txt` into its subdirectory or claim to control the account-level host. See [Google's robots.txt guidance](https://developers.google.com/crawling/docs/robots-txt/create-robots-txt).
+
+### Search Console follow-up
+
+After deployment, the site owner can verify the URL-prefix property `https://mustafa-shah-tech.github.io/Portfolio/` in Google Search Console, submit `sitemap-index.xml`, and inspect the homepage and About page. A verification file or token must come from the actual Search Console account; none is fabricated or preconfigured here.
+
+Use [Google's Rich Results Test](https://search.google.com/test/rich-results) to assess the deployed About page. The repository's build and structural checks are not a substitute for Google's own validation. Structured data and sitemaps help describe and discover content; they do not guarantee indexing, rich results or a Knowledge Panel. See [ProfilePage documentation](https://developers.google.com/search/docs/appearance/structured-data/profile-page) and [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
