@@ -1,0 +1,42 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+const base = import.meta.env.BASE_URL;
+const education = [
+  { title: 'Diploma in Information Technology', status: 'Completed', detail: 'A foundation in information technology and computing.' },
+  { title: 'FSc Pre-Medical', status: 'Completed', detail: 'Completed intermediate pre-medical studies.' },
+  { title: 'Diploma in Medical Laboratory Technology', status: 'Final semester', detail: 'Currently completing the final stage of the programme.' },
+];
+---
+<SiteLayout title="About Mustafa Shah | Software & Web Developer" description="About Mustafa Shah: software development approach, project-based experience and education.">
+  <main id="main" class="about-page">
+    <section class="about-hero"><div class="container about-hero-grid">
+      <div data-reveal><p class="eyebrow"><span class="status-dot"></span> ABOUT ME <span class="eyebrow-line"></span> MUSTAFA SHAH</p>
+        <h1>Curious by nature.<br /><span>Driven to build.</span></h1>
+        <p class="about-lede">I'm a software and web developer who enjoys turning ideas into practical digital products. I like understanding how things work, solving problems step by step and creating experiences that feel clear and useful.</p>
+        <div class="about-actions"><a class="button button-primary" href={`${base}#work`}>Explore my projects <span aria-hidden="true">↗</span></a><a class="button button-quiet" href="https://www.linkedin.com/in/mustafa-shah-1aa739314/" target="_blank" rel="noopener noreferrer">Connect on LinkedIn <span aria-hidden="true">↗</span></a></div>
+      </div>
+      <aside class="about-mark" data-reveal aria-label="Mustafa Shah monogram"><div class="mark-core"><span>MUSTAFA SHAH</span><strong>MS<span>.</span></strong><small>BUILDING WITH PURPOSE</small></div></aside>
+    </div></section>
+    <section class="about-story"><div class="container story-grid"><div class="section-label"><span>01</span> MY APPROACH</div><div data-reveal>
+      <h2>Technology is most interesting when it <span>makes something better.</span></h2>
+      <p>I started exploring software because I wanted to create things of my own: tools that make a task easier, websites that communicate clearly and applications that solve a specific need. That curiosity has grown into hands-on work across frontend development, application logic, data-driven features and desktop software.</p>
+      <p>Today, I focus on learning by building. Each project gives me a chance to understand a problem more deeply, make technical decisions, work through challenges and improve the result. I value practical thinking, clean implementation and steady progress over unnecessary complexity.</p>
+      <p>My goal is to keep growing as a developer while building useful products and contributing to teams that care about thoughtful engineering.</p>
+    </div></div></section>
+    <section class="about-experience"><div class="container story-grid"><div class="section-label"><span>02</span> EXPERIENCE</div><div data-reveal>
+      <h2>Learning through <span>building real projects.</span></h2>
+      <article class="experience-card"><h3>Independent Software Development</h3><p class="experience-type">Project-based experience</p><p>Designing and building web applications, desktop utilities and digital products. Work includes planning features, implementing interfaces, connecting services, debugging and improving projects over time.</p><div class="tech-list"><span>Web applications</span><span>Desktop tools</span><span>Product development</span><span>Problem solving</span></div></article>
+      <p class="section-footnote">This describes independent, project-based development work rather than a salaried employment history.</p>
+    </div></div></section>
+    <section class="about-education"><div class="container">
+      <div class="section-heading"><div><div class="section-label"><span>03</span> EDUCATION</div><h2>A foundation for <span>continuous learning.</span></h2></div></div>
+      <div class="education-list">{education.map((item, index) => <article class="education-item" data-reveal><span class="education-index">0{index + 1}</span><div><h3>{item.title}</h3><p>{item.detail}</p></div><span class="education-status">{item.status}</span></article>)}</div>
+    </div></section>
+    <section class="about-next"><div class="container next-panel" data-reveal><div class="section-label"><span>04</span> LOOKING AHEAD</div><h2>Always learning.<br /><span>Always building.</span></h2><p>I'm interested in opportunities where I can keep developing my skills, work with thoughtful people and help turn useful ideas into reliable software.</p><a class="button button-primary" href="mailto:mustafashah@gmail.com">Get in touch <span aria-hidden="true">↗</span></a></div></section>
+  </main>
+</SiteLayout>
+<style>
+.about-page{overflow:hidden}.about-hero,.about-story,.about-experience,.about-education{border-bottom:1px solid var(--line)}.about-hero{padding:100px 0}.about-hero-grid{display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:55px}.eyebrow,.mark-core>span,.mark-core small,.education-index,.education-status{font:500 10px var(--mono);letter-spacing:.12em}.eyebrow{display:flex;align-items:center;gap:10px;color:var(--teal)}.status-dot{width:7px;height:7px;border-radius:50%;background:var(--teal)}.eyebrow-line{width:35px;height:1px;background:var(--line)}.about-hero h1{margin:0;font-size:clamp(46px,6.5vw,78px);line-height:1.06;letter-spacing:-.075em}.about-hero h1 span,.story-grid h2 span,.section-heading h2 span,.next-panel h2 span{color:var(--blue)}.about-lede{max-width:600px;margin:26px 0 30px;color:var(--muted);font-size:16px;line-height:1.9}.about-actions{display:flex;flex-wrap:wrap;gap:12px}.about-mark{min-height:320px;display:grid;place-items:center}.mark-core{width:225px;height:245px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,var(--surface-raised),var(--bg));transform:rotate(-5deg)}.mark-core strong{font-size:96px;line-height:1;letter-spacing:-.12em;background:linear-gradient(135deg,var(--text),#7ea5ff 55%,var(--teal));color:transparent;background-clip:text}.mark-core strong span{color:var(--teal)}.mark-core>span,.mark-core small{color:var(--muted);font-size:8px}.about-story,.about-experience,.about-education{padding:100px 0}.story-grid{display:grid;grid-template-columns:.65fr 1.35fr;gap:50px}.section-label{color:var(--subtle);font:500 10px var(--mono);letter-spacing:.12em}.section-label span{color:var(--teal)}.story-grid h2,.section-heading h2,.next-panel h2{margin:0;font-size:clamp(34px,4.3vw,52px);line-height:1.16;letter-spacing:-.065em}.story-grid p,.next-panel>p{color:var(--muted);font-size:14px;line-height:1.95}.experience-card{margin-top:25px;padding:27px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}.experience-card h3{margin:0;font-size:20px}.experience-type{color:var(--teal)!important;font:10px var(--mono)!important}.tech-list{display:flex;flex-wrap:wrap;gap:7px}.tech-list span{padding:7px 10px;color:var(--muted);border:1px solid var(--line);border-radius:7px;font:10px var(--mono)}.section-footnote{color:var(--subtle)!important;font-size:11px!important}.section-heading{margin-bottom:35px}.section-heading h2{margin-top:18px}.education-list{border-top:1px solid var(--line)}.education-item{display:grid;grid-template-columns:50px 1fr auto;align-items:center;gap:20px;padding:24px 4px;border-bottom:1px solid var(--line)}.education-index{color:var(--teal)}.education-item h3{margin:0;font-size:16px}.education-item p{margin:5px 0 0;color:var(--muted);font-size:12px}.education-status{color:var(--teal);font-size:9px}.about-next{padding:100px 0}.next-panel{padding:58px;border:1px solid rgba(76,130,255,.28);border-radius:22px;background:linear-gradient(135deg,var(--surface),var(--bg))}.next-panel h2{margin:22px 0}.next-panel>p{max-width:600px}
+@media(max-width:800px){.about-hero-grid,.story-grid{grid-template-columns:1fr;gap:28px}.about-story,.about-experience,.about-education,.about-next{padding-block:78px}}
+@media(max-width:560px){.about-hero{padding:75px 0}.education-item{grid-template-columns:28px 1fr;gap:12px}.education-status{grid-column:2}.next-panel{padding:30px 22px}}
+</style>
