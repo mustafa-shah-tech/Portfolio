@@ -18,6 +18,23 @@ const {
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const navigationLinks = [
+  { label: 'About', path: 'about/' },
+  { label: 'Projects', path: 'projects/' },
+  { label: 'Skills', path: 'skills/' },
+  { label: 'CV', path: 'cv/' },
+  { label: 'Contact', path: 'contact/' },
+].map(({ label, path }) => ({
+  label,
+  href: `${base}${path}`,
+  current: path === 'projects/'
+    ? Astro.url.pathname.startsWith(`${base}${path}`)
+    : Astro.url.pathname === `${base}${path}`,
+}));
+const mobileNavigationLinks = [
+  { label: 'Home', href: base, current: Astro.url.pathname === base },
+  ...navigationLinks,
+];
 if (!Astro.site) throw new Error('Set the public site URL in astro.config.mjs.');
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const home = new URL(base, Astro.site);
@@ -108,6 +125,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     </script>
   </head>
   <body>
+    <div class="site-page">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <nav class="nav-shell container" aria-label="Main navigation">
@@ -116,19 +134,17 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
           <span>Mustafa Shah<span class="brand-period">.</span></span>
         </a>
         <div class="nav-links" id="nav-links">
-          <a href={`${base}about/`} aria-current={Astro.url.pathname === `${base}about/` ? "page" : undefined}>About</a>
-          <a href={`${base}projects/`} aria-current={Astro.url.pathname.startsWith(`${base}projects/`) ? "page" : undefined}>Projects</a>
-          <a href={`${base}skills/`} aria-current={Astro.url.pathname === `${base}skills/` ? "page" : undefined}>Skills</a>
-          <a href={`${base}cv/`} aria-current={Astro.url.pathname === `${base}cv/` ? "page" : undefined}>CV</a>
-          <a href={`${base}contact/`} aria-current={Astro.url.pathname === `${base}contact/` ? "page" : undefined}>Contact</a>
+          {navigationLinks.map((link) => (
+            <a href={link.href} aria-current={link.current ? 'page' : undefined}>{link.label}</a>
+          ))}
         </div>
         <div class="nav-actions">
           <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme">
             <span aria-hidden="true">◐</span>
           </button>
           <a class="nav-cta" href={`${base}contact/`}>Let's connect <span aria-hidden="true">↗</span></a>
-          <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="nav-links">
-            <span></span><span></span>
+          <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-navigation" aria-haspopup="dialog">
+            <span aria-hidden="true"></span><span aria-hidden="true"></span>
           </button>
         </div>
       </nav>
@@ -148,11 +164,33 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
         <small>© {new Date().getFullYear()} Mustafa Shah. Built with care.</small>
       </div>
     </footer>
+    </div>
+    <dialog class="mobile-drawer" id="mobile-navigation" aria-labelledby="mobile-navigation-title">
+      <header class="drawer-header">
+        <h2 id="mobile-navigation-title">Navigation</h2>
+        <button class="drawer-close" id="drawer-close" type="button" aria-label="Close navigation" autofocus>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <nav class="drawer-links" aria-label="Mobile navigation">
+        {mobileNavigationLinks.map((link, index) => (
+          <a href={link.href} aria-current={link.current ? 'page' : undefined}>
+            <span class="drawer-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+            <span>{link.label}</span>
+            <span class="drawer-arrow" aria-hidden="true">→</span>
+          </a>
+        ))}
+      </nav>
+      <div class="drawer-footer">
+        <span class="brand-mark" aria-hidden="true">MS</span>
+        <p><strong>Mustafa Shah</strong><span>{siteMetadata.jobTitle}</span></p>
+      </div>
+    </dialog>
     <script>
       const themeButton = document.querySelector<HTMLButtonElement>('#theme-toggle');
       const menuButton = document.querySelector<HTMLButtonElement>('#menu-toggle');
-      const nav = document.querySelector<HTMLElement>('#nav-links');
-      const navShell = document.querySelector<HTMLElement>('.nav-shell');
+      const drawer = document.querySelector<HTMLDialogElement>('#mobile-navigation');
+      const drawerClose = document.querySelector<HTMLButtonElement>('#drawer-close');
       const root = document.documentElement;
 
       const updateThemeControl = () => {
@@ -171,37 +209,79 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
         try { localStorage.setItem('portfolio-theme', next); } catch {}
       });
 
-      menuButton?.addEventListener('click', () => {
-        const open = menuButton.getAttribute('aria-expanded') !== 'true';
-        menuButton.setAttribute('aria-expanded', String(open));
-        menuButton.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
-        nav?.classList.toggle('is-open', open);
-        if (open) nav?.querySelector<HTMLAnchorElement>('a')?.focus();
-      });
+      if (menuButton && drawer && drawerClose && typeof drawer.showModal === 'function') {
+        const mobileViewport = matchMedia('(max-width: 800px)');
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+        let savedScrollY = 0;
+        let closeTimer: number | undefined;
 
-      const closeMenu = () => {
-        nav?.classList.remove('is-open');
-        menuButton?.setAttribute('aria-expanded', 'false');
-        menuButton?.setAttribute('aria-label', 'Open navigation');
-      };
+        const resetDrawer = () => {
+          if (drawer.open || !root.classList.contains('drawer-active')) return;
+          window.clearTimeout(closeTimer);
+          root.classList.remove('drawer-open', 'drawer-active');
+          menuButton.setAttribute('aria-expanded', 'false');
+          menuButton.setAttribute('aria-label', 'Open navigation');
+          window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+          const focusTarget = mobileViewport.matches ? menuButton
+            : document.querySelector<HTMLAnchorElement>('.nav-links [aria-current="page"], .nav-shell .brand');
+          focusTarget?.focus({ preventScroll: true });
+        };
 
-      nav?.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeMenu));
-      navShell?.addEventListener('focusout', (event) => {
-        if (event.relatedTarget instanceof Node && !navShell.contains(event.relatedTarget)) closeMenu();
-      });
-      document.addEventListener('pointerdown', (event) => {
-        if (event.target instanceof Node && !navShell?.contains(event.target)) closeMenu();
-      });
-      matchMedia('(max-width: 800px)').addEventListener('change', (event) => {
-        if (!event.matches) closeMenu();
-      });
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && menuButton?.getAttribute('aria-expanded') === 'true') {
-          closeMenu();
-          menuButton.focus();
-        }
-      });
-      // Only collapse mobile navigation once its controls are ready.
+        const finishClose = () => {
+          window.clearTimeout(closeTimer);
+          if (drawer.open) drawer.close();
+          // Native close events are queued; clear the page state before navigation.
+          resetDrawer();
+        };
+
+        const closeDrawer = (immediate = false) => {
+          if (!drawer.open) return;
+          root.classList.remove('drawer-open');
+          menuButton.setAttribute('aria-expanded', 'false');
+          if (immediate || reducedMotion.matches) finishClose();
+          else {
+            window.clearTimeout(closeTimer);
+            // Fallback if the browser does not dispatch a transition event.
+            closeTimer = window.setTimeout(finishClose, 350);
+          }
+        };
+
+        menuButton.addEventListener('click', () => {
+          if (!mobileViewport.matches || drawer.open) return;
+          savedScrollY = window.scrollY;
+          root.classList.add('drawer-active', 'drawer-open');
+          menuButton.setAttribute('aria-expanded', 'true');
+          menuButton.setAttribute('aria-label', 'Close navigation');
+          drawer.showModal();
+        });
+        drawerClose.addEventListener('click', () => closeDrawer());
+        drawer.addEventListener('cancel', (event) => {
+          event.preventDefault();
+          closeDrawer();
+        });
+        drawer.addEventListener('close', resetDrawer);
+        drawer.addEventListener('transitionend', (event) => {
+          if (event.target === drawer && event.propertyName === 'transform'
+            && !root.classList.contains('drawer-open')) finishClose();
+        });
+        drawer.addEventListener('click', (event) => {
+          if (event.target !== drawer) return;
+          const bounds = drawer.getBoundingClientRect();
+          if (event.clientX < bounds.left || event.clientX > bounds.right
+            || event.clientY < bounds.top || event.clientY > bounds.bottom) closeDrawer();
+        });
+        drawer.querySelectorAll('a').forEach((link) => {
+          link.addEventListener('click', () => closeDrawer(true));
+        });
+        mobileViewport.addEventListener('change', (event) => {
+          if (!event.matches) closeDrawer(true);
+        });
+        window.addEventListener('pagehide', () => {
+          if (drawer.open || root.classList.contains('drawer-active')) finishClose();
+        });
+        // Keep the ordinary links visible if modal dialogs are unavailable.
+        root.classList.add('drawer-ready');
+      }
       root.classList.add('controls-ready');
 
       // Content is visible by default, including without JavaScript. Animate only
