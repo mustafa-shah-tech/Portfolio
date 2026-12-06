@@ -62,8 +62,8 @@ const socialLinks = [
           <span>Mustafa Shah<span class="brand-period">.</span></span>
         </a>
         <div class="nav-links" id="nav-links">
-          <a href={`${base}about/`} aria-current="page">About</a>
-          <a href={`${base}#work`}>Projects</a>
+          <a href={`${base}about/`} aria-current={Astro.url.pathname === `${base}about/` ? "page" : undefined}>About</a>
+          <a href={`${base}projects/`}>Projects</a>
           <a href={`${base}#skills`}>Skills</a>
           <a href={`${base}#contact`}>Contact</a>
         </div>

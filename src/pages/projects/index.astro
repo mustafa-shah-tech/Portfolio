@@ -1,0 +1,22 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { projects } from '../../data/projects';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<SiteLayout title="Projects | Mustafa Shah" description="Explore software, web applications and developer tools by Mustafa Shah.">
+<main id="main" class="container directory">
+  <header><p class="eyebrow">Selected work</p><h1>Ideas into software.</h1><p>Explore documented projects across web development, desktop software and practical digital tools.</p></header>
+  { [true,false].map(featured => <section><h2>{featured ? 'Featured projects' : 'More projects'}</h2><div class="project-grid">
+    {projects.filter(p=>p.featured===featured).map(p=><article class="project-tile">
+      <div class="mark" aria-hidden="true">{p.name.slice(0,2).toUpperCase()}</div>
+      <p class="eyebrow">{p.category}</p><h3><a href={base+'/projects/'+p.slug+'/'}>{p.name}</a></h3><p>{p.description}</p>
+      <ul class="tags">{p.stack.map(s=><li>{s}</li>)}</ul>
+      <a href={base+'/projects/'+p.slug+'/'}>Explore project →</a>
+    </article>)}
+  </div></section>)}
+  <p><a href="https://github.com/mustafa-shah-tech?tab=repositories">Browse all GitHub repositories →</a></p>
+</main>
+</SiteLayout>
+<style>
+.directory{padding-block:clamp(3rem,8vw,7rem)} header{max-width:720px;margin-bottom:3rem} h1{font-size:clamp(2.5rem,6vw,5rem);line-height:1.1} section{margin-block:3rem} .project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:1.25rem;margin-top:1.5rem} .project-tile{border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 18%,transparent);border-radius:20px;padding:1.5rem;display:flex;flex-direction:column;gap:.8rem} .mark{display:grid;place-items:center;width:100%;height:110px;border-radius:12px;background:linear-gradient(125deg,#172554,#312e81);color:#fff;font-size:2rem;font-weight:700;letter-spacing:.1em} .tags{display:flex;flex-wrap:wrap;gap:.4rem;list-style:none;padding:0;margin:0 0 .5rem} .tags li{border:1px solid currentColor;border-radius:99px;padding:.2rem .6rem;font-size:.78rem} .project-tile>a{margin-top:auto} .eyebrow{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase}
+</style>
