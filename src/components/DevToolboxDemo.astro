@@ -1,0 +1,92 @@
+---
+import '../styles/project-demo.css';
+const sample = '{"project":"DevToolbox","tools":["JSON formatter","URL encoder"],"browserOnly":true}';
+---
+<section id="project-demo" class="project-demo" data-json-demo aria-labelledby="json-heading">
+  <h2 id="json-heading">Try the JSON formatter</h2>
+  <p>Format, minify or validate a JSON snippet as you can in DevToolbox. Everything runs in this tab. Use sample data or paste a snippet under 20,000 characters.</p>
+  <form data-json-form hidden>
+    <label for="json-source">JSON input</label>
+    <textarea id="json-source" name="source" rows="5" maxlength="20000" spellcheck="false" required>{sample}</textarea>
+    <div class="demo-actions">
+      <button class="button button-primary" type="submit" value="format">Format</button>
+      <button class="button button-quiet" type="submit" value="minify">Minify</button>
+      <button class="button button-quiet" type="submit" value="validate">Validate</button>
+      <button class="button button-quiet" type="reset">Restore sample</button>
+    </div>
+    <p class="demo-status" role="status" data-json-status></p>
+    <div data-json-result hidden>
+      <label for="json-output">Formatted output</label>
+      <textarea id="json-output" rows="7" readonly spellcheck="false"></textarea>
+    </div>
+  </form>
+  <noscript><p>Enable JavaScript to use the formatter. You can still inspect the source project below.</p></noscript>
+</section>
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-json-form]');
+  const source = form?.querySelector<HTMLTextAreaElement>('#json-source');
+  const output = form?.querySelector<HTMLTextAreaElement>('#json-output');
+  const result = form?.querySelector<HTMLElement>('[data-json-result]');
+  const status = form?.querySelector<HTMLElement>('[data-json-status]');
+  if (form && source && output && result && status) {
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      result.hidden = true;
+      output.value = '';
+      try {
+        JSON.parse(source.value);
+      } catch {
+        status.textContent = 'Invalid JSON. Check quotation marks, commas and matching brackets.';
+        source.focus();
+        return;
+      }
+      const action = event.submitter instanceof HTMLButtonElement ? event.submitter.value : 'format';
+      if (action === 'validate') {
+        status.textContent = 'Valid JSON.';
+        return;
+      }
+      // Tokenize valid JSON without reserializing numbers or removing duplicate keys.
+      const tokens = source.value.match(/"(?:[^"\\]|\\[\s\S])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}\[\],:]/g) ?? [];
+      if (action === 'minify') {
+        output.value = tokens.join('');
+      } else {
+        let depth = 0;
+        for (const token of tokens) {
+          if (token === '{' || token === '[') depth += 1;
+          if (token === '}' || token === ']') depth -= 1;
+          if (depth > 40) {
+            status.textContent = 'The structure is too deeply nested to format in this demo. Try Minify.';
+            return;
+          }
+        }
+        const newline = () => '\n' + '  '.repeat(depth);
+        output.value = tokens.map((token, index) => {
+          const previous = tokens[index - 1];
+          const next = tokens[index + 1];
+          if (token === '{' || token === '[') {
+            depth += 1;
+            return token + (next === '}' || next === ']' ? '' : newline());
+          }
+          if (token === '}' || token === ']') {
+            depth -= 1;
+            return (previous === '{' || previous === '[' ? '' : newline()) + token;
+          }
+          if (token === ',') return ',' + newline();
+          return token === ':' ? ': ' : token;
+        }).join('');
+        if (output.value.length > 200000) {
+          output.value = '';
+          status.textContent = 'The structure is too deeply nested to format in this demo. Try Minify.';
+          return;
+        }
+      }
+      result.hidden = false;
+      status.textContent = action === 'minify' ? 'JSON minified.' : 'JSON formatted.';
+    });
+    form.addEventListener('reset', () => {
+      result.hidden = true;
+      status.textContent = 'Sample restored.';
+    });
+    form.hidden = false;
+  }
+</script>

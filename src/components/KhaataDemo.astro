@@ -1,0 +1,125 @@
+---
+import '../styles/project-demo.css';
+---
+<section id="project-demo" class="project-demo" data-ledger aria-labelledby="ledger-heading">
+  <h2 id="ledger-heading">Try the ledger</h2>
+  <p>Try Khaata’s income, expense and net total workflow with sample data. This portfolio demo resets on reload and sends no data to a server.</p>
+  <dl class="demo-totals">
+    <div><dt>Income</dt><dd data-income>PKR 5,250.00</dd></div>
+    <div><dt>Expenses</dt><dd data-expenses>PKR 1,875.50</dd></div>
+    <div><dt>Net</dt><dd data-net>PKR 3,374.50</dd></div>
+  </dl>
+  <form data-ledger-form hidden>
+    <div class="demo-fields">
+      <label>Description <input name="description" required maxlength="60" placeholder="Example: Supplies" /></label>
+      <label>Type <select name="kind"><option value="income">Income</option><option value="expense">Expense</option></select></label>
+      <label>Amount (PKR) <input name="amount" required inputmode="decimal" maxlength="11" pattern="[0-9]{1,8}([.][0-9]{1,2})?" title="Enter up to eight digits before the decimal and up to two digits after it" placeholder="0.00" /></label>
+    </div>
+    <div class="demo-actions">
+      <button class="button button-primary" type="submit">Add transaction</button>
+      <button class="button button-quiet" type="button" data-ledger-reset>Restore sample</button>
+    </div>
+  </form>
+  <ul class="demo-ledger" data-ledger-rows role="list" aria-label="Ledger transactions">
+    <li><span>Sample sale</span><strong>+PKR 5,250.00</strong></li>
+    <li><span>Sample supplies</span><strong>−PKR 1,875.50</strong></li>
+  </ul>
+  <p class="demo-status" role="status" data-ledger-status></p>
+</section>
+<script>
+  type Kind = 'income' | 'expense';
+  interface Transaction { label: string; kind: Kind; amount: bigint }
+  const sample: Transaction[] = [
+    { label: 'Sample sale', kind: 'income', amount: 525000n },
+    { label: 'Sample supplies', kind: 'expense', amount: 187550n },
+  ];
+  const ledger = document.querySelector<HTMLElement>('[data-ledger]');
+  const form = ledger?.querySelector<HTMLFormElement>('[data-ledger-form]');
+  const rows = ledger?.querySelector<HTMLUListElement>('[data-ledger-rows]');
+  const status = ledger?.querySelector<HTMLElement>('[data-ledger-status]');
+  const reset = ledger?.querySelector<HTMLButtonElement>('[data-ledger-reset]');
+  const description = form?.querySelector<HTMLInputElement>('[name="description"]');
+  const amount = form?.querySelector<HTMLInputElement>('[name="amount"]');
+  const incomeTotal = ledger?.querySelector<HTMLElement>('[data-income]');
+  const expenseTotal = ledger?.querySelector<HTMLElement>('[data-expenses]');
+  const netTotal = ledger?.querySelector<HTMLElement>('[data-net]');
+  const formatMoney = (paisa: bigint) => {
+    const absolute = paisa < 0n ? -paisa : paisa;
+    const fraction = String(absolute % 100n).padStart(2, '0');
+    return `${paisa < 0n ? '−' : ''}PKR ${(absolute / 100n).toLocaleString('en-US')}.${fraction}`;
+  };
+
+  if (form && rows && status && reset && description && amount && incomeTotal && expenseTotal && netTotal) {
+    let transactions = [...sample];
+    const render = (message = '') => {
+      let income = 0n;
+      let expenses = 0n;
+      rows.replaceChildren(...transactions.map(({ label, kind, amount: paisa }, index) => {
+        if (kind === 'income') income += paisa;
+        else expenses += paisa;
+        const row = document.createElement('li');
+        const name = document.createElement('span');
+        name.textContent = label;
+        const value = document.createElement('strong');
+        value.textContent = `${kind === 'income' ? '+' : '−'}${formatMoney(paisa)}`;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'button button-quiet';
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', `Remove ${label}`);
+        remove.addEventListener('click', () => {
+          transactions.splice(index, 1);
+          render(`Removed ${label}.`);
+          const buttons = rows.querySelectorAll('button');
+          (buttons[Math.min(index, buttons.length - 1)] ?? description).focus();
+        });
+        row.append(name, value, remove);
+        return row;
+      }));
+      incomeTotal.textContent = formatMoney(income);
+      expenseTotal.textContent = formatMoney(expenses);
+      netTotal.textContent = formatMoney(income - expenses);
+      if (!transactions.length) {
+        const empty = document.createElement('li');
+        empty.textContent = 'The ledger is empty.';
+        rows.append(empty);
+      }
+      status.textContent = message ? `${message} Net ${formatMoney(income - expenses)}.` : '';
+    };
+
+    form.addEventListener('input', () => {
+      description.setCustomValidity('');
+      amount.setCustomValidity('');
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const label = description.value.trim();
+      const [whole, fraction = ''] = amount.value.split('.');
+      const value = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+      if (!label) {
+        description.setCustomValidity('Enter a transaction description.');
+        description.reportValidity();
+        return;
+      }
+      if (value === 0n) {
+        amount.setCustomValidity('Enter an amount greater than zero.');
+        amount.reportValidity();
+        return;
+      }
+      const kind = new FormData(form).get('kind') === 'expense' ? 'expense' : 'income';
+      transactions.push({ label, kind, amount: value });
+      form.reset();
+      render(`Added ${label}.`);
+      description.focus();
+    });
+    reset.addEventListener('click', () => {
+      transactions = [...sample];
+      form.reset();
+      description.setCustomValidity('');
+      amount.setCustomValidity('');
+      render('Sample restored.');
+    });
+    form.hidden = false;
+    render();
+  }
+</script>

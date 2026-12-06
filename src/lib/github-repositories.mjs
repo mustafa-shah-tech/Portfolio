@@ -22,6 +22,9 @@ const QUERY = {
  * @property {boolean} fork
  * @property {boolean} archived
  * @property {string | null} pushedAt
+ * @property {number | null} stars
+ * @property {number | null} forks
+ * @property {string | null} license
  */
 
 /**
@@ -166,6 +169,18 @@ function pushedDate(value) {
   return value;
 }
 
+/** @param {unknown} value */
+function publicCount(value) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+/** @param {unknown} value */
+function publicLicense(value) {
+  const license = /** @type {{ spdx_id?: unknown } | null | undefined} */ (value)?.spdx_id;
+  return typeof license === 'string' && license !== 'NOASSERTION' && /^[A-Za-z0-9.+-]{1,48}$/.test(license)
+    ? license : null;
+}
+
 /** @param {unknown} value @returns {PublicRepository | null} */
 function publicRepository(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -189,6 +204,9 @@ function publicRepository(value) {
     fork: repo.fork === true,
     archived: repo.archived === true,
     pushedAt: pushedDate(repo.pushed_at),
+    stars: publicCount(repo.stargazers_count),
+    forks: publicCount(repo.forks_count),
+    license: publicLicense(repo.license),
   };
 }
 

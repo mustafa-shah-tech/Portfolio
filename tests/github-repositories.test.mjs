@@ -38,6 +38,9 @@ test('fetches without credentials and exposes only normalized public metadata', 
         fork: true,
         archived: true,
         pushed_at: '2026-12-05T12:00:00Z',
+        stargazers_count: 0,
+        forks_count: 2,
+        license: { spdx_id: 'MIT' },
         html_url: 'javascript:alert(1)',
         homepage: 'https://untrusted.example',
         unused_internal_field: 'must not be copied',
@@ -64,8 +67,24 @@ test('fetches without credentials and exposes only normalized public metadata', 
       fork: true,
       archived: true,
       pushedAt: '2026-12-05T12:00:00Z',
+      stars: 0,
+      forks: 2,
+      license: 'MIT',
     }],
   });
+});
+
+test('treats malformed repository counts and an unclassified license as unavailable', async () => {
+  const result = await loadPublicRepositories({
+    now,
+    fetchImpl: async () => response([repository(1, 'public', {
+      stargazers_count: -1,
+      forks_count: '2',
+      license: { spdx_id: 'NOASSERTION' },
+    })]),
+  });
+  const [{ stars, forks, license }] = result.repositories;
+  assert.deepEqual({ stars, forks, license }, { stars: null, forks: null, license: null });
 });
 
 test('rejects private, uncertain, foreign-owned and malformed repositories', async () => {

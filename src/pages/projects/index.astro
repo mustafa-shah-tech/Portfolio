@@ -1,23 +1,130 @@
 ---
+import GitHubActivity from '../../components/GitHubActivity.astro';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import RepositoryDirectory from '../../components/RepositoryDirectory.astro';
 import { projects } from '../../data/projects';
+
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const categories = [...new Set(projects.map((project) => project.category))].sort();
+const groups = [
+  { id: 'featured-projects', title: 'Featured projects', items: projects.filter((project) => project.featured) },
+  { id: 'more-projects', title: 'More projects', items: projects.filter((project) => !project.featured) },
+];
 ---
-<SiteLayout pageType="CollectionPage" title="Projects | Mustafa Shah" description="Explore software, web applications and developer tools by Mustafa Shah.">
-<main id="main" tabindex="-1" class="container directory">
-  <header><p class="eyebrow">Selected work</p><h1>Ideas into software.</h1><p>Explore documented projects across web development, desktop software and practical digital tools.</p><a class="button button-quiet" href="#public-repositories">Browse all public repositories <span aria-hidden="true">↓</span></a></header>
-  { [true,false].map(featured => <section aria-labelledby={featured ? 'featured-projects' : 'more-projects'}><h2 id={featured ? 'featured-projects' : 'more-projects'}>{featured ? 'Featured projects' : 'More projects'}</h2><div class="project-grid">
-    {projects.filter(p=>p.featured===featured).map(p=><article class="project-tile">
-      <div class="mark" aria-hidden="true">{p.name.slice(0,2).toUpperCase()}</div>
-      <p class="eyebrow">{p.category}</p><h3><a href={base+'/projects/'+p.slug+'/'}>{p.name}</a></h3><p>{p.description}</p>
-      <ul class="tags">{p.stack.map(s=><li>{s}</li>)}</ul>
-      <a href={base+'/projects/'+p.slug+'/'} aria-label={'Explore project: '+p.name}>Explore project →</a>
-    </article>)}
-  </div></section>)}
-  <RepositoryDirectory />
-</main>
+<SiteLayout pageType="CollectionPage" title="Projects | Mustafa Shah" description="Explore project case studies, live demonstrations and public GitHub repositories by Mustafa Shah.">
+  <main id="main" tabindex="-1" class="container directory">
+    <header class="directory-intro">
+      <h1>Ideas into software.</h1>
+      <p>Explore the design and architecture behind my web applications, desktop software and developer tools.</p>
+      <a class="button button-quiet" href="#public-repositories">Browse all public repositories <span aria-hidden="true">↓</span></a>
+    </header>
+
+    <form class="project-filters" role="search" aria-label="Filter project case studies" hidden>
+      <label for="project-search">Search case studies
+        <input id="project-search" type="search" placeholder="Name, description or technology" aria-controls="project-groups" />
+      </label>
+      <label for="project-category">Category
+        <select id="project-category" aria-controls="project-groups">
+          <option value="">All categories</option>
+          {categories.map((category) => <option value={category}>{category}</option>)}
+        </select>
+      </label>
+      <button type="reset" class="button button-quiet">Clear filters</button>
+    </form>
+    <p class="project-results" role="status" hidden></p>
+    <div id="project-groups">
+      {groups.map(({ id, title, items }) => (
+        <section class="project-section" aria-labelledby={id}>
+          <h2 id={id}>{title}</h2>
+          <div class="case-grid">
+            {items.map((project) => (
+              <article
+                class="project-tile"
+                data-category={project.category}
+                data-search={[
+                  project.name, project.description, project.status, project.category, ...project.stack,
+                ].join(' ').toLowerCase()}
+              >
+                <div class="project-mark" aria-hidden="true">{project.mark}</div>
+                <p class="project-category">{project.category} <span aria-hidden="true">/</span> {project.status}</p>
+                <h3><a href={`${base}/projects/${project.slug}/`}>{project.name}</a></h3>
+                <p>{project.description}</p>
+                <ul class="project-tags" role="list" aria-label="Technologies">
+                  {project.stack.map((technology) => <li>{technology}</li>)}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <GitHubActivity />
+    <RepositoryDirectory />
+  </main>
 </SiteLayout>
+<script>
+  const filters = document.querySelector<HTMLFormElement>('.project-filters');
+  const search = document.querySelector<HTMLInputElement>('#project-search');
+  const category = document.querySelector<HTMLSelectElement>('#project-category');
+  const results = document.querySelector<HTMLElement>('.project-results');
+
+  if (filters && search && category && results) {
+    const sections = [...document.querySelectorAll<HTMLElement>('.project-section')].map((section) => ({
+      section,
+      projects: [...section.querySelectorAll<HTMLElement>('.project-tile')],
+    }));
+    const update = () => {
+      const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      let matched = 0;
+      for (const { section, projects } of sections) {
+        let inSection = 0;
+        for (const project of projects) {
+          const matchesCategory = !category.value || project.dataset.category === category.value;
+          const matchesText = terms.every((term) => project.dataset.search?.includes(term));
+          project.hidden = !(matchesCategory && matchesText);
+          if (!project.hidden) inSection += 1;
+        }
+        section.hidden = inSection === 0;
+        matched += inSection;
+      }
+      results.textContent = matched ? `${matched} ${matched === 1 ? 'project' : 'projects'}` : 'No projects match these filters.';
+    };
+    filters.addEventListener('input', update);
+    filters.addEventListener('submit', (event) => event.preventDefault());
+    filters.addEventListener('reset', () => requestAnimationFrame(update));
+    window.addEventListener('pageshow', update);
+    filters.hidden = false;
+    results.hidden = false;
+    update();
+  }
+</script>
 <style>
-.directory{padding-block:clamp(3rem,8vw,7rem)} header{max-width:720px;margin-bottom:3rem} h1{font-size:clamp(2.5rem,6vw,5rem);line-height:1.1} section{margin-block:3rem} .project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:1.25rem;margin-top:1.5rem} .project-tile{border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 18%,transparent);border-radius:20px;padding:1.5rem;display:flex;flex-direction:column;gap:.8rem} .mark{display:grid;place-items:center;width:100%;height:110px;border-radius:12px;background:linear-gradient(125deg,#172554,#312e81);color:#fff;font-size:2rem;font-weight:700;letter-spacing:.1em} .tags{display:flex;flex-wrap:wrap;gap:.4rem;list-style:none;padding:0;margin:0 0 .5rem} .tags li{border:1px solid currentColor;border-radius:99px;padding:.2rem .6rem;font-size:.78rem} .project-tile>a{margin-top:auto} .eyebrow{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase}
+  .directory { padding-block: clamp(3rem, 8vw, 7rem); }
+  .directory [hidden] { display: none; }
+  .directory-intro { max-width: 42rem; margin-bottom: clamp(2rem, 5vw, 4rem); }
+  h1 { margin: 0; font-size: clamp(2.5rem, 6vw, 5rem); letter-spacing: -.06em; line-height: 1.1; }
+  .directory-intro p { font-size: clamp(1rem, 2vw, 1.2rem); color: var(--muted); }
+  .project-filters { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: end; gap: .85rem; padding: clamp(.9rem, 3vw, 1.35rem); border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+  .project-filters label { display: grid; gap: .35rem; font-size: .85rem; font-weight: 700; }
+  .project-filters :is(input, select) { width: 100%; min-height: 48px; padding: .55rem .7rem; border: 1px solid var(--subtle); border-radius: .6rem; background: var(--bg); color: var(--text); font: inherit; font-weight: 500; }
+  .project-filters :is(input, select):focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+  .project-filters button { cursor: pointer; }
+  .project-results { color: var(--muted); font-size: .9rem; margin-bottom: 0; }
+  .project-section { margin-block: 2rem 3rem; }
+  .case-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+  .project-tile { display: flex; flex-direction: column; gap: .65rem; min-width: 0; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+  .project-mark { display: grid; min-height: 6rem; place-items: center; overflow: hidden; border-radius: .65rem; background: repeating-linear-gradient(122deg, transparent, transparent 21px, #aac4ff15 22px, transparent 23px), linear-gradient(125deg, #172554, #312e81); color: #fff; font: 700 2rem var(--mono); letter-spacing: .1em; }
+  .project-tile :is(h3, p) { margin: 0; }
+  .project-tile p { color: var(--muted); }
+  .project-tile h3 a { display: inline-block; min-height: 24px; line-height: 1.35; }
+  .project-tile a { color: var(--text); text-decoration: underline; text-decoration-color: var(--teal); text-underline-offset: .22em; }
+  .project-tile .project-category { color: var(--teal); font: .75rem/1.5 var(--mono); }
+  .project-category span { color: var(--subtle); }
+  .project-tags { display: flex; flex-wrap: wrap; gap: .35rem; margin: auto 0 0; padding: .2rem 0 0; list-style: none; }
+  .project-tags li { padding: .15rem .55rem; border: 1px solid var(--line); border-radius: 99px; background: var(--surface-raised); font-size: .8rem; }
+  @media (max-width: 650px) {
+    .project-filters { grid-template-columns: minmax(0, 1fr); }
+    .project-filters button { justify-self: start; }
+  }
 </style>

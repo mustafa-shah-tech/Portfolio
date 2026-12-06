@@ -1,0 +1,21 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import '../styles/editorial.css';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<SiteLayout title="Page not found | Mustafa Shah" description="Find the homepage, projects or technical articles in Mustafa Shah’s portfolio." noIndex>
+  <main id="main" tabindex="-1" class="container editorial">
+    <header class="editorial-header">
+      <h1>Page not found.</h1>
+      <p>The address may have changed. Browse the portfolio to find what you were looking for.</p>
+    </header>
+    <div class="recovery-links">
+      <a class="button button-primary" href={base}>Go home</a>
+      <a class="button button-quiet" href={`${base}projects/`}>Browse projects</a>
+      <a class="button button-quiet" href={`${base}blog/`}>Read the blog</a>
+    </div>
+  </main>
+</SiteLayout>
+<style>
+  .recovery-links { display: flex; flex-wrap: wrap; gap: .75rem; }
+</style>

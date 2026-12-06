@@ -1,26 +1,112 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
-import { projects } from '../../data/projects';
+import DevToolboxDemo from '../../components/DevToolboxDemo.astro';
+import KhaataDemo from '../../components/KhaataDemo.astro';
+import { githubOwnerUrl, projects } from '../../data/projects';
+
 export function getStaticPaths() {
-  return projects.map(project => ({params:{slug:project.slug},props:{project}}));
+  return projects.map((project) => ({ params: { slug: project.slug }, props: { project } }));
 }
-const {project} = Astro.props;
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const { project } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const projectPath = `${base}projects/`;
+const repoUrl = project.sourceAvailable ? `${githubOwnerUrl}${project.repo}` : undefined;
+const crumbs = [
+  { label: 'Home', path: base },
+  { label: 'Projects', path: projectPath },
+  { label: project.name, path: Astro.url.pathname },
+];
+const schema = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map(({ label, path }, index) => ({
+      '@type': 'ListItem', position: index + 1, name: label, item: new URL(path, Astro.site).href,
+    })),
+  },
+  {
+    '@type': project.applicationType ?? 'CreativeWork',
+    name: project.name,
+    url: new URL(Astro.url.pathname, Astro.site).href,
+    description: project.description,
+    ...(project.applicationType ? {
+      applicationCategory: project.category,
+      featureList: project.features,
+      ...(project.applicationType === 'WebApplication' ? { browserRequirements: 'JavaScript-enabled web browser' } : {}),
+      ...(project.operatingSystem ? { operatingSystem: project.operatingSystem } : {}),
+      ...(project.softwareRequirements ? { softwareRequirements: project.softwareRequirements } : {}),
+    } : {}),
+    ...(project.liveUrl ? { sameAs: project.liveUrl } : {}),
+  },
+];
+const schemaJson = JSON.stringify({ '@context': 'https://schema.org', '@graph': schema })
+  .replace(/</g, '\\u003c');
 ---
-<SiteLayout title={project.name+' | Mustafa Shah'} description={project.description}>
-<main id="main" tabindex="-1" class="container detail">
-  <a href={base+'/projects/'}>← All projects</a>
-  <header><p class="eyebrow">{project.category}</p><h1>{project.name}</h1><p class="project-intro">{project.description}</p></header>
-  <section><h2>Project overview</h2><p>{project.description} The following capabilities and technologies are documented in the project repository.</p></section>
-  <section><h2>Key capabilities</h2><ul>{project.features.map(feature=><li>{feature}</li>)}</ul></section>
-  <section><h2>Technology stack</h2><ul class="tags">{project.stack.map(tech=><li>{tech}</li>)}</ul></section>
-  {project.sourceAvailable ? (
-    <a class="repo" href={'https://github.com/mustafa-shah-tech/'+project.repo} rel="noopener noreferrer">View project repository →</a>
-  ) : (
-    <a class="repo" href={base+'/contact/'}>Discuss this project →</a>
-  )}
-</main>
+<SiteLayout title={`${project.name} Case Study | Mustafa Shah`} description={project.description}>
+  <script type="application/ld+json" set:html={schemaJson} />
+  <main id="main" tabindex="-1" class="container detail">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol role="list">
+        {crumbs.map(({ label, path }, index) => (
+          <li>
+            {index ? <span aria-hidden="true">/</span> : null}
+            {index < crumbs.length - 1
+              ? <a href={path}>{label}</a>
+              : <span aria-current="page">{label}</span>}
+          </li>
+        ))}
+      </ol>
+    </nav>
+    <header class="detail-heading">
+      <div>
+        <p class="detail-category">{project.category}</p>
+        <h1>{project.name}</h1>
+        <p class="project-intro">{project.description}</p>
+        <p class="project-status">{project.status}</p>
+      </div>
+      <div class="detail-mark" aria-hidden="true">{project.mark}</div>
+    </header>
+    <div class="detail-actions">
+      {project.demo && <a class="button button-primary" href="#project-demo">Try the portfolio demo</a>}
+      {project.liveUrl && <a class:list={['button', project.demo ? 'button-quiet' : 'button-primary']} href={project.liveUrl}>Open live project <span aria-hidden="true">↗</span></a>}
+      {project.releaseUrl && <a class="button button-quiet" href={project.releaseUrl}>View GitHub releases <span aria-hidden="true">↗</span></a>}
+      {repoUrl && <a class="button button-quiet" href={repoUrl}>View source repository <span aria-hidden="true">↗</span></a>}
+      {!repoUrl && !project.releaseUrl && <a class="button button-quiet" href={`${base}contact/`}>Discuss this project <span aria-hidden="true">↗</span></a>}
+    </div>
+
+    <section class="detail-section" aria-labelledby="project-context">
+      <h2 id="project-context">Project context</h2>
+      <p>{project.context}</p>
+    </section>
+    <section class="detail-section" aria-labelledby="project-architecture">
+      <h2 id="project-architecture">How it works</h2>
+      <p>{project.architecture}</p>
+      <ul>{project.features.map((feature) => <li>{feature}</li>)}</ul>
+    </section>
+    <section class="detail-section" aria-labelledby="project-stack">
+      <h2 id="project-stack">Technology stack</h2>
+      <ul class="detail-tags" role="list">{project.stack.map((technology) => <li>{technology}</li>)}</ul>
+      {project.license && <p>Source license: {project.license}</p>}
+    </section>
+    {project.demo === 'ledger' && <KhaataDemo />}
+    {project.demo === 'toolbox' && <DevToolboxDemo />}
+  </main>
 </SiteLayout>
 <style>
-.detail{max-width:850px;padding-block:clamp(3rem,8vw,7rem)} header{margin-block:2rem 3rem} h1{font-size:clamp(2.5rem,7vw,5rem);line-height:1.1} .project-intro{font-size:1.25rem} section{margin-block:2rem;padding-block:1rem;border-top:1px solid color-mix(in srgb,currentColor 20%,transparent)} section li{margin-block:.5rem} .tags{display:flex;flex-wrap:wrap;gap:.6rem;list-style:none;padding:0} .tags li{border:1px solid currentColor;border-radius:99px;padding:.3rem .8rem} .repo{display:inline-block;background:#1d4ed8;color:white;padding:.8rem 1.2rem;border-radius:10px} .eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:.8rem}
+  .detail { max-width: min(57rem, calc(100% - 36px)); padding-block: clamp(3rem, 8vw, 7rem); }
+  .breadcrumbs ol, .detail-tags { list-style: none; padding: 0; margin: 0; }
+  .breadcrumbs ol, .breadcrumbs li { display: flex; flex-wrap: wrap; gap: .4rem .65rem; }
+  .breadcrumbs li { font-size: .88rem; color: var(--muted); }
+  .breadcrumbs a { color: var(--text); text-decoration: underline; text-underline-offset: .22em; }
+  .detail-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, .34fr); align-items: stretch; gap: clamp(1rem, 5vw, 3rem); margin-block: 2rem 1.5rem; }
+  .detail-heading h1 { font-size: clamp(2.4rem, 6.6vw, 4.7rem); line-height: 1.1; letter-spacing: -.06em; margin: 0; text-wrap: balance; }
+  .detail-mark { display: grid; min-height: 7rem; place-items: center; border-radius: 1rem; background: repeating-linear-gradient(122deg, transparent, transparent 21px, #aac4ff15 22px, transparent 23px), linear-gradient(125deg, #172554, #312e81); color: #fff; font: 700 clamp(2rem, 6vw, 4rem) var(--mono); letter-spacing: .1em; }
+  .detail-category, .project-status { color: var(--teal); font: .85rem/1.5 var(--mono); }
+  .project-intro { color: var(--muted); font-size: clamp(1rem, 3vw, 1.2rem); }
+  .detail-actions, .detail-tags { display: flex; flex-wrap: wrap; gap: .6rem; }
+  .detail-section { margin-block: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  .detail-section p { color: var(--muted); max-width: 65ch; }
+  .detail-section li { margin-block: .45rem; }
+  .detail-tags li { padding: .2rem .65rem; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-raised); }
+  @media (max-width: 520px) { .detail-heading { grid-template-columns: minmax(0, 1fr); } }
 </style>

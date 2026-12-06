@@ -1,181 +1,259 @@
-export const projects = [
+export interface Project {
+  repo: string;
+  sourceAvailable: boolean;
+  name: string;
+  slug: string;
+  category: string;
+  description: string;
+  stack: readonly string[];
+  features: readonly string[];
+  featured: boolean;
+  mark: string;
+  status: string;
+  context: string;
+  architecture: string;
+  liveUrl?: string;
+  releaseUrl?: string;
+  license?: string;
+  applicationType?: 'SoftwareApplication' | 'WebApplication';
+  operatingSystem?: string;
+  softwareRequirements?: string;
+  demo?: 'ledger' | 'toolbox';
+}
+
+export const githubOwnerUrl = 'https://github.com/mustafa-shah-tech/';
+
+export const projects: readonly Project[] = [
   {
-    "repo": "khaata",
-    "sourceAvailable": true,
-    "name": "Khaata",
-    "slug": "khaata",
-    "category": "Business app",
-    "description": "A mobile-first digital account book for tracking income, itemized expenses and profit.",
-    "stack": [
-      "HTML",
-      "CSS",
-      "JavaScript",
-      "Supabase"
-    ],
-    "features": [
-      "Multi-user accounts and isolated records",
-      "Daily, monthly and yearly summaries",
-      "Installable PWA and theme support"
-    ],
-    "featured": true
+    repo: 'LabTech-Pro',
+    sourceAvailable: false,
+    name: 'LabTech Pro',
+    slug: 'labtech-pro',
+    category: 'Desktop software',
+    description: 'An offline-first laboratory management system designed to replace manual report templates.',
+    stack: ['Node.js', 'Express', 'SQLite', 'JavaScript'],
+    features: ['Patient registration and test catalog', 'Result entry, reports and invoices', 'Portable build and update mechanism'],
+    featured: true,
+    mark: 'LT',
+    status: 'Public releases · Private source',
+    context: 'Routine laboratory work spans registration, test selection, result entry and reports. This project gives those tasks a single local workflow.',
+    architecture: 'An Express application uses a local SQLite database and browser-based interfaces. Separate print views format reports and invoices. A public release repository distributes builds and the update manifest.',
+    releaseUrl: `${githubOwnerUrl}labtech-pro-releases/releases`,
+    applicationType: 'SoftwareApplication',
+    operatingSystem: 'Windows',
   },
   {
-    "repo": "LabTech-Pro",
-    "sourceAvailable": false,
-    "name": "LabTech Pro",
-    "slug": "labtech-pro",
-    "category": "Desktop software",
-    "description": "An offline-first laboratory management system designed to replace manual report templates.",
-    "stack": [
-      "Node.js",
-      "Express",
-      "SQLite",
-      "JavaScript"
-    ],
-    "features": [
-      "Patient registration and test catalog",
-      "Result entry, reports and invoices",
-      "Portable executable and update mechanism"
-    ],
-    "featured": true
+    repo: 'khaata',
+    sourceAvailable: true,
+    name: 'Khaata',
+    slug: 'khaata',
+    category: 'Business app',
+    description: 'A mobile-first digital account book for tracking income, itemized expenses and profit.',
+    stack: ['HTML', 'CSS', 'JavaScript', 'Supabase', 'PWA'],
+    features: ['Account onboarding and per-user records', 'Itemized expenses and date-based search', 'Daily, monthly and yearly summaries', 'Installable PWA with light and dark themes'],
+    featured: true,
+    mark: 'KH',
+    status: 'Live web application',
+    context: 'Your simple account book. Small businesses, shopkeepers and individuals can record what came in, what went out and what remains without maintaining separate spreadsheets.',
+    architecture: 'The mobile web interface uses JavaScript and talks to Supabase for accounts and storage. The repository documents row-level security for per-user records. The summary screen aggregates income and expenses by time period.',
+    liveUrl: 'https://mustafa-shah-tech.github.io/khaata/',
+    applicationType: 'WebApplication',
+    demo: 'ledger',
   },
   {
-    "repo": "medlab-ai",
-    "sourceAvailable": false,
-    "name": "MedLab AI",
-    "slug": "medlab-ai",
-    "category": "AI application",
-    "description": "An AI-assisted laboratory workflow application; not a substitute for clinical judgment.",
-    "stack": [
-      "React",
-      "TypeScript",
-      "Firebase",
-      "Gemini",
-      "Express"
-    ],
-    "features": [
-      "AI-assisted explanations",
-      "Voice input and multilingual interface",
-      "Authentication and synchronized history"
-    ],
-    "featured": true
+    repo: 'medlab-ai',
+    sourceAvailable: false,
+    name: 'MedLab AI',
+    slug: 'medlab-ai',
+    category: 'AI application',
+    description: 'An AI-assisted laboratory workflow application for exploring explanations and organizing reference material.',
+    stack: ['React', 'TypeScript', 'Firebase', 'Gemini', 'Express'],
+    features: ['AI-assisted explanations', 'Report and workflow interfaces', 'Firebase-backed authentication and history'],
+    featured: true,
+    mark: 'MA',
+    status: 'Private source',
+    context: 'The project explores how a conversational interface can organize explanations and support a reference workflow alongside professional judgment.',
+    architecture: 'The TypeScript application uses React for the interface, Firebase for account and data flows, and a Gemini integration with an Express server.',
   },
   {
-    "repo": "Pixel-Inspector-Pro",
-    "sourceAvailable": true,
-    "name": "Android Inspector Pro",
-    "slug": "pixel-inspector-pro",
-    "category": "Desktop utility",
-    "description": "A Windows application for inspecting Android devices through ADB.",
-    "stack": [
-      "Python",
-      "PySide6",
-      "ADB",
-      "Android",
-      "Windows"
-    ],
-    "features": [
-      "Device and build information",
-      "Battery and hardware diagnostics",
-      "Brand-specific integrity checks"
-    ],
-    "featured": true
+    repo: 'Pixel-Inspector-Pro',
+    sourceAvailable: true,
+    name: 'Android Inspector Pro',
+    slug: 'pixel-inspector-pro',
+    category: 'Desktop utility',
+    description: 'A Windows desktop application for inspecting Android devices through ADB.',
+    stack: ['Python', 'PySide6', 'ADB', 'Android', 'Windows'],
+    features: ['Device and build information', 'Battery and hardware diagnostics', 'Brand-specific diagnostics and HTML reports'],
+    featured: true,
+    mark: 'AI',
+    status: 'Public releases',
+    context: 'Inspecting a connected Android device often means running several ADB checks separately and reading raw output. The application brings common checks into a desktop interface.',
+    architecture: 'A Python application uses ADB for device data and PySide6 for the desktop interface. The public repository documents device inspection workflows and support for generic and brand-specific checks.',
+    releaseUrl: `${githubOwnerUrl}Pixel-Inspector-Pro/releases`,
+    license: 'MIT',
+    applicationType: 'SoftwareApplication',
+    operatingSystem: 'Windows',
   },
   {
-    "repo": "savemedia",
-    "sourceAvailable": false,
-    "name": "SaveMedia",
-    "slug": "savemedia",
-    "category": "Web application",
-    "description": "A self-hosted media archiving tool for authorized personal offline viewing.",
-    "stack": [
-      "Node.js",
-      "Express",
-      "yt-dlp",
-      "JavaScript"
-    ],
-    "features": [
-      "Format and quality selection",
-      "Live progress via server-sent events",
-      "Installable mobile interface"
-    ],
-    "featured": true
+    repo: 'savemedia',
+    sourceAvailable: false,
+    name: 'SaveMedia',
+    slug: 'savemedia',
+    category: 'Web application',
+    description: 'A self-hosted media archiving tool for authorized personal offline viewing.',
+    stack: ['Node.js', 'Express', 'yt-dlp', 'JavaScript'],
+    features: ['Format and quality selection', 'Queued download jobs and progress updates', 'Mobile web interface with a web app manifest'],
+    featured: true,
+    mark: 'SM',
+    status: 'Private source',
+    context: 'Media archiving can involve several small steps, from selecting a format to waiting for a background job. This project groups those steps into a browser workflow.',
+    architecture: 'A JavaScript client communicates with an Express backend. A worker handles download jobs separately so the interface can track progress.',
   },
   {
-    "repo": "LOVCUS",
-    "sourceAvailable": true,
-    "name": "LOVCUS",
-    "slug": "lovcus",
-    "category": "E-commerce",
-    "description": "A jewelry storefront with a product catalog and order-management tools.",
-    "stack": [
-      "HTML",
-      "CSS",
-      "JavaScript",
-      "Supabase",
-      "Chart.js"
-    ],
-    "features": [
-      "Product search and persistent cart",
-      "WhatsApp checkout",
-      "Administrative dashboard"
-    ],
-    "featured": false
+    repo: 'LOVCUS',
+    sourceAvailable: true,
+    name: 'LOVCUS',
+    slug: 'lovcus',
+    category: 'E-commerce',
+    description: 'A jewelry storefront with a product catalog and order-management tools.',
+    stack: ['HTML', 'CSS', 'JavaScript', 'Supabase', 'Chart.js'],
+    features: ['Product search and persistent cart', 'WhatsApp checkout', 'Administrative dashboard'],
+    featured: false,
+    mark: 'LV',
+    status: 'Live storefront',
+    context: 'The storefront combines a browsable catalog with a checkout flow built around WhatsApp.',
+    architecture: 'The storefront keeps cart state in the browser and hands off the checkout message to WhatsApp. The repository documents Supabase for order and review data and Chart.js for dashboard visuals.',
+    liveUrl: 'https://www.lovcus.store/',
   },
   {
-    "repo": "LabRef",
-    "sourceAvailable": true,
-    "name": "LabRef",
-    "slug": "labref",
-    "category": "Reference tool",
-    "description": "A mobile-first reference interface for common laboratory test ranges, for general information only.",
-    "stack": [
-      "HTML",
-      "CSS",
-      "JavaScript"
-    ],
-    "features": [
-      "Instant search",
-      "Category filtering",
-      "Local browser operation"
-    ],
-    "featured": false
+    repo: 'alfaisal-perfumes',
+    sourceAvailable: true,
+    name: 'Alfaisal Perfumes',
+    slug: 'alfaisal-perfumes',
+    category: 'Business app',
+    description: 'A fragrance catalog and wholesale quote workflow with a separate administration area.',
+    stack: ['Next.js', 'TypeScript', 'React', 'Firebase'],
+    features: ['Searchable fragrance library', 'Quote request flow', 'Catalog and content management'],
+    featured: false,
+    mark: 'AP',
+    status: 'Public source',
+    context: 'A private-label perfume catalog needs to help visitors narrow their choices and turn those choices into a quote request.',
+    architecture: 'Next.js routes separate the public catalog and forms from administration. Firebase supports account and application data workflows.',
   },
   {
-    "repo": "devtoolbox",
-    "sourceAvailable": true,
-    "name": "DevToolbox",
-    "slug": "devtoolbox",
-    "category": "Developer tools",
-    "description": "A collection of browser-based utilities for developers and students.",
-    "stack": [
-      "HTML",
-      "CSS",
-      "JavaScript"
-    ],
-    "features": [
-      "Searchable tool directory",
-      "Individual utility pages",
-      "No backend required"
-    ],
-    "featured": false
+    repo: 'LabRef',
+    sourceAvailable: true,
+    name: 'LabRef',
+    slug: 'labref',
+    category: 'Reference tool',
+    description: 'A mobile-first browser interface for looking up common laboratory test ranges for general reference.',
+    stack: ['HTML', 'CSS', 'JavaScript'],
+    features: ['Instant search', 'Category filtering', 'System-independent browser interface'],
+    featured: false,
+    mark: 'LR',
+    status: 'Public source',
+    context: 'The interface makes a reference dataset easier to browse on a phone. Ranges vary across laboratories and methods.',
+    architecture: 'Static HTML and JavaScript implement instant filtering in the browser. The interface stores the theme preference locally.',
+    applicationType: 'WebApplication',
   },
   {
-    "repo": "LanDrop",
-    "sourceAvailable": true,
-    "name": "LanDrop",
-    "slug": "landrop",
-    "category": "Networking utility",
-    "description": "A local-network file-sharing server intended for trusted Wi-Fi networks.",
-    "stack": [
-      "Node.js",
-      "Express"
-    ],
-    "features": [
-      "QR-based access",
-      "Multiple-file uploads",
-      "Local file listing and downloads"
-    ],
-    "featured": false
-  }
+    repo: 'devtoolbox',
+    sourceAvailable: true,
+    name: 'DevToolbox',
+    slug: 'devtoolbox',
+    category: 'Developer tools',
+    description: 'A collection of browser-based utilities for developers and students.',
+    stack: ['HTML', 'CSS', 'JavaScript'],
+    features: ['Searchable tool directory', 'Individual utility pages', 'Browser-based text, JSON and URL tools'],
+    featured: false,
+    mark: 'DT',
+    status: 'Live web application',
+    context: 'Small transformations such as counting words, formatting JSON and encoding URLs benefit from a utility that opens directly in a browser.',
+    architecture: 'A searchable index links to standalone pages. Each tool uses a small JavaScript module for its core behavior and shares the site’s CSS.',
+    liveUrl: 'https://mustafa-shah-tech.github.io/devtoolbox/',
+    applicationType: 'WebApplication',
+    demo: 'toolbox',
+  },
+  {
+    repo: 'LanDrop',
+    sourceAvailable: true,
+    name: 'LanDrop',
+    slug: 'landrop',
+    category: 'Networking utility',
+    description: 'A local-network file-sharing server intended for trusted Wi-Fi networks.',
+    stack: ['Node.js', 'Express'],
+    features: ['QR-based access', 'Multiple-file uploads', 'Local file listing and downloads'],
+    featured: false,
+    mark: 'LD',
+    status: 'Public source · Local setup',
+    context: 'Transferring a file between devices already on the same Wi-Fi network can be simpler when the receiving device opens a local address in its browser.',
+    architecture: 'An Express server provides the browser interface and file endpoints. The terminal prints a QR code for the server’s local network address.',
+    license: 'MIT',
+    applicationType: 'SoftwareApplication',
+    softwareRequirements: 'Node.js on the host and a web browser on the receiving device.',
+  },
+  {
+    repo: 'student-finance-and-scholarship',
+    sourceAvailable: true,
+    name: 'Student Finance & Scholarship',
+    slug: 'student-finance-and-scholarship',
+    category: 'Education tool',
+    description: 'A scholarship directory and financial planning tools for students in Pakistan.',
+    stack: ['HTML', 'CSS', 'JavaScript', 'Bootstrap'],
+    features: ['Scholarship discovery and eligibility filtering', 'Loan repayment estimates', 'GPA and deadline tools'],
+    featured: false,
+    mark: 'SF',
+    status: 'Live web application',
+    context: 'Scholarship listings and financial estimates serve different parts of the same planning process. The site brings them together so students can explore both in one place.',
+    architecture: 'Separate static pages provide the directory, filters and calculators. The eligibility checker narrows the published listings using the fields entered in the browser.',
+    liveUrl: 'https://mustafa-shah-tech.github.io/student-finance-and-scholarship/',
+    applicationType: 'WebApplication',
+  },
+  {
+    repo: 'my-demos',
+    sourceAvailable: true,
+    name: 'Professional Web Demos',
+    slug: 'my-demos',
+    category: 'Web design',
+    description: 'Three responsive landing-page concepts for a creative agency, software product and restaurant.',
+    stack: ['HTML', 'CSS', 'JavaScript'],
+    features: ['Separate visual concepts', 'Responsive Grid and Flexbox layouts', 'Scroll reveal with IntersectionObserver'],
+    featured: false,
+    mark: 'WD',
+    status: 'Live design demos',
+    context: 'An agency, a SaaS product and a restaurant need different visual priorities. The three examples explore those layouts using the same underlying web standards.',
+    architecture: 'A static gallery links to independent demo pages. Each uses CSS layout and a small amount of JavaScript for interaction.',
+    liveUrl: 'https://mustafa-shah-tech.github.io/my-demos/',
+  },
+  {
+    repo: 'BazUp-Media',
+    sourceAvailable: true,
+    name: 'BazUp Media',
+    slug: 'bazup-media',
+    category: 'Web design',
+    description: 'A static brand website with service pages, a portfolio and a messaging-based contact flow.',
+    stack: ['HTML', 'CSS', 'JavaScript'],
+    features: ['Service and portfolio pages', 'Responsive layouts', 'WhatsApp contact flow'],
+    featured: false,
+    mark: 'BM',
+    status: 'Live website',
+    context: 'The site presents a brand’s work and explains its services across a small group of navigable pages.',
+    architecture: 'Static HTML pages share styles and JavaScript. The contact flow hands a formatted message to WhatsApp.',
+    liveUrl: 'https://baz-up-media.vercel.app/',
+  },
 ];
+
+export const repositoryTypes: Readonly<Record<string, string>> = {
+  'agent-reach': 'Upstream copy',
+  'chess-com-bot': 'Third-party userscript',
+  'ideology': 'Learning resource',
+  'introduction-to-expository-writing': 'Learning resource',
+  'labtech-pro-releases': 'Release repository',
+  'landrop2': 'Prototype',
+  'macroeconomics': 'Learning resource',
+  'math_study_guide': 'Learning resource',
+  'new-folder': 'Placeholder',
+  'pakstudy_history_guide': 'Learning resource',
+  'pharmacology_study_guide': 'Learning resource',
+  'seerat': 'Learning resource',
+};
