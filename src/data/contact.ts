@@ -1,44 +1,51 @@
+import GitHubIcon from '../assets/icons/github.svg';
+import LinkedInIcon from '../assets/icons/linkedin.svg';
+import XIcon from '../assets/icons/twitter-x.svg';
+import InstagramIcon from '../assets/icons/instagram.svg';
+import FacebookIcon from '../assets/icons/facebook.svg';
+import TikTokIcon from '../assets/icons/tiktok.svg';
+
 export const contact = { email: 'musstafashah@gmail.com', whatsapp: 'https://wa.me/923144928492', location: 'Khyber Pakhtunkhwa, Pakistan' };
 export const socialLinks = [
   {
     "label": "GitHub",
     "href": "https://github.com/mustafa-shah-tech",
-    "icon": "GH",
+    Icon: GitHubIcon,
     "description": "Explore my repositories and development work.",
     "primary": true
   },
   {
     "label": "LinkedIn",
     "href": "https://www.linkedin.com/in/mustafa-shah-1aa739314/",
-    "icon": "in",
+    Icon: LinkedInIcon,
     "description": "Connect professionally and discuss career opportunities.",
     "primary": true
   },
   {
     "label": "X",
     "href": "https://x.com/MUSTAFASHA5028",
-    "icon": "X",
+    Icon: XIcon,
     "description": "Follow my updates.",
     "primary": false
   },
   {
     "label": "Instagram",
     "href": "https://www.instagram.com/shahg0411/",
-    "icon": "IG",
+    Icon: InstagramIcon,
     "description": "Connect on Instagram.",
     "primary": false
   },
   {
     "label": "Facebook",
     "href": "https://www.facebook.com/profile.php?id=100084870532232",
-    "icon": "f",
+    Icon: FacebookIcon,
     "description": "Connect on Facebook.",
     "primary": false
   },
   {
     "label": "TikTok",
     "href": "https://www.tiktok.com/@mustafashah0411",
-    "icon": "TT",
+    Icon: TikTokIcon,
     "description": "Find me on TikTok.",
     "primary": false
   }
