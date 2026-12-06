@@ -65,5 +65,6 @@ let snapshot: ReturnType<typeof loadGitHubActivity> | undefined;
 
 export function getGitHubActivity() {
   if (import.meta.env.DEV) return loadGitHubActivity();
-  return snapshot ??= loadGitHubActivity();
+  snapshot ??= loadGitHubActivity();
+  return snapshot;
 }
