@@ -19,11 +19,12 @@ Open the local URL printed by Astro, including the `/Portfolio/` base path.
 
 ```sh
 npm run check
+npm test
 npm run build
 npm run preview
 ```
 
-`npm run check` validates Astro and TypeScript. `npm run build` writes the static website and generated sitemap to `dist/`. Dependencies are recorded in `package-lock.json` for reproducible installations.
+`npm run check` validates Astro and TypeScript. `npm test` checks the public repository loader with deterministic fixtures. `npm run build` writes the static website and generated sitemap to `dist/`. Dependencies are recorded in `package-lock.json` for reproducible installations.
 
 ## Content and assets
 
@@ -31,6 +32,8 @@ npm run preview
 | --- | --- |
 | `src/pages/` | Home, About, Projects, Skills, CV and Contact pages |
 | `src/data/projects.ts` | Curated project content and public-source availability |
+| `src/lib/github-repositories.mjs` | Public GitHub repository fetching and validation at build time |
+| `src/components/RepositoryDirectory.astro` | Static repository list with optional search and language filters |
 | `src/data/skills.ts` | Skills and related project links |
 | `src/data/contact.ts` | Contact buttons and the six social profile URLs |
 | `src/data/site.ts` | Developer identity and shared search/social metadata |
@@ -45,6 +48,20 @@ npm run preview
 The homepage links to internal project profiles. Projects with private source code link to Contact; only publicly available repositories receive source links. Update `sourceAvailable` when a repository's visibility changes.
 
 The original root `index.html`, `css/`, `js/` and image assets are retained as legacy source. Astro builds from `src/` and copies `public/`; those legacy pages are not the deployed website. Contact information and branding in the active site are maintained in the data files above.
+
+## Automatic public repository directory
+
+The Projects page keeps the curated project profiles and adds a complete directory of public repositories owned by `mustafa-shah-tech`. It includes experiments, forks, archived repositories and the portfolio itself. Forks and archived entries receive visible labels. Repositories are sorted by most recent push, with a stable name order for ties; the primary language is GitHub's detected language, not a complete technology stack.
+
+During the Astro build, `src/lib/github-repositories.mjs` requests GitHub's [public user repositories endpoint](https://docs.github.com/en/rest/repos/repos#list-repositories-for-a-user) without authentication. It follows validated pagination links, requires explicit public visibility and the correct owner, and constructs repository links from the approved owner and repository name. It accepts the list only after every page succeeds. No private-account endpoint, personal access token or browser API request is used.
+
+GitHub descriptions are displayed as text. When one is absent, an existing curated project description is reused where the repository name matches. Other entries say that no GitHub description has been added. Add a description in a repository's GitHub About settings to update that entry on the next refresh. Repository names are not used to invent project summaries.
+
+The complete list is rendered into static HTML and is available without JavaScript. Search and primary-language filters appear only after their controls are ready; filtering announces the result count, supports combined filters and provides a clear empty state. Filtering never makes an API request.
+
+Each successful fetch replaces the directory in full. There is no committed repository snapshot or stale-data fallback. If the API fails, times out, returns an invalid response or cannot supply all pages, the build emits a warning and publishes the curated portfolio with a directory-unavailable message and a GitHub link. Tests cover these failure cases and the public-only boundary.
+
+The directory reflects visibility at build time. A newly private or deleted repository disappears from the automatic directory on the next successful refresh; previously published HTML cannot be withdrawn instantly. Curated profiles and their `sourceAvailable` flags remain editorial content and should be reviewed separately when source visibility changes.
 
 ## Accessibility and font loading
 
@@ -62,7 +79,9 @@ The public URL is `https://mustafa-shah-tech.github.io/Portfolio/`. `astro.confi
 
 In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. Publishing from a branch invokes the legacy Jekyll build, which cannot build the Astro source.
 
-`.github/workflows/deploy.yml` runs dependency installation, Astro checks and the production build for pull requests. A successful push to `main` also uploads `dist/` and deploys it to Pages. Separate concurrency groups keep PR builds from cancelling main-branch deployment runs.
+`.github/workflows/deploy.yml` runs dependency installation, Astro checks, repository-loader tests and the production build for pull requests. A successful push to `main` also uploads `dist/` and deploys it to Pages. Separate concurrency groups keep PR builds from cancelling main-branch deployment runs.
+
+The same workflow is scheduled daily at **02:17 UTC / 07:17 Pakistan time** to refresh the repository directory. To refresh it manually, open **Actions → Build and deploy portfolio → Run workflow**, selecting `main`. A push to `main` also refreshes it. GitHub [documents that scheduled runs may be delayed or dropped](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule); schedules in public repositories are disabled after 60 days without repository activity. Re-enable the workflow in Actions if that occurs. The displayed update time records the build's repository check, not a promise of real-time synchronization.
 
 ## Search and social metadata
 
