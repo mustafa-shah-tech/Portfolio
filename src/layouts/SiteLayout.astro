@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import '../styles/fonts.css';
+import manropeFont from '../assets/fonts/manrope-latin.woff2?url';
 import { socialLinks } from '../data/contact';
 import { siteMetadata } from '../data/site';
 
@@ -71,6 +73,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     <link rel="canonical" href={canonical} />
     <link rel="sitemap" type="application/xml" href={new URL('sitemap-index.xml', home)} />
     <link rel="icon" type="image/png" href={`${base}favicon.png`} />
+    <link rel="preload" href={manropeFont} as="font" type="font/woff2" crossorigin="anonymous" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={siteMetadata.name} />
     <meta property="og:title" content={title} />
@@ -93,8 +96,11 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
       (() => {
         try {
           const saved = localStorage.getItem('portfolio-theme');
-          const theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+          const theme = saved === 'light' || saved === 'dark'
+            ? saved
+            : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
           document.documentElement.dataset.theme = theme;
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f7fc' : '#080d19');
         } catch {
           document.documentElement.dataset.theme = 'dark';
         }
@@ -117,7 +123,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
           <a href={`${base}contact/`} aria-current={Astro.url.pathname === `${base}contact/` ? "page" : undefined}>Contact</a>
         </div>
         <div class="nav-actions">
-          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme">
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme">
             <span aria-hidden="true">◐</span>
           </button>
           <a class="nav-cta" href={`${base}contact/`}>Let's connect <span aria-hidden="true">↗</span></a>
@@ -143,14 +149,25 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
       </div>
     </footer>
     <script>
-      const themeButton = document.querySelector('#theme-toggle');
-      const menuButton = document.querySelector('#menu-toggle');
-      const nav = document.querySelector('#nav-links');
+      const themeButton = document.querySelector<HTMLButtonElement>('#theme-toggle');
+      const menuButton = document.querySelector<HTMLButtonElement>('#menu-toggle');
+      const nav = document.querySelector<HTMLElement>('#nav-links');
+      const navShell = document.querySelector<HTMLElement>('.nav-shell');
       const root = document.documentElement;
+
+      const updateThemeControl = () => {
+        const light = root.dataset.theme === 'light';
+        const label = light ? 'Switch to dark theme' : 'Switch to light theme';
+        themeButton?.setAttribute('aria-label', label);
+        themeButton?.setAttribute('title', label);
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f5f7fc' : '#080d19');
+      };
+      updateThemeControl();
 
       themeButton?.addEventListener('click', () => {
         const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
         root.dataset.theme = next;
+        updateThemeControl();
         try { localStorage.setItem('portfolio-theme', next); } catch {}
       });
 
@@ -159,6 +176,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
         menuButton.setAttribute('aria-expanded', String(open));
         menuButton.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
         nav?.classList.toggle('is-open', open);
+        if (open) nav?.querySelector<HTMLAnchorElement>('a')?.focus();
       });
 
       const closeMenu = () => {
@@ -168,10 +186,19 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
       };
 
       nav?.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeMenu));
+      navShell?.addEventListener('focusout', (event) => {
+        if (event.relatedTarget instanceof Node && !navShell.contains(event.relatedTarget)) closeMenu();
+      });
+      document.addEventListener('pointerdown', (event) => {
+        if (event.target instanceof Node && !navShell?.contains(event.target)) closeMenu();
+      });
+      matchMedia('(max-width: 800px)').addEventListener('change', (event) => {
+        if (!event.matches) closeMenu();
+      });
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && menuButton?.getAttribute('aria-expanded') === 'true') {
           closeMenu();
-          (menuButton as HTMLButtonElement).focus();
+          menuButton.focus();
         }
       });
       // Only collapse mobile navigation once its controls are ready.

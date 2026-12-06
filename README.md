@@ -36,6 +36,8 @@ npm run preview
 | `src/data/site.ts` | Developer identity and shared search/social metadata |
 | `src/layouts/SiteLayout.astro` | Navigation, metadata, structured data and footer |
 | `src/styles/global.css` | Theme, responsive layout and progressive enhancement |
+| `src/styles/fonts.css`, `src/assets/fonts/` | Locally hosted Manrope and DM Mono Latin fonts |
+| `public/fonts/` | Original SIL Open Font License notices |
 | `public/downloads/` | Searchable one-page and extended CV PDFs |
 | `public/social-preview.png` | Shared 1200 × 630 social preview image |
 | `assets/social-preview.svg` | Editable source for the social preview artwork |
@@ -43,6 +45,16 @@ npm run preview
 The homepage links to internal project profiles. Projects with private source code link to Contact; only publicly available repositories receive source links. Update `sourceAvailable` when a repository's visibility changes.
 
 The original root `index.html`, `css/`, `js/` and image assets are retained as legacy source. Astro builds from `src/` and copies `public/`; those legacy pages are not the deployed website. Contact information and branding in the active site are maintained in the data files above.
+
+## Accessibility and font loading
+
+The shared layout provides a keyboard skip link, a focusable main-content target, visible focus indicators and a mobile navigation disclosure. Opening the mobile navigation focuses its first link; Escape returns focus to the toggle. Leaving the navigation or switching to the desktop breakpoint closes the disclosure. The theme control announces the theme it will switch to. Decorative monograms are hidden from assistive technology, and repeated project links include the project name in their accessible label.
+
+Page content is visible before JavaScript runs. Reveal animations respect reduced motion and immediately reveal keyboard-focused content. The light/dark secondary text colors and primary-button gradient use stronger contrast. These improvements do not constitute a complete assistive-technology or WCAG conformance certification.
+
+Manrope and DM Mono are served from this site rather than requested through Google Fonts at runtime. Vite fingerprints the three WOFF2 files; the main Manrope font is preloaded, and all faces use `font-display: swap`. The Latin files total 54,340 bytes. Their original licenses are distributed in `public/fonts/`. To replace a font, update its CSS declaration, asset, license and any corresponding preload together.
+
+When changing layout or navigation, check keyboard Tab/Shift+Tab, Enter, Escape, skip-to-content, both themes, reduced motion, and mobile/desktop layouts. Run the production build before checking URLs under `/Portfolio/`; confirm that generated CSS and font URLs resolve. Keep measured lab or field performance results separate from build-size observations.
 
 ## GitHub Pages deployment
 
