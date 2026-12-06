@@ -11,7 +11,7 @@ const {
   description = 'Mustafa Shah builds practical web applications, software products and digital tools that solve real problems.',
 } = Astro.props;
 
-const base = import.meta.env.BASE_URL;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const socialLinks = [
   { label: 'GitHub', href: 'https://github.com/mustafa-shah-tech', icon: 'GH' },
@@ -63,8 +63,8 @@ const socialLinks = [
         </a>
         <div class="nav-links" id="nav-links">
           <a href={`${base}about/`} aria-current={Astro.url.pathname === `${base}about/` ? "page" : undefined}>About</a>
-          <a href={`${base}projects/`}>Projects</a>
-          <a href={`${base}#skills`}>Skills</a>
+          <a href={`${base}projects/`} aria-current={Astro.url.pathname.startsWith(`${base}projects/`) ? "page" : undefined}>Projects</a>
+          <a href={`${base}skills/`} aria-current={Astro.url.pathname === `${base}skills/` ? "page" : undefined}>Skills</a>
           <a href={`${base}#contact`}>Contact</a>
         </div>
         <div class="nav-actions">
