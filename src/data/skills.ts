@@ -9,6 +9,7 @@ export const skillGroups = [
       "JavaScript",
       "TypeScript",
       "React",
+      "Next.js",
       "Tailwind CSS",
       "Astro"
     ],
@@ -18,8 +19,8 @@ export const skillGroups = [
         "khaata"
       ],
       [
-        "MedLab AI",
-        "medlab-ai"
+        "Alfaisal Perfumes",
+        "alfaisal-perfumes"
       ],
       [
         "DevToolbox",
@@ -147,4 +148,4 @@ export const skillGroups = [
   }
 ];
 
-export const coreSkills = ['JavaScript', 'TypeScript', 'Python', 'HTML & CSS', 'React', 'Astro', 'Node.js', 'Express', 'SQLite', 'Firebase', 'Supabase', 'Git & GitHub'];
+export const coreSkills = ['JavaScript', 'TypeScript', 'Python', 'HTML & CSS', 'React', 'Next.js', 'Astro', 'Node.js', 'Express', 'SQLite', 'Firebase', 'Supabase', 'Git & GitHub'];

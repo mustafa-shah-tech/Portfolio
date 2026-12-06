@@ -4,11 +4,11 @@
 
 A personal portfolio for Mustafa Shah, a Software Developer & Web Developer building practical web applications, desktop utilities and digital products.
 
-[Visit the portfolio](https://mustafa-shah-tech.github.io/Portfolio/) · [Projects](https://mustafa-shah-tech.github.io/Portfolio/projects/) · [CV](https://mustafa-shah-tech.github.io/Portfolio/cv/) · [Contact](https://mustafa-shah-tech.github.io/Portfolio/contact/)
+[Visit the portfolio](https://mustafa-shah-tech.github.io/Portfolio/) · [Projects](https://mustafa-shah-tech.github.io/Portfolio/projects/) · [Blog](https://mustafa-shah-tech.github.io/Portfolio/blog/) · [CV](https://mustafa-shah-tech.github.io/Portfolio/cv/) · [Contact](https://mustafa-shah-tech.github.io/Portfolio/contact/)
 
 ## Development
 
-The active site uses Astro 5, TypeScript and CSS. Use Node.js 22.12 or later within the Node 22 release line, matching the deployment workflow.
+The active site uses Astro 7, TypeScript and CSS. Use Node.js 24 to match the deployment workflow.
 
 ```sh
 npm ci
@@ -24,17 +24,21 @@ npm run build
 npm run preview
 ```
 
-`npm run check` validates Astro and TypeScript. `npm test` checks the public repository loader with deterministic fixtures. `npm run build` writes the static website and generated sitemap to `dist/`. Dependencies are recorded in `package-lock.json` for reproducible installations.
+`npm run check` validates Astro and TypeScript. `npm test` checks the public GitHub integrations with deterministic fixtures. `npm run build` writes the static website and generated sitemap to `dist/`. Dependencies are recorded in `package-lock.json` for reproducible installations.
 
 ## Content and assets
 
 | Location | Purpose |
 | --- | --- |
-| `src/pages/` | Home, About, Projects, Skills, CV and Contact pages |
+| `src/pages/` | Home, About, Experience, Projects, Skills, Blog, CV, Contact and the custom 404 |
 | `src/data/projects.ts` | Curated project content and public-source availability |
 | `src/lib/github-repositories.mjs` | Public GitHub repository fetching and validation at build time |
 | `src/components/RepositoryDirectory.astro` | Static repository list with optional search and language filters |
 | `src/data/skills.ts` | Skills and related project links |
+| `src/data/profile.ts` | Shared experience and education facts |
+| `src/lib/github-activity.ts` | Bounded public event snapshot |
+| `src/content/blog/` | Markdown articles with category, tags and publication date |
+| `src/data/certificates.ts` | Owner-approved credentials and public issuer links |
 | `src/data/contact.ts` | Contact buttons and the six social profile URLs |
 | `src/data/site.ts` | Developer identity and shared search/social metadata |
 | `src/layouts/SiteLayout.astro` | Navigation, metadata, structured data and footer |
@@ -42,12 +46,21 @@ npm run preview
 | `src/styles/fonts.css`, `src/assets/fonts/` | Locally hosted Manrope and DM Mono Latin fonts |
 | `public/fonts/` | Original SIL Open Font License notices |
 | `public/downloads/` | Searchable one-page and extended CV PDFs |
+| `public/portrait-small.webp`, `public/portrait.webp` | Optimized variants of the original portrait |
 | `public/social-preview.png` | Shared 1200 × 630 social preview image |
 | `assets/social-preview.svg` | Editable source for the social preview artwork |
 
 The homepage links to internal project profiles. Projects with private source code link to Contact; only publicly available repositories receive source links. Update `sourceAvailable` when a repository's visibility changes.
 
-The original root `index.html`, `css/`, `js/` and image assets are retained as legacy source. Astro builds from `src/` and copies `public/`; those legacy pages are not the deployed website. Contact information and branding in the active site are maintained in the data files above.
+Astro builds from `src/` and copies `public/` to the deployment. The repository-root HTML file points to the official site. The old styles, scripts and original images remain in the repository as source assets. Contact information and branding live in the data files above.
+
+## Writing, demonstrations and certificates
+
+Add technical articles under `src/content/blog/`. The build generates the archive, article routes and `/Portfolio/blog/feed.xml`. Link posts to a real project or repository when available. A new publication should provide reproducible details and cite sources.
+
+Khaata’s ledger and DevToolbox’s JSON formatter demonstrate representative workflows with browser-only inputs. The full applications live in their respective repositories.
+
+The certificate gallery is generated only when `src/data/certificates.ts` has entries. Before adding one, obtain the owner’s approval, verify its issuer, and confirm that its image and verification link can be published.
 
 ## Automatic public repository directory
 
@@ -65,7 +78,7 @@ The directory reflects visibility at build time. A newly private or deleted repo
 
 ## Accessibility and font loading
 
-The shared layout provides a keyboard skip link, a focusable main-content target and visible focus indicators. On screens up to 800px, the menu opens a right-side push drawer: the entire page, including its header, slides left to make room. The drawer uses a native modal dialog outside the moving page wrapper, keeping focus inside the navigation and the background inactive. Its close button receives initial focus. Close, Escape, tapping the exposed page or choosing a link dismisses it; focus returns to the opener when appropriate. Switching to desktop closes the drawer and restores ordinary navigation.
+The shared layout provides a keyboard skip link, a focusable main-content target and visible focus indicators. On screens up to 900px, the menu opens a right-side push drawer: the entire page, including its header, slides left to make room. The drawer uses a native modal dialog outside the moving page wrapper, keeping focus inside the navigation and the background inactive. Its close button receives initial focus. Close, Escape, tapping the exposed page or choosing a link dismisses it; focus returns to the opener when appropriate. Switching to desktop closes the drawer and restores ordinary navigation.
 
 The drawer locks background scrolling while open, preserves the current scroll position, and respects reduced motion. Its navigation remains available as ordinary header links without JavaScript or modal-dialog support. Desktop and mobile links share one source list. The theme control announces the theme it will switch to. Decorative monograms are hidden from assistive technology, and repeated project links include the project name in their accessible label.
 
@@ -81,13 +94,13 @@ The public URL is `https://mustafa-shah-tech.github.io/Portfolio/`. `astro.confi
 
 In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. Publishing from a branch invokes the legacy Jekyll build, which cannot build the Astro source.
 
-`.github/workflows/deploy.yml` runs dependency installation, Astro checks, repository-loader tests and the production build for pull requests. A successful push to `main` also uploads `dist/` and deploys it to Pages. Separate concurrency groups keep PR builds from cancelling main-branch deployment runs.
+`.github/workflows/deploy.yml` runs dependency installation, Astro checks, public GitHub integration tests and the production build for pull requests. A successful push to `main` also uploads `dist/` and deploys it to Pages. Separate concurrency groups keep PR builds from cancelling main-branch deployment runs.
 
-The same workflow is scheduled daily at **02:17 UTC / 07:17 Pakistan time** to refresh the repository directory. To refresh it manually, open **Actions → Build and deploy portfolio → Run workflow**, selecting `main`. A push to `main` also refreshes it. GitHub [documents that scheduled runs may be delayed or dropped](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule); schedules in public repositories are disabled after 60 days without repository activity. Re-enable the workflow in Actions if that occurs. The displayed update time records the build's repository check, not a promise of real-time synchronization.
+The same workflow is scheduled daily at **02:17 UTC / 07:17 Pakistan time** to refresh the repository directory and activity feed. To refresh it manually, open **Actions → Build and deploy portfolio → Run workflow**, selecting `main`. A push to `main` also refreshes it. GitHub [documents that scheduled runs may be delayed or dropped](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule); schedules in public repositories are disabled after 60 days without repository activity. Re-enable the workflow in Actions if that occurs. The displayed update time records the build's repository check, not a promise of real-time synchronization.
 
 ## Search and social metadata
 
-Each page provides its own title, description and absolute canonical URL. The shared layout emits Open Graph and X/Twitter card metadata and JSON-LD. The About page is a `ProfilePage` with Mustafa Shah as its `Person` main entity. Other pages use the appropriate page type and refer to the same stable person identifier. `sameAs` uses the six supplied social profile URLs; it does not establish external account verification.
+Each indexable page provides its own title, description and absolute canonical URL. The custom 404 is excluded from the sitemap and carries a noindex directive. The shared layout emits Open Graph and X/Twitter card metadata and JSON-LD. Articles add BlogPosting markup, and applicable project pages add BreadcrumbList and SoftwareApplication. The About page is a `ProfilePage` with Mustafa Shah as its `Person` main entity. Other pages use the appropriate page type and refer to the same stable person identifier. `sameAs` uses the six supplied social profile URLs; it does not establish external account verification.
 
 The official `@astrojs/sitemap` integration generates the sitemap from built routes:
 
@@ -105,3 +118,5 @@ The URL-prefix property is `https://mustafa-shah-tech.github.io/Portfolio/`. The
 In Search Console, submit `sitemap-index.xml` for this property, then inspect the homepage and About page. The full sitemap URL is `https://mustafa-shah-tech.github.io/Portfolio/sitemap-index.xml`. A successful sitemap fetch confirms that Google can read the sitemap; it does not mean every listed page has been crawled or indexed. Search Console is the source of truth for verification, sitemap processing and indexing status.
 
 Use [Google's Rich Results Test](https://search.google.com/test/rich-results) to assess the deployed About page. The repository's build and structural checks are not a substitute for Google's own validation. Structured data and sitemaps help describe and discover content; they do not guarantee indexing, rich results or a Knowledge Panel. See [ProfilePage documentation](https://developers.google.com/search/docs/appearance/structured-data/profile-page) and [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
+
+See [digital presence and search monitoring](docs/digital-presence.md) for account verification steps, profile consistency, search metrics and the Knowledge Panel strategy.

@@ -3,12 +3,9 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 import { projects } from '../data/projects';
 import { skillGroups } from '../data/skills';
 import { contact, socialLinks } from '../data/contact';
+import { education, experience } from '../data/profile';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const education = [
-  ['Diploma in Information Technology','Completed'],
-  ['FSc Pre-Medical','Completed'],
-  ['Diploma in Medical Laboratory Technology','Final semester'],
-];
+const selectedProjects = projects.filter((project) => project.featured);
 ---
 <SiteLayout title="CV | Mustafa Shah — Software & Web Developer" description="Professional CV of Mustafa Shah, including software projects, technical skills, project-based experience and education.">
 <main id="main" tabindex="-1" class="container cv-page">
@@ -28,9 +25,15 @@ const education = [
   </header>
   <section><h2>Professional summary</h2><p>Software and web developer with hands-on, project-based experience building responsive web applications, desktop utilities and data-driven products. Focused on practical problem solving, usable interfaces and maintainable implementation.</p></section>
   <section><h2>Technical skills</h2><div class="skill-grid">{skillGroups.map(group=><div><h3>{group.title}</h3><p>{group.skills.join(' · ')}</p></div>)}</div></section>
-  <section><h2>Project-based experience</h2><h3>Independent software development</h3><p>Developing application interfaces, connecting APIs and data services, debugging features and iterating on software projects. Experience is independent and project-based.</p></section>
-  <section><h2>Selected projects</h2><div class="cv-projects">{projects.map(p=><article><h3><a href={base+'projects/'+p.slug+'/'}>{p.name} <span aria-hidden="true">↗</span></a></h3><p>{p.description}</p><p class="stack">{p.stack.join(' · ')}</p></article>)}</div></section>
-  <section><h2>Education</h2><ul class="education">{education.map(([name,status])=><li><strong>{name}</strong><span>{status}</span></li>)}</ul></section>
+  <section>
+    <h2>Experience</h2>
+    <h3>{experience.development.title}</h3>
+    <p>{experience.development.duration} of practical, project-based experience building interfaces, integrating APIs and data services, and improving web and desktop applications.</p>
+    <h3>{experience.laboratory.title}</h3>
+    <p>{experience.laboratory.duration} of professional experience.</p>
+  </section>
+  <section><h2>Selected projects</h2><div class="cv-projects">{selectedProjects.map(p=><article><h3><a href={base+'projects/'+p.slug+'/'}>{p.name} <span aria-hidden="true">↗</span></a></h3><p>{p.description}</p><p class="stack">{p.stack.join(' · ')}</p></article>)}</div></section>
+  <section><h2>Education</h2><ul class="education">{education.map(({ title, status }) => <li><strong>{title}</strong><span>{status}</span></li>)}</ul></section>
 </main>
 </SiteLayout>
 <style>
@@ -39,4 +42,29 @@ const education = [
 .cv-header h1{font-size:clamp(2.7rem,7vw,5rem);line-height:1.08;letter-spacing:-.065em;margin:0}
 .cv-header h1 span{color:var(--teal)}.role{font-size:clamp(1.1rem,3vw,1.5rem);font-weight:700;margin:1rem 0 .25rem}.muted,section p{color:var(--muted)}.actions{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:1.2rem}.profile-links a,.cv-projects a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 section{margin-top:2.5rem;border-bottom:1px solid var(--line);padding-bottom:1.8rem}h2{font-size:1.5rem;letter-spacing:-.03em}h3{font-size:1rem;margin:.6rem 0 .2rem}.skill-grid,.cv-projects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:1rem}.skill-grid>div,.cv-projects article{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:1rem}.skill-grid p,.cv-projects p{margin:.4rem 0}.stack{font-size:.8rem}.education{list-style:none;padding:0}.education li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;padding:.9rem 0;border-bottom:1px solid var(--line)}.education span{color:var(--muted)}a:focus-visible{outline:2px solid var(--teal);outline-offset:4px}
+@media print {
+  .cv-page { width: auto; max-width: none; padding: 0; color: #171717; font-size: 10pt; line-height: 1.35; }
+  .cv-header { padding: 0; border: 0; background: #fff; }
+  .cv-header h1 { font-size: 25pt; }
+  .cv-header .eyebrow { display: none; }
+  .role { margin: .2rem 0; font-size: 12pt; }
+  .profile-links { margin-top: .35rem; }
+  .actions:not(.profile-links) { display: none; }
+  section { margin-top: .6rem; padding-bottom: .4rem; border-color: #bbb; }
+  h2, h3 { break-after: avoid; }
+  h2 { margin: 0 0 .25rem; font-size: 12pt; }
+  h3 { margin: .25rem 0 0; font-size: 10pt; }
+  p { margin-block: .2rem; }
+  .skill-grid, .cv-projects { grid-template-columns: 1fr 1fr; gap: .2rem .8rem; }
+  .skill-grid > div, .cv-projects article, .education li { break-inside: avoid; padding: .15rem 0; border: 0; background: #fff; }
+  .skill-grid p, .cv-projects p { margin: .15rem 0; }
+  :is(p, a, .education span, .cv-header h1 span) { color: #242424; }
+}
+</style>
+<style is:global>
+@media print {
+  @page { margin: 15mm; }
+  body:has(.cv-page) { background: #fff; }
+  body:has(.cv-page) :is(.site-header, .site-footer, .skip-link, .mobile-drawer) { display: none; }
+}
 </style>

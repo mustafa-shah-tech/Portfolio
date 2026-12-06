@@ -1,5 +1,6 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import { certificates } from '../data/certificates';
 import { skillGroups } from '../data/skills';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
@@ -9,14 +10,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <p class="eyebrow">Technical toolkit</p>
       <h1>Practical skills.<br/><span>Built through projects.</span></h1>
       <p>I work across web applications, desktop software and digital products. This toolkit reflects technologies used in documented projects, rather than self-assigned proficiency scores.</p>
-      <a class="button button-quiet" href={base+'/projects/'}>Explore my projects <span aria-hidden="true">↗</span></a>
+      <div class="skill-actions"><a class="button button-quiet" href={base+'/projects/'}>Explore my projects <span aria-hidden="true">↗</span></a>{certificates.length > 0 && <a class="button button-quiet" href={base+'/certificates/'}>Certificates</a>}</div>
     </header>
     <section aria-labelledby="stack-heading">
       <h2 id="stack-heading">Technology stack</h2>
-      <div class="stack-grid">
-        {skillGroups.map((group, index) => (
-          <article class="stack-card">
-            <div class="card-top"><span class="category-mark" aria-hidden="true">{group.icon}</span><span class="sequence" aria-hidden="true">{String(index+1).padStart(2,'0')}</span></div>
+      <form role="search" aria-label="Explore the technology stack" data-skill-filters hidden>
+        <label for="technology-search">Find a technology, category or project</label>
+        <div class="skill-actions">
+          <input id="technology-search" type="search" placeholder="Try TypeScript or Khaata" aria-controls="technology-groups" />
+          <button type="reset" class="button button-quiet">Clear</button>
+        </div>
+      </form>
+      <p role="status" data-skill-count hidden></p>
+      <div id="technology-groups" class="stack-grid">
+        {skillGroups.map((group) => (
+          <article class="stack-card" data-skill-group>
+            <div class="card-top"><span class="category-mark" aria-hidden="true">{group.icon}</span></div>
             <h3>{group.title}</h3>
             <p>{group.description}</p>
             <ul class="skill-tags" aria-label={group.title+' technologies'}>{group.skills.map(skill => <li>{skill}</li>)}</ul>
@@ -32,6 +41,31 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </section>
   </main>
 </SiteLayout>
+<script>
+  const filters = document.querySelector<HTMLFormElement>('[data-skill-filters]');
+  const search = document.querySelector<HTMLInputElement>('#technology-search');
+  const count = document.querySelector<HTMLElement>('[data-skill-count]');
+  if (filters && search && count) {
+    const groups = [...document.querySelectorAll<HTMLElement>('[data-skill-group]')].map((card) => ({
+      card, text: card.textContent?.toLowerCase() || '',
+    }));
+    const apply = () => {
+      const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      let visible = 0;
+      for (const { card, text } of groups) {
+        card.hidden = !terms.every((term) => text.includes(term));
+        if (!card.hidden) visible += 1;
+      }
+      count.textContent = visible ? `${visible} matching ${visible === 1 ? 'category' : 'categories'}` : 'No matching categories. Try a different search.';
+    };
+    filters.addEventListener('submit', (event) => event.preventDefault());
+    filters.addEventListener('input', apply);
+    filters.addEventListener('reset', () => requestAnimationFrame(apply));
+    filters.hidden = false;
+    count.hidden = false;
+    apply();
+  }
+</script>
 <style>
 .skills-page{padding-block:clamp(3rem,8vw,7rem)}
 .skills-hero{max-width:780px;margin-bottom:4rem}
@@ -42,7 +76,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .stack-card{display:flex;flex-direction:column;gap:.65rem;padding:clamp(1.25rem,3vw,1.75rem);border:1px solid var(--line);border-radius:20px;background:var(--surface)}
 .card-top{display:flex;align-items:center;justify-content:space-between}
 .category-mark{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface-raised);font:500 15px var(--mono);color:var(--teal)}
-.sequence{color:var(--muted);font:500 12px var(--mono)}
+.skill-actions{display:flex;flex-wrap:wrap;gap:.65rem}
+form label{display:block;margin-bottom:.45rem;font-weight:700}
+form input{min-height:48px;width:min(100%,24rem);padding:.65rem .85rem;border:1px solid var(--subtle);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+form input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+form button{cursor:pointer}
+.stack-card[hidden]{display:none}
+[data-skill-count]{color:var(--muted);font-size:.9rem}
 .stack-card h3{font-size:1.3rem;margin:.4rem 0 0}
 .stack-card p{color:var(--muted);margin:0}
 .skill-tags,.evidence ul{display:flex;flex-wrap:wrap;gap:.45rem;list-style:none;padding:0;margin:.5rem 0}

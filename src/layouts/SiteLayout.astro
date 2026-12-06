@@ -8,6 +8,8 @@ import { siteMetadata } from '../data/site';
 interface Props {
   title?: string;
   description?: string;
+  published?: Date;
+  noIndex?: boolean;
   pageType?: 'WebPage' | 'ProfilePage' | 'CollectionPage' | 'ContactPage';
 }
 
@@ -15,36 +17,38 @@ const {
   title = siteMetadata.title,
   description = siteMetadata.description,
   pageType = 'WebPage',
+  published,
+  noIndex = false,
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const navigationLinks = [
+  { label: 'Home', path: '' },
   { label: 'About', path: 'about/' },
   { label: 'Projects', path: 'projects/' },
+  { label: 'Experience', path: 'experience/' },
   { label: 'Skills', path: 'skills/' },
+  { label: 'Blog', path: 'blog/' },
   { label: 'CV', path: 'cv/' },
   { label: 'Contact', path: 'contact/' },
 ].map(({ label, path }) => ({
   label,
   href: `${base}${path}`,
-  current: path === 'projects/'
-    ? Astro.url.pathname.startsWith(`${base}${path}`)
-    : Astro.url.pathname === `${base}${path}`,
+  current: path ? Astro.url.pathname.startsWith(`${base}${path}`) : Astro.url.pathname === base,
 }));
-const mobileNavigationLinks = [
-  { label: 'Home', href: base, current: Astro.url.pathname === base },
-  ...navigationLinks,
-];
 if (!Astro.site) throw new Error('Set the public site URL in astro.config.mjs.');
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const home = new URL(base, Astro.site);
 const personId = `${home.href}#person`;
 const websiteId = `${home.href}#website`;
 const socialImage = new URL(siteMetadata.socialImage, home);
+const bingVerification = import.meta.env.PUBLIC_BING_SITE_VERIFICATION?.trim();
 const person = {
   '@type': 'Person',
   '@id': personId,
   name: siteMetadata.name,
+  alternateName: 'Shah G',
+  image: new URL('portrait.webp', home).href,
   jobTitle: siteMetadata.jobTitle,
   description: siteMetadata.description,
   url: home.href,
@@ -53,6 +57,7 @@ const person = {
 const structuredData = {
   '@context': 'https://schema.org',
   '@graph': [
+    person,
     {
       '@type': 'WebSite',
       '@id': websiteId,
@@ -62,16 +67,17 @@ const structuredData = {
       publisher: { '@id': personId },
     },
     {
-      '@type': pageType,
+      '@type': published ? 'BlogPosting' : pageType,
       '@id': `${canonical.href}#webpage`,
       url: canonical.href,
       name: title,
       description,
+      ...(published && { headline: title, datePublished: published.toISOString(), image: socialImage.href, mainEntityOfPage: canonical.href }),
       inLanguage: 'en',
       isPartOf: { '@id': websiteId },
       ...(pageType === 'ProfilePage'
-        ? { mainEntity: person }
-        : { author: person }),
+        ? { mainEntity: { '@id': personId } }
+        : { author: { '@id': personId } }),
     },
   ],
 };
@@ -86,14 +92,17 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     <meta name="theme-color" content="#080d19" />
     <meta name="description" content={description} />
     <meta name="author" content={siteMetadata.name} />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="robots" content={noIndex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
     <!-- Keep Google's issued tag deployed for ongoing ownership verification. -->
     <meta name="google-site-verification" content="2atb3w2rKleAuR4HUw4T8SjuD6y237OwVqbJrCCSS_s" />
-    <link rel="canonical" href={canonical} />
+    {!noIndex && <link rel="canonical" href={canonical} />}
+    {bingVerification && <meta name="msvalidate.01" content={bingVerification} />}
+    <link rel="alternate" type="application/rss+xml" title="Technical Writing" href={new URL('blog/feed.xml', home)} />
     <link rel="sitemap" type="application/xml" href={new URL('sitemap-index.xml', home)} />
     <link rel="icon" type="image/png" href={`${base}favicon.png`} />
     <link rel="preload" href={manropeFont} as="font" type="font/woff2" crossorigin="anonymous" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={published ? 'article' : 'website'} />
+    {published && <meta property="article:published_time" content={published.toISOString()} />}
     <meta property="og:site_name" content={siteMetadata.name} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -109,7 +118,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage} />
     <meta name="twitter:image:alt" content={siteMetadata.socialImageAlt} />
-    <script type="application/ld+json" set:html={schemaJson} />
+    {!noIndex && <script type="application/ld+json" set:html={schemaJson} />}
     <title>{title}</title>
     <script is:inline>
       (() => {
@@ -131,7 +140,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <nav class="nav-shell container" aria-label="Main navigation">
-        <a class="brand" href={base} aria-label="Mustafa Shah home">
+        <a class="brand" href={base}>
           <span class="brand-mark" aria-hidden="true">MS</span>
           <span>Mustafa Shah<span class="brand-period">.</span></span>
         </a>
@@ -144,7 +153,6 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
           <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme">
             <span aria-hidden="true">◐</span>
           </button>
-          <a class="nav-cta" href={`${base}contact/`}>Let's connect <span aria-hidden="true">↗</span></a>
           <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-navigation" aria-haspopup="dialog">
             <span aria-hidden="true"></span><span aria-hidden="true"></span>
           </button>
@@ -158,9 +166,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
         <p>Building technology. Solving real problems.</p>
         <div class="social-links" aria-label="Social profiles">
           {socialLinks.map((social) => (
-            <a href={social.href} target="_blank" rel="me noopener noreferrer" aria-label={social.label} title={social.label}>
-              <span aria-hidden="true">{social.icon}</span>
-            </a>
+            <a href={social.href} target="_blank" rel="me noopener noreferrer">{social.label}</a>
           ))}
         </div>
         <small>© {new Date().getFullYear()} Mustafa Shah. Built with care.</small>
@@ -175,9 +181,8 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
         </button>
       </header>
       <nav class="drawer-links" aria-label="Mobile navigation">
-        {mobileNavigationLinks.map((link, index) => (
+        {navigationLinks.map((link) => (
           <a href={link.href} aria-current={link.current ? 'page' : undefined}>
-            <span class="drawer-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
             <span>{link.label}</span>
             <span class="drawer-arrow" aria-hidden="true">→</span>
           </a>
@@ -212,7 +217,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
       });
 
       if (menuButton && drawer && drawerClose && typeof drawer.showModal === 'function') {
-        const mobileViewport = matchMedia('(max-width: 800px)');
+        const mobileViewport = matchMedia('(max-width: 900px)');
         const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
         let savedScrollY = 0;
         let closeTimer: number | undefined;

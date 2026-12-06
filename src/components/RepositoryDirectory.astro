@@ -1,5 +1,5 @@
 ---
-import { projects } from '../data/projects';
+import { projects, repositoryTypes } from '../data/projects';
 import { GITHUB_OWNER, loadPublicRepositories } from '../lib/github-repositories.mjs';
 
 const directory = await loadPublicRepositories();
@@ -11,15 +11,19 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const profileUrl = `https://github.com/${GITHUB_OWNER}?tab=repositories`;
 const curated = new Map(projects.map((project) => [project.repo.toLowerCase(), project]));
 const repositories = directory.repositories.map((repository) => {
-  const project = curated.get(repository.name.toLowerCase());
+  const key = repository.name.toLowerCase();
+  const project = curated.get(key === 'labtech-pro-releases' ? 'labtech-pro' : key);
+  const kind = repository.fork ? 'Fork' : repositoryTypes[key] ?? project?.category;
   return {
     ...repository,
     project,
+    kind,
     summary: repository.description || project?.description || null,
   };
 });
 const languages = [...new Set(repositories.flatMap((repository) => repository.language ? [repository.language] : []))]
   .sort((a, b) => a.localeCompare(b, 'en'));
+const numbers = new Intl.NumberFormat('en-GB');
 const hasUnknownLanguage = repositories.some((repository) => !repository.language);
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'Asia/Karachi' });
 const refreshFormat = new Intl.DateTimeFormat('en-GB', {
@@ -66,15 +70,18 @@ const refreshFormat = new Intl.DateTimeFormat('en-GB', {
         {repositories.map((repository) => <li
           class="repository-item"
           data-repository
-          data-search={[repository.name, repository.project?.name, repository.summary, repository.language].filter(Boolean).join(' ').toLowerCase()}
+          data-search={[repository.name, repository.project?.name, repository.summary, repository.language, repository.kind, repository.license, repository.archived ? 'Archived' : null].filter(Boolean).join(' ').toLowerCase()}
           data-language={repository.language || '__none__'}
         >
           <article class="repository-card">
             <h3><a href={repository.url}>{repository.name}</a></h3>
             <ul class="repository-meta" role="list" aria-label="Repository details">
               <li>{repository.language || 'Language not detected'}</li>
-              {repository.fork && <li class="repository-badge">Fork</li>}
+              {repository.kind && <li class="repository-badge">{repository.kind}</li>}
               {repository.archived && <li class="repository-badge">Archived</li>}
+              {repository.license && <li>{repository.license} license</li>}
+              {repository.stars !== null && <li>{numbers.format(repository.stars)} {repository.stars === 1 ? 'star' : 'stars'}</li>}
+              {repository.forks !== null && <li>{numbers.format(repository.forks)} {repository.forks === 1 ? 'fork' : 'forks'}</li>}
             </ul>
             <p class:list={['repository-summary', { 'repository-summary-empty': !repository.summary }]}>{repository.summary || 'No GitHub description added yet.'}</p>
             <div class="repository-card-footer">

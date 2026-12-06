@@ -6,7 +6,9 @@ export default defineConfig({
   base: '/Portfolio',
   output: 'static',
   trailingSlash: 'always',
-  integrations: [sitemap()],
+  integrations: [sitemap({
+    filter: (url) => !/\/404(?:\.html)?\/?$/.test(new URL(url).pathname),
+  })],
   build: {
     format: 'directory',
   },
