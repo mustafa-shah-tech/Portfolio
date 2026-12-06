@@ -1,12 +1,13 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
+import RepositoryDirectory from '../../components/RepositoryDirectory.astro';
 import { projects } from '../../data/projects';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <SiteLayout pageType="CollectionPage" title="Projects | Mustafa Shah" description="Explore software, web applications and developer tools by Mustafa Shah.">
 <main id="main" tabindex="-1" class="container directory">
-  <header><p class="eyebrow">Selected work</p><h1>Ideas into software.</h1><p>Explore documented projects across web development, desktop software and practical digital tools.</p></header>
-  { [true,false].map(featured => <section><h2>{featured ? 'Featured projects' : 'More projects'}</h2><div class="project-grid">
+  <header><p class="eyebrow">Selected work</p><h1>Ideas into software.</h1><p>Explore documented projects across web development, desktop software and practical digital tools.</p><a class="button button-quiet" href="#public-repositories">Browse all public repositories <span aria-hidden="true">↓</span></a></header>
+  { [true,false].map(featured => <section aria-labelledby={featured ? 'featured-projects' : 'more-projects'}><h2 id={featured ? 'featured-projects' : 'more-projects'}>{featured ? 'Featured projects' : 'More projects'}</h2><div class="project-grid">
     {projects.filter(p=>p.featured===featured).map(p=><article class="project-tile">
       <div class="mark" aria-hidden="true">{p.name.slice(0,2).toUpperCase()}</div>
       <p class="eyebrow">{p.category}</p><h3><a href={base+'/projects/'+p.slug+'/'}>{p.name}</a></h3><p>{p.description}</p>
@@ -14,7 +15,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <a href={base+'/projects/'+p.slug+'/'} aria-label={'Explore project: '+p.name}>Explore project →</a>
     </article>)}
   </div></section>)}
-  <p><a href="https://github.com/mustafa-shah-tech?tab=repositories">Browse all GitHub repositories →</a></p>
+  <RepositoryDirectory />
 </main>
 </SiteLayout>
 <style>

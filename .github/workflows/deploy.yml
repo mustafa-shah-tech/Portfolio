@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # 07:17 Pakistan time; refresh public repositories without a source change.
+    - cron: '17 2 * * *'
 
 permissions:
   contents: read
@@ -32,6 +35,9 @@ jobs:
 
       - name: Check Astro project
         run: npm run check
+
+      - name: Test repository directory
+        run: npm test
 
       - name: Build static site
         run: npm run build
