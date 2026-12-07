@@ -1,4 +1,5 @@
 ---
+import Brand from '../components/Brand.astro';
 import '../styles/global.css';
 import '../styles/fonts.css';
 import manropeFont from '../assets/fonts/manrope-latin.woff2?url';
@@ -34,7 +35,8 @@ const navigationLinks = [
 ].map(({ label, path }) => ({
   label,
   href: `${base}${path}`,
-  current: path ? Astro.url.pathname.startsWith(`${base}${path}`) : Astro.url.pathname === base,
+  current: Astro.url.pathname === `${base}${path}` ? 'page' as const
+    : path && Astro.url.pathname.startsWith(`${base}${path}`) ? 'location' as const : undefined,
 }));
 if (!Astro.site) throw new Error('Set the public site URL in astro.config.mjs.');
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -123,16 +125,12 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     <title>{title}</title>
     <script is:inline>
       (() => {
-        try {
-          const saved = localStorage.getItem('portfolio-theme');
-          const theme = saved === 'light' || saved === 'dark'
-            ? saved
-            : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-          document.documentElement.dataset.theme = theme;
-          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f7fc' : '#080d19');
-        } catch {
-          document.documentElement.dataset.theme = 'dark';
-        }
+        let saved;
+        try { saved = localStorage.getItem('portfolio-theme'); } catch {}
+        const theme = saved === 'light' || saved === 'dark' ? saved
+          : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f7fc' : '#080d19');
       })();
     </script>
   </head>
@@ -141,18 +139,16 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <nav class="nav-shell container" aria-label="Main navigation">
-        <a class="brand" href={base}>
-          <span class="brand-mark" aria-hidden="true">MS</span>
-          <span>Mustafa Shah<span class="brand-period">.</span></span>
-        </a>
+        <Brand />
         <div class="nav-links" id="nav-links">
           {navigationLinks.map((link) => (
-            <a href={link.href} aria-current={link.current ? 'page' : undefined}>{link.label}</a>
+            <a href={link.href} aria-current={link.current}>{link.label}</a>
           ))}
         </div>
         <div class="nav-actions">
           <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme">
-            <span aria-hidden="true">◐</span>
+            <svg class="sun-icon" aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.7" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></svg>
+            <svg class="moon-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M20.5 14.3A8.7 8.7 0 0 1 9.7 3.5a8.8 8.8 0 1 0 10.8 10.8Z" /></svg>
           </button>
           <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-navigation" aria-haspopup="dialog">
             <span aria-hidden="true"></span><span aria-hidden="true"></span>
@@ -163,16 +159,18 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     <slot />
     <footer class="site-footer">
       <div class="container footer-inner">
-        <a class="brand footer-brand" href={base}><span class="brand-mark" aria-hidden="true">MS</span><span>Mustafa Shah<span class="brand-period">.</span></span></a>
-        <p>Building technology. Solving real problems.</p>
+        <div class="footer-identity">
+          <Brand />
+          <p>{siteMetadata.jobTitle}</p>
+        </div>
         <nav class="social-links" aria-label="Social profiles">
           {socialLinks.map((social) => (
-            <a href={social.href} target="_blank" rel="me noopener noreferrer" aria-label={social.label} title={social.label}>
+            <a class:list={[{ professional: social.primary }]} href={social.href} target="_blank" rel="me noopener noreferrer" aria-label={social.label} title={social.label}>
               <social.Icon width="21" height="21" aria-hidden="true" focusable="false" />
             </a>
           ))}
         </nav>
-        <small>© {new Date().getFullYear()} Mustafa Shah. Built with care.</small>
+        <small>© {new Date().getFullYear()} Mustafa Shah.</small>
       </div>
     </footer>
     </div>
@@ -185,14 +183,14 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
       </header>
       <nav class="drawer-links" aria-label="Mobile navigation">
         {navigationLinks.map((link) => (
-          <a href={link.href} aria-current={link.current ? 'page' : undefined}>
+          <a href={link.href} aria-current={link.current}>
             <span>{link.label}</span>
             <span class="drawer-arrow" aria-hidden="true">→</span>
           </a>
         ))}
       </nav>
       <div class="drawer-footer">
-        <span class="brand-mark" aria-hidden="true">MS</span>
+        <img src={base + 'favicon.svg'} width="34" height="34" alt="" />
         <p><strong>Mustafa Shah</strong><span>{siteMetadata.jobTitle}</span></p>
       </div>
     </dialog>
@@ -212,11 +210,25 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
       };
       updateThemeControl();
 
-      themeButton?.addEventListener('click', () => {
-        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-        root.dataset.theme = next;
+      const systemTheme = matchMedia('(prefers-color-scheme: light)');
+      let preference: string | null = null;
+      try { preference = localStorage.getItem('portfolio-theme'); } catch {}
+      const applyPreference = () => {
+        root.dataset.theme = preference === 'light' || preference === 'dark' ? preference
+          : systemTheme.matches ? 'light' : 'dark';
         updateThemeControl();
-        try { localStorage.setItem('portfolio-theme', next); } catch {}
+      };
+      themeButton?.addEventListener('click', () => {
+        preference = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        try { localStorage.setItem('portfolio-theme', preference); } catch {}
+        applyPreference();
+      });
+      systemTheme.addEventListener('change', applyPreference);
+      window.addEventListener('storage', (event) => {
+        if (event.key === 'portfolio-theme' || event.key === null) {
+          preference = event.newValue;
+          applyPreference();
+        }
       });
 
       if (menuButton && drawer && drawerClose && typeof drawer.showModal === 'function') {
@@ -233,7 +245,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
           menuButton.setAttribute('aria-label', 'Open navigation');
           window.scrollTo({ top: savedScrollY, behavior: 'instant' });
           const focusTarget = mobileViewport.matches ? menuButton
-            : document.querySelector<HTMLAnchorElement>('.nav-links [aria-current="page"], .nav-shell .brand');
+            : (document.querySelector<HTMLAnchorElement>('.nav-links [aria-current]') ?? document.querySelector<HTMLAnchorElement>('.nav-shell .brand'));
           focusTarget?.focus({ preventScroll: true });
         };
 
@@ -307,25 +319,6 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
       }
       root.classList.add('controls-ready');
 
-      // Content is visible by default, including without JavaScript. Animate only
-      // off-screen elements when the browser supports it and motion is welcome.
-      if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const observer = new IntersectionObserver((entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.remove('reveal-pending');
-              observer.unobserve(entry.target);
-            }
-          });
-        }, { threshold: 0.12 });
-
-        document.querySelectorAll('[data-reveal]').forEach((element) => {
-          if (element.getBoundingClientRect().top >= window.innerHeight) {
-            element.classList.add('reveal-pending');
-            observer.observe(element);
-          }
-        });
-      }
     </script>
   </body>
 </html>

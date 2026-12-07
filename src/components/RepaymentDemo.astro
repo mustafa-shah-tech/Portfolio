@@ -1,0 +1,68 @@
+---
+import '../styles/project-demo.css';
+import { loanRepayment } from '../lib/loan-repayment';
+
+const currency = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const sample = { principal: 500000, rate: 5, years: 5 };
+const estimate = loanRepayment(sample.principal, sample.rate, sample.years);
+const sampleResults = [estimate.payment, estimate.interest, estimate.total];
+---
+<section id="project-demo" class="project-demo" data-repayment aria-labelledby="repayment-heading">
+  <header class="demo-header">
+    <p class="demo-context">Portfolio demo · Student Finance &amp; Scholarship</p>
+    <h2 id="repayment-heading">Estimate a loan repayment</h2>
+    <p>Change the amount, annual interest rate or term to see how a fixed-rate loan is repaid in equal monthly installments. The sample runs in this browser.</p>
+  </header>
+  <div class="demo-body">
+    <form data-repayment-form hidden>
+      <div class="demo-fields">
+        <label>Loan amount (PKR) <input name="principal" type="number" min="50000" max="5000000" step="1" value={sample.principal} required /></label>
+        <label>Annual interest (%) <input name="rate" type="number" min="0" max="100" step="0.01" value={sample.rate} required /></label>
+        <label>Term (years) <input name="years" type="number" min="1" max="10" step="1" value={sample.years} required /></label>
+      </div>
+      <div class="demo-actions">
+        <button class="button button-primary" type="submit">Calculate repayment</button>
+        <button class="button button-quiet" type="reset">Restore sample</button>
+      </div>
+    </form>
+    <noscript><p>Enable JavaScript to calculate another scenario.</p></noscript>
+    <dl class="demo-totals" data-repayment-results>
+      {['Monthly payment', 'Total interest', 'Total repaid'].map((label, index) => (
+        <div><dt>{label}</dt><dd>PKR {currency.format(sampleResults[index])}</dd></div>
+      ))}
+    </dl>
+    <p class="demo-note">Estimates assume a constant interest rate and exclude fees. Each figure is rounded to the nearest rupee.</p>
+    <p class="demo-status" role="status" data-repayment-status></p>
+  </div>
+</section>
+<script>
+  import { loanRepayment } from '../lib/loan-repayment';
+  const form = document.querySelector<HTMLFormElement>('[data-repayment-form]');
+  const results = document.querySelector<HTMLElement>('[data-repayment-results]');
+  const status = document.querySelector<HTMLElement>('[data-repayment-status]');
+
+  if (form && results && status) {
+    const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+    const amounts = results.querySelectorAll('dd');
+    const sampleValues = new FormData(form);
+    const calculate = (values: FormData, restored = false) => {
+      const { payment, interest, total, months } = loanRepayment(
+        Number(values.get('principal')), Number(values.get('rate')), Number(values.get('years')),
+      );
+      [payment, interest, total].forEach((value, index) => {
+        amounts[index].textContent = 'PKR ' + format.format(value);
+      });
+      status.textContent = (restored ? 'Sample restored. ' : '') + 'Monthly payment of PKR ' + format.format(payment) + ' for ' + months + ' months.';
+    };
+    form.addEventListener('input', () => {
+      amounts.forEach((amount) => { amount.textContent = '—'; });
+      status.textContent = 'Calculate repayment to update the estimate.';
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      calculate(new FormData(form));
+    });
+    form.addEventListener('reset', () => calculate(sampleValues, true));
+    form.hidden = false;
+  }
+</script>

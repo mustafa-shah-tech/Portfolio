@@ -1,7 +1,7 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { blogDate, getBlogPosts, readingTime } from '../../lib/blog';
-import '../../styles/editorial.css';
+import '../../styles/blog.css';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const posts = await getBlogPosts();
@@ -9,68 +9,104 @@ const categories = [...new Set(posts.map(({ data }) => data.category))].sort();
 const tags = [...new Set(posts.flatMap(({ data }) => data.tags))].sort();
 ---
 <SiteLayout pageType="CollectionPage" title="Technical Blog | Mustafa Shah" description="Technical articles on building static sites, practical web tools and developer workflows.">
-  <main id="main" tabindex="-1" class="container editorial">
-    <header class="editorial-header">
-      <h1>Technical blog.</h1>
-      <p>Implementation notes and examples for web applications and developer tools.</p>
-      <a class="text-link" href={`${base}blog/feed.xml`}>Subscribe via RSS <span aria-hidden="true">↗</span></a>
+  <main id="main" tabindex="-1" class="container blog">
+    <header class="blog-masthead">
+      <div>
+        <h1>Technical blog</h1>
+        <p>Implementation notes and examples for web applications and developer tools.</p>
+      </div>
+      <a class="blog-rss" href={`${base}blog/feed.xml`}>Subscribe via RSS <span aria-hidden="true">→</span></a>
     </header>
-    <form data-blog-filters hidden aria-label="Filter articles">
-      <div>
-        <label for="blog-category">Category</label>
-        <select id="blog-category" name="category" aria-controls="blog-articles">
-          <option value="">All categories</option>
-          {categories.map((category) => <option>{category}</option>)}
-        </select>
-      </div>
-      <div>
-        <label for="blog-tag">Tag</label>
-        <select id="blog-tag" name="tag" aria-controls="blog-articles">
-          <option value="">All tags</option>
-          {tags.map((tag) => <option>{tag}</option>)}
-        </select>
-      </div>
-      <button type="reset" class="button button-quiet">Clear filters</button>
-    </form>
-    <p class="editorial-filter-status" role="status" data-blog-status></p>
-    <div class="editorial-grid" id="blog-articles">
-      {posts.map(({ id, data, body }) => (
-        <article class="editorial-card" data-category={data.category} data-tags={JSON.stringify(data.tags)}>
-          <p class="editorial-category">{data.category}</p>
-          <h2><a href={`${base}blog/${id}/`}>{data.title}</a></h2>
-          <p>{data.description}</p>
-          <div class="editorial-meta">
-            <time datetime={data.date.toISOString().slice(0, 10)}>{blogDate.format(data.date)}</time>
-            <span>{readingTime(body)} min read</span>
+
+    <section id="blog-articles" aria-labelledby="archive-title">
+      <div class="blog-toolbar">
+        <div>
+          <h2 id="archive-title">Articles</h2>
+          <p class="blog-status" role="status" data-blog-status></p>
+        </div>
+        <form class="blog-filters" data-blog-filters hidden aria-label="Filter articles">
+          <div>
+            <label for="blog-category">Category</label>
+            <select id="blog-category" name="category" aria-controls="blog-list">
+              <option value="">All categories</option>
+              {categories.map((category) => <option>{category}</option>)}
+            </select>
           </div>
-          <ul class="editorial-topics" role="list" aria-label="Tags">{data.tags.map((tag) => <li>{tag}</li>)}</ul>
-        </article>
-      ))}
-    </div>
+          <div>
+            <label for="blog-tag">Tag</label>
+            <select id="blog-tag" name="tag" aria-controls="blog-list">
+              <option value="">All tags</option>
+              {tags.map((tag) => <option>{tag}</option>)}
+            </select>
+          </div>
+          <button type="reset" class="button button-quiet">Clear filters</button>
+        </form>
+      </div>
+
+      <div class="blog-list" id="blog-list">
+        {posts.map(({ id, data, body }) => (
+          <article class="blog-card" data-category={data.category} data-tags={JSON.stringify(data.tags)}>
+            <div class="blog-card-meta">
+              <p class="blog-category">{data.category}</p>
+              <div class="blog-date">
+                <time datetime={data.date.toISOString().slice(0, 10)}>{blogDate.format(data.date)}</time>
+                <span>{readingTime(body)} min read</span>
+              </div>
+            </div>
+            <div>
+              <h3><a href={`${base}blog/${id}/`}>{data.title}</a></h3>
+              <p class="blog-card-description">{data.description}</p>
+              <ul class="blog-tags" role="list" aria-label="Tags">{data.tags.map((tag) => <li>{tag}</li>)}</ul>
+            </div>
+            <span class="blog-card-arrow" aria-hidden="true">→</span>
+          </article>
+        ))}
+      </div>
+    </section>
   </main>
 </SiteLayout>
 <script>
   const filters = document.querySelector<HTMLFormElement>('[data-blog-filters]');
   const status = document.querySelector<HTMLParagraphElement>('[data-blog-status]');
-  const articles = Array.from(document.querySelectorAll<HTMLElement>('#blog-articles [data-category]'),
+  const category = document.querySelector<HTMLSelectElement>('#blog-category');
+  const tag = document.querySelector<HTMLSelectElement>('#blog-tag');
+  const articles = Array.from(document.querySelectorAll<HTMLElement>('#blog-list [data-category]'),
     (card) => ({ card, tags: JSON.parse(card.dataset.tags ?? '[]') as string[] }));
-  if (filters && status && articles.length > 0) {
-    const apply = () => {
-      const fields = new FormData(filters);
-      const category = String(fields.get('category') ?? '');
-      const tag = String(fields.get('tag') ?? '');
+
+  if (filters && status && category && tag && articles.length) {
+    const fields = [category, tag];
+    const showMatches = () => {
       let visible = 0;
       for (const { card, tags } of articles) {
-        card.hidden = Boolean((category && card.dataset.category !== category) || (tag && !tags.includes(tag)));
+        card.hidden = Boolean((category.value && card.dataset.category !== category.value)
+          || (tag.value && !tags.includes(tag.value)));
         if (!card.hidden) visible += 1;
       }
-      status.textContent = visible === 0
-        ? 'No articles match these filters.'
-        : `${visible} ${visible === 1 ? 'article' : 'articles'}`;
+      status.textContent = visible
+        ? `${visible} ${visible === 1 ? 'article' : 'articles'}`
+        : 'No articles match. Try changing or clearing the filters.';
     };
+    const readFilters = () => {
+      const params = new URLSearchParams(location.search);
+      for (const field of fields) {
+        const value = params.get(field.name);
+        field.value = Array.from(field.options).some((option) => option.value === value) ? value ?? '' : '';
+      }
+      showMatches();
+    };
+    const updateFilters = () => {
+      const url = new URL(location.href);
+      for (const { name, value } of fields) {
+        if (value) url.searchParams.set(name, value);
+        else url.searchParams.delete(name);
+      }
+      if (url.href !== location.href) history.pushState(null, '', url);
+      showMatches();
+    };
+    filters.addEventListener('change', updateFilters);
+    filters.addEventListener('reset', () => requestAnimationFrame(updateFilters));
+    window.addEventListener('popstate', readFilters);
+    readFilters();
     filters.hidden = false;
-    filters.addEventListener('change', apply);
-    filters.addEventListener('reset', () => requestAnimationFrame(apply));
-    apply();
   }
 </script>

@@ -16,7 +16,7 @@ The repository directory uses the public user-repositories endpoint. It checks t
 
 ## Treat the timestamp as part of the feature
 
-The directory displays when it last checked GitHub. That timestamp describes the deployed snapshot. Scheduled jobs can run late, and a push can trigger an earlier rebuild. Both paths use the same fetch code.
+The directory displays when it last checked GitHub. That timestamp describes the deployed snapshot. Scheduled jobs can run late, and a push can trigger an earlier rebuild. Both paths use the same fetch code. A GitHub repository’s last push date is a separate value and describes when GitHub last recorded a push to that repository.
 
 ## Give visitors a useful fallback
 

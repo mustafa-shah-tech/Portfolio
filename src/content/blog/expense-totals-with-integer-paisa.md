@@ -18,11 +18,15 @@ The example accepts up to eight whole digits. The explicit bound limits the size
 
 ```ts
 function parsePaisa(input: string): bigint {
-  const match = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(input.trim());
-  if (!match) throw new Error('Enter rupees with up to two decimal places.');
+  const decimal = /^(\d{1,8})(?:\.(\d{1,2}))?$/;
+  const match = decimal.exec(input.trim());
+  if (!match) {
+    throw new Error('Enter an amount such as 12.30.');
+  }
 
   const [, rupees, fraction = ''] = match;
-  return 100n * BigInt(rupees) + BigInt(fraction.padEnd(2, '0'));
+  const paisa = BigInt(fraction.padEnd(2, '0'));
+  return 100n * BigInt(rupees) + paisa;
 }
 
 parsePaisa('0.10') + parsePaisa('0.20');

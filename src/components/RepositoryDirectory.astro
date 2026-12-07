@@ -13,17 +13,21 @@ const curated = new Map(projects.map((project) => [project.repo.toLowerCase(), p
 const repositories = directory.repositories.map((repository) => {
   const key = repository.name.toLowerCase();
   const project = curated.get(key === 'labtech-pro-releases' ? 'labtech-pro' : key);
-  const kind = repository.fork ? 'Fork' : repositoryTypes[key] ?? project?.category;
+  const label = Object.hasOwn(repositoryTypes, key) ? repositoryTypes[key] : undefined;
+  const kind = repository.fork ? 'Fork' : label ?? project?.category;
+  const type = repository.archived ? 'Archived' : repository.fork ? 'Fork' : label ?? (project ? 'Case study' : 'Other public repository');
   return {
     ...repository,
     project,
     kind,
+    type,
     summary: repository.description || project?.description || null,
   };
 });
 const languages = [...new Set(repositories.flatMap((repository) => repository.language ? [repository.language] : []))]
   .sort((a, b) => a.localeCompare(b, 'en'));
 const numbers = new Intl.NumberFormat('en-GB');
+const types = [...new Set(repositories.map(({ type }) => type))].sort();
 const hasUnknownLanguage = repositories.some((repository) => !repository.language);
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'Asia/Karachi' });
 const refreshFormat = new Intl.DateTimeFormat('en-GB', {
@@ -34,11 +38,10 @@ const refreshFormat = new Intl.DateTimeFormat('en-GB', {
 <section id="public-repositories" class="repository-directory" aria-labelledby="repositories-heading" data-repository-directory>
   <header class="repository-heading">
     <div>
-      <p class="eyebrow">From GitHub</p>
-      <h2 id="repositories-heading">All public repositories.</h2>
-      <p class="repository-intro">Explore my public projects, experiments and learning resources. Forks and archived repositories are labelled.</p>
+      <h2 id="repositories-heading">Public repositories.</h2>
+      <p class="repository-intro">Browse source, releases, experiments and learning resources from GitHub.</p>
     </div>
-    <a class="repository-profile" href={profileUrl}>Browse on GitHub <span aria-hidden="true">↗</span></a>
+    <a class="repository-profile" href={profileUrl}>Browse on GitHub <span class="project-external-arrow" aria-hidden="true"></span></a>
   </header>
 
   {directory.status === 'available' ? <>
@@ -47,7 +50,7 @@ const refreshFormat = new Intl.DateTimeFormat('en-GB', {
     {repositories.length > 0 && <form class="repository-filters" role="search" aria-label="Filter public repositories" data-repository-filters hidden>
       <div class="repository-field">
         <label for="repository-search">Search repositories</label>
-        <input id="repository-search" type="search" placeholder="Name or description" autocomplete="off" aria-controls="repository-list" />
+        <input id="repository-search" type="search" placeholder="Name, technology or description" autocomplete="off" aria-controls="repository-list" />
       </div>
       <div class="repository-field">
         <label for="repository-language">Primary language</label>
@@ -55,6 +58,13 @@ const refreshFormat = new Intl.DateTimeFormat('en-GB', {
           <option value="">All languages</option>
           {languages.map((language) => <option value={language}>{language}</option>)}
           {hasUnknownLanguage && <option value="__none__">Not detected</option>}
+        </select>
+      </div>
+      <div class="repository-field">
+        <label for="repository-type">Repository type</label>
+        <select id="repository-type" aria-controls="repository-list">
+          <option value="">All types</option>
+          {types.map((type) => <option value={type}>{type}</option>)}
         </select>
       </div>
       <button type="reset" class="repository-reset">Clear filters</button>
@@ -70,23 +80,28 @@ const refreshFormat = new Intl.DateTimeFormat('en-GB', {
         {repositories.map((repository) => <li
           class="repository-item"
           data-repository
-          data-search={[repository.name, repository.project?.name, repository.summary, repository.language, repository.kind, repository.license, repository.archived ? 'Archived' : null].filter(Boolean).join(' ').toLowerCase()}
+          data-search={[repository.name, repository.project?.name, repository.summary, repository.language, repository.kind, repository.type, repository.license].filter(Boolean).join(' ').toLowerCase()}
           data-language={repository.language || '__none__'}
+          data-type={repository.type}
         >
           <article class="repository-card">
-            <h3><a href={repository.url}>{repository.name}</a></h3>
-            <ul class="repository-meta" role="list" aria-label="Repository details">
-              <li>{repository.language || 'Language not detected'}</li>
-              {repository.kind && <li class="repository-badge">{repository.kind}</li>}
-              {repository.archived && <li class="repository-badge">Archived</li>}
-              {repository.license && <li>{repository.license} license</li>}
-              {repository.stars !== null && <li>{numbers.format(repository.stars)} {repository.stars === 1 ? 'star' : 'stars'}</li>}
-              {repository.forks !== null && <li>{numbers.format(repository.forks)} {repository.forks === 1 ? 'fork' : 'forks'}</li>}
-            </ul>
-            <p class:list={['repository-summary', { 'repository-summary-empty': !repository.summary }]}>{repository.summary || 'No GitHub description added yet.'}</p>
+            <div class="repository-card-copy">
+              <h3><a href={repository.url}>{repository.name} <span class="project-external-arrow" aria-hidden="true"></span></a></h3>
+              <p class:list={['repository-summary', { 'repository-summary-empty': !repository.summary }]}>{repository.summary || 'No GitHub description added yet.'}</p>
+              <ul class="repository-meta" role="list" aria-label="Repository details">
+                <li>{repository.language || 'Language not detected'}</li>
+                {repository.kind && <li class="repository-badge">{repository.kind}</li>}
+                {repository.archived && <li class="repository-badge">Archived</li>}
+                {repository.license && <li>{repository.license} license</li>}
+              </ul>
+            </div>
             <div class="repository-card-footer">
+              <ul class="repository-stats" role="list" aria-label="GitHub counts">
+                {repository.stars !== null && <li>{numbers.format(repository.stars)} {repository.stars === 1 ? 'star' : 'stars'}</li>}
+                {repository.forks !== null && <li>{numbers.format(repository.forks)} {repository.forks === 1 ? 'fork' : 'forks'}</li>}
+              </ul>
               {repository.pushedAt && <p class="repository-updated">Last push <time datetime={repository.pushedAt}>{dateFormat.format(new Date(repository.pushedAt))}</time></p>}
-              {repository.project && <a class="repository-detail" href={`${base}/projects/${repository.project.slug}/`} aria-label={`Project profile: ${repository.project.name}`}>Project profile <span aria-hidden="true">→</span></a>}
+              {repository.project && <a class="repository-detail" href={`${base}/projects/${repository.project.slug}/`} aria-label={`Project case study: ${repository.project.name}`}>Case study <span aria-hidden="true">→</span></a>}
             </div>
           </article>
         </li>)}
@@ -101,10 +116,11 @@ const refreshFormat = new Intl.DateTimeFormat('en-GB', {
   const form = directory?.querySelector<HTMLFormElement>('[data-repository-filters]');
   const search = directory?.querySelector<HTMLInputElement>('#repository-search');
   const language = directory?.querySelector<HTMLSelectElement>('#repository-language');
+  const type = directory?.querySelector<HTMLSelectElement>('#repository-type');
   const count = directory?.querySelector<HTMLElement>('[data-repository-count]');
   const empty = directory?.querySelector<HTMLElement>('[data-repository-empty]');
 
-  if (directory && form && search && language && count && empty) {
+  if (directory && form && search && language && type && count && empty) {
     const items = [...directory.querySelectorAll<HTMLElement>('[data-repository]')];
     const filterRepositories = () => {
       const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -112,10 +128,11 @@ const refreshFormat = new Intl.DateTimeFormat('en-GB', {
       for (const item of items) {
         const matchesText = terms.every((term) => (item.dataset.search || '').includes(term));
         const matchesLanguage = !language.value || item.dataset.language === language.value;
-        item.hidden = !(matchesText && matchesLanguage);
+        const matchesType = !type.value || item.dataset.type === type.value;
+        item.hidden = !(matchesText && matchesLanguage && matchesType);
         if (!item.hidden) visible += 1;
       }
-      count.textContent = terms.length || language.value
+      count.textContent = terms.length || language.value || type.value
         ? `${visible} of ${items.length} public repositories`
         : `${items.length} public ${items.length === 1 ? 'repository' : 'repositories'}`;
       empty.hidden = visible !== 0;
@@ -123,11 +140,13 @@ const refreshFormat = new Intl.DateTimeFormat('en-GB', {
 
     search.addEventListener('input', filterRepositories);
     language.addEventListener('change', filterRepositories);
+    type.addEventListener('change', filterRepositories);
     form.addEventListener('submit', (event) => event.preventDefault());
     form.addEventListener('reset', (event) => {
       event.preventDefault();
       search.value = '';
       language.value = '';
+      type.value = '';
       filterRepositories();
     });
     window.addEventListener('pageshow', filterRepositories);
@@ -137,48 +156,47 @@ const refreshFormat = new Intl.DateTimeFormat('en-GB', {
 </script>
 
 <style>
-  .repository-directory { margin-top: 5rem; padding-top: 3rem; border-top: 1px solid var(--line); }
-  .repository-heading { display: flex; align-items: end; justify-content: space-between; gap: 1.5rem; }
-  .repository-heading .eyebrow { margin-bottom: .8rem; text-transform: uppercase; }
-  .repository-heading h2 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.2; letter-spacing: -.045em; }
-  .repository-intro { max-width: 650px; margin: 1rem 0 0; color: var(--muted); }
-  .repository-profile { flex-shrink: 0; font-size: .82rem; font-weight: 800; }
-  .repository-profile:hover, .repository-card a:hover { color: var(--teal); }
-  .repository-refresh { margin: 1.25rem 0 1.75rem; font-size: .75rem; color: var(--subtle); }
-  .repository-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, .45fr) auto; align-items: end; gap: 1rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  .repository-directory { margin-top: clamp(3rem, 7vw, 5rem); padding-top: clamp(1.8rem, 4vw, 3rem); border-top: 1px solid var(--line); }
+  .repository-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1.5rem; }
+  .repository-heading h2 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.14; letter-spacing: -.05em; }
+  .repository-intro { max-width: 65ch; margin: .6rem 0 0; color: var(--muted); }
+  .repository-profile { display: inline-flex; align-items: center; gap: .25rem; min-height: 28px; font-size: .87rem; color: var(--teal); font-weight: 800; text-decoration: underline; text-underline-offset: .18em; }
+  .repository-refresh { margin: .8rem 0 1.25rem; font-size: .78rem; color: var(--muted); }
+  .repository-filters { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .75fr) minmax(0, .85fr) auto; align-items: end; gap: .8rem; padding: clamp(.85rem, 3vw, 1.1rem); border: 1px solid var(--line); border-radius: .48rem; background: var(--surface); }
   .repository-field { min-width: 0; }
-  .repository-field label { display: block; margin-bottom: .5rem; font-size: .78rem; font-weight: 700; }
-  .repository-field input, .repository-field select, .repository-reset { width: 100%; min-width: 0; min-height: 46px; border: 1px solid var(--subtle); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: .85rem; padding: .65rem .8rem; }
+  .repository-field label { display: block; margin-bottom: .45rem; font-size: .84rem; font-weight: 700; }
+  .repository-field input, .repository-field select, .repository-reset { width: 100%; min-width: 0; min-height: 46px; border: 1px solid var(--subtle); border-radius: .4rem; background: var(--bg); color: var(--text); font: inherit; font-size: .85rem; padding: .55rem .7rem; }
   .repository-field input::placeholder { color: var(--subtle); opacity: 1; }
   .repository-field :is(input, select):focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
-  .repository-reset { width: auto; font-weight: 700; cursor: pointer; }
+  .repository-reset { width: auto; font-weight: 750; cursor: pointer; }
   .repository-reset:hover { border-color: var(--teal); }
-  .repository-results-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; margin: 1.25rem 0; font-size: .8rem; color: var(--muted); }
+  .repository-results-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; margin: 1.1rem 0 .55rem; font-size: .8rem; color: var(--muted); }
   .repository-results-heading p { margin: 0; }
   .repository-results-heading [role='status'] { color: var(--text); font-weight: 700; }
-  .repository-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: .9rem; list-style: none; padding: 0; margin: 0; }
-  .repository-item { min-width: 0; }
-  .repository-card { display: flex; flex-direction: column; gap: .75rem; height: 100%; padding: 1.2rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-  .repository-card h3 { margin: 0; font-size: 1.05rem; line-height: 1.5; overflow-wrap: anywhere; }
-  .repository-card h3 a { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
-  .repository-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; list-style: none; padding: 0; margin: 0; color: var(--muted); font: .7rem var(--mono); line-height: 1.7; }
-  .repository-badge { border: 1px solid var(--subtle); padding: .1rem .4rem; border-radius: 5px; }
-  .repository-summary { color: var(--muted); font-size: .82rem; margin: 0; overflow-wrap: anywhere; }
+  .repository-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+  .repository-item { min-width: 0; border-bottom: 1px solid var(--line); }
+  .repository-card { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, .85fr); gap: .65rem 1rem; padding: .9rem .25rem; }
+  .repository-card-copy { display: grid; gap: .32rem; min-width: 0; }
+  .repository-card h3 { margin: 0; font-size: 1rem; line-height: 1.33; overflow-wrap: anywhere; }
+  .repository-card h3 a { display: inline-block; min-height: 24px; text-decoration: underline; text-decoration-color: var(--teal); text-underline-offset: .2em; }
+  .repository-card h3 a:hover { color: var(--teal); }
+  .repository-card h3 a span { margin-left: .25em; color: var(--teal); font-size: .85em; }
+  .repository-meta, .repository-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: .16rem .65rem; list-style: none; padding: 0; margin: 0; color: var(--muted); font: .74rem/1.6 var(--mono); }
+  .repository-badge { color: var(--teal); }
+  .repository-summary { color: var(--muted); font-size: .87rem; margin: 0; overflow-wrap: anywhere; }
   .repository-summary-empty { color: var(--subtle); }
-  .repository-card-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; margin-top: auto; padding-top: .6rem; }
-  .repository-updated { margin: 0; color: var(--subtle); font-size: .7rem; }
-  .repository-detail { font-size: .75rem; font-weight: 800; }
-  .repository-empty { margin: 1.25rem 0 0; padding: 1.5rem; border: 1px solid var(--line); border-radius: 14px; color: var(--muted); }
+  .repository-card-footer { display: grid; justify-items: end; align-content: center; gap: .22rem; text-align: end; }
+  .repository-updated { margin: 0; color: var(--muted); font-size: .74rem; }
+  .repository-detail { display: inline-flex; align-items: center; gap: .25rem; min-height: 26px; font-size: .78rem; font-weight: 800; text-decoration: underline; text-underline-offset: .2em; }
+  .repository-empty { margin: 1.25rem 0 0; padding: 1.3rem; border: 1px solid var(--line); border-radius: .45rem; color: var(--muted); }
   .repository-empty a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
   .repository-directory [hidden] { display: none; }
-  @media (max-width: 800px) {
-    .repository-heading { align-items: start; flex-direction: column; }
-    .repository-filters { grid-template-columns: minmax(0, 1fr) minmax(160px, .6fr); }
+  @media (max-width: 850px) {
+    .repository-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .repository-reset { justify-self: start; }
   }
   @media (max-width: 560px) {
-    .repository-filters { grid-template-columns: minmax(0, 1fr); }
-    .repository-reset { width: 100%; }
-    .repository-card { padding: 1rem; }
+    .repository-filters, .repository-card { grid-template-columns: minmax(0, 1fr); }
+    .repository-card-footer { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .75rem; text-align: start; }
   }
 </style>

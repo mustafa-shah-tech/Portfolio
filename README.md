@@ -24,7 +24,7 @@ npm run build
 npm run preview
 ```
 
-`npm run check` validates Astro and TypeScript. `npm test` checks the public GitHub integrations with deterministic fixtures. `npm run build` writes the static website and generated sitemap to `dist/`. Dependencies are recorded in `package-lock.json` for reproducible installations.
+`npm run check` validates Astro and TypeScript. `npm test` exercises the public GitHub integrations and interactive demonstration logic. `npm run build` writes the static website and generated sitemap to `dist/`. Dependencies are recorded in `package-lock.json` for reproducible installations.
 
 ## Content and assets
 
@@ -52,13 +52,25 @@ npm run preview
 
 The homepage links to internal project profiles. Projects with private source code link to Contact; only publicly available repositories receive source links. Update `sourceAvailable` when a repository's visibility changes.
 
-Astro builds from `src/` and copies `public/` to the deployment. The repository-root HTML file points to the official site. The old styles, scripts and original images remain in the repository as source assets. Contact information and branding live in the data files above.
+Astro builds from `src/` and copies `public/` to the deployment. The repository-root HTML file points to the official site. The original portrait and editable social artwork are kept in the assets directory. Contact information and branding live in the data files above.
+
+## CV downloads
+
+The online CV and PDF export read the same résumé and project data from `src/data/profile.ts` and `src/data/projects.ts`. Update those records before regenerating the downloads.
+
+The optional PDF generator needs Node.js 24, Python 3.9 or later, ReportLab 4.4.9, and the static Noto Sans Regular and Bold TTFs. Use it from a Python environment with ReportLab installed.
+
+```bash
+python scripts/generate-cv-pdfs.py --font-dir /path/to/noto-sans
+```
+
+On Debian with the Noto Sans fonts installed, the default directory is `/usr/share/fonts/truetype/noto`. To check a new export before replacing the published PDFs, pass `--output-dir` with a scratch location. Verify that the short CV has one page and the extended CV has two, that the text copies in order, and that the embedded links open the expected destinations. The site build only serves the committed PDFs.
 
 ## Writing, demonstrations and certificates
 
 Add technical articles under `src/content/blog/`. The build generates the archive, article routes and `/Portfolio/blog/feed.xml`. Link posts to a real project or repository when available. A new publication should provide reproducible details and cite sources.
 
-Khaata’s ledger and DevToolbox’s JSON formatter demonstrate representative workflows with browser-only inputs. The full applications live in their respective repositories.
+Khaata’s ledger, DevToolbox’s JSON formatter and the Student Finance repayment calculator demonstrate individual workflows with synthetic examples and browser-only inputs. The full applications live in their respective repositories.
 
 The certificate gallery is generated only when `src/data/certificates.ts` has entries. Before adding one, obtain the owner’s approval, verify its issuer, and confirm that its image and verification link can be published.
 
@@ -80,9 +92,9 @@ The directory reflects visibility at build time. A newly private or deleted repo
 
 The shared layout provides a keyboard skip link, a focusable main-content target and visible focus indicators. On screens up to 900px, the menu opens a right-side push drawer: the entire page, including its header, slides left to make room. The drawer uses a native modal dialog outside the moving page wrapper, keeping focus inside the navigation and the background inactive. Its close button receives initial focus. Close, Escape, tapping the exposed page or choosing a link dismisses it; focus returns to the opener when appropriate. Switching to desktop closes the drawer and restores ordinary navigation.
 
-The drawer locks background scrolling while open, preserves the current scroll position, and respects reduced motion. Its navigation remains available as ordinary header links without JavaScript or modal-dialog support. Desktop and mobile links share one source list. The theme control announces the theme it will switch to. Decorative monograms are hidden from assistive technology, and repeated project links include the project name in their accessible label.
+The drawer locks background scrolling while open, preserves the current scroll position, and respects reduced motion. Its navigation remains available as ordinary header links without JavaScript or modal-dialog support. Desktop and mobile links share one source list. The theme control announces the theme it will switch to. The header and footer use the same MS artwork as the favicon. Decorative project marks are hidden from assistive technology.
 
-Page content is visible before JavaScript runs. Reveal animations respect reduced motion and immediately reveal keyboard-focused content. The light/dark secondary text colors and primary-button gradient use stronger contrast. These improvements do not constitute a complete assistive-technology or WCAG conformance certification.
+Page content is visible before JavaScript runs. Motion preferences apply to scrolling and drawer transitions. A saved theme choice takes precedence over the browser’s system preference.
 
 Manrope and DM Mono are served from this site rather than requested through Google Fonts at runtime. Vite fingerprints the three WOFF2 files; the main Manrope font is preloaded, and all faces use `font-display: swap`. The Latin files total 54,340 bytes. Their original licenses are distributed in `public/fonts/`. To replace a font, update its CSS declaration, asset, license and any corresponding preload together.
 

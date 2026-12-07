@@ -2,29 +2,36 @@
 import '../styles/project-demo.css';
 ---
 <section id="project-demo" class="project-demo" data-ledger aria-labelledby="ledger-heading">
-  <h2 id="ledger-heading">Try the ledger</h2>
-  <p>Try Khaata’s income, expense and net total workflow with sample data. This portfolio demo resets on reload and sends no data to a server.</p>
-  <dl class="demo-totals">
-    <div><dt>Income</dt><dd data-income>PKR 5,250.00</dd></div>
-    <div><dt>Expenses</dt><dd data-expenses>PKR 1,875.50</dd></div>
-    <div><dt>Net</dt><dd data-net>PKR 3,374.50</dd></div>
-  </dl>
-  <form data-ledger-form hidden>
-    <div class="demo-fields">
-      <label>Description <input name="description" required maxlength="60" placeholder="Example: Supplies" /></label>
-      <label>Type <select name="kind"><option value="income">Income</option><option value="expense">Expense</option></select></label>
-      <label>Amount (PKR) <input name="amount" required inputmode="decimal" maxlength="11" pattern="[0-9]{1,8}([.][0-9]{1,2})?" title="Enter up to eight digits before the decimal and up to two digits after it" placeholder="0.00" /></label>
-    </div>
-    <div class="demo-actions">
-      <button class="button button-primary" type="submit">Add transaction</button>
-      <button class="button button-quiet" type="button" data-ledger-reset>Restore sample</button>
-    </div>
-  </form>
-  <ul class="demo-ledger" data-ledger-rows role="list" aria-label="Ledger transactions">
-    <li><span>Sample sale</span><strong>+PKR 5,250.00</strong></li>
-    <li><span>Sample supplies</span><strong>−PKR 1,875.50</strong></li>
-  </ul>
-  <p class="demo-status" role="status" data-ledger-status></p>
+  <header class="demo-header">
+    <p class="demo-context">Portfolio demo · Khaata</p>
+    <h2 id="ledger-heading">Try the ledger</h2>
+    <p>Add a transaction to see the balance change. This sample ledger stays in your browser and resets when you reload.</p>
+  </header>
+  <div class="demo-body">
+    <dl class="demo-totals">
+      <div><dt>Income</dt><dd data-income>PKR 5,250.00</dd></div>
+      <div><dt>Expenses</dt><dd data-expenses>PKR 1,875.50</dd></div>
+      <div><dt>Net balance</dt><dd data-net>PKR 3,374.50</dd></div>
+    </dl>
+    <form data-ledger-form hidden>
+      <div class="demo-fields">
+        <label>Description <input name="description" required maxlength="60" placeholder="e.g. Office supplies" /></label>
+        <label>Type <select name="kind"><option value="income">Income</option><option value="expense">Expense</option></select></label>
+        <label>Amount (PKR) <input name="amount" required inputmode="decimal" maxlength="11" pattern="[0-9]{1,8}([.][0-9]{1,2})?" title="Enter up to eight digits before the decimal and up to two digits after it" placeholder="0.00" /></label>
+      </div>
+      <div class="demo-actions">
+        <button class="button button-primary" type="submit">Add transaction</button>
+        <button class="button button-quiet" type="button" data-ledger-reset>Restore sample</button>
+      </div>
+    </form>
+    <noscript><p>Enable JavaScript to change the sample ledger.</p></noscript>
+    <h3 class="demo-subheading">Transactions</h3>
+    <ul class="demo-ledger" data-ledger-rows role="list" aria-label="Ledger transactions">
+      <li data-kind="income"><span>Sample sale</span><strong>+PKR 5,250.00</strong></li>
+      <li data-kind="expense"><span>Sample supplies</span><strong>−PKR 1,875.50</strong></li>
+    </ul>
+    <p class="demo-status" role="status" data-ledger-status></p>
+  </div>
 </section>
 <script>
   type Kind = 'income' | 'expense';
@@ -58,13 +65,14 @@ import '../styles/project-demo.css';
         if (kind === 'income') income += paisa;
         else expenses += paisa;
         const row = document.createElement('li');
+        row.dataset.kind = kind;
         const name = document.createElement('span');
         name.textContent = label;
         const value = document.createElement('strong');
         value.textContent = `${kind === 'income' ? '+' : '−'}${formatMoney(paisa)}`;
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'button button-quiet';
+        remove.className = 'demo-row-action';
         remove.textContent = 'Remove';
         remove.setAttribute('aria-label', `Remove ${label}`);
         remove.addEventListener('click', () => {

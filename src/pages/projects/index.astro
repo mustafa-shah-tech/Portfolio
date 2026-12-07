@@ -2,6 +2,8 @@
 import GitHubActivity from '../../components/GitHubActivity.astro';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import RepositoryDirectory from '../../components/RepositoryDirectory.astro';
+import ProjectMark from '../../components/ProjectMark.astro';
+import '../../styles/project-links.css';
 import { projects } from '../../data/projects';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -14,14 +16,16 @@ const groups = [
 <SiteLayout pageType="CollectionPage" title="Projects | Mustafa Shah" description="Explore project case studies, live demonstrations and public GitHub repositories by Mustafa Shah.">
   <main id="main" tabindex="-1" class="container directory">
     <header class="directory-intro">
-      <h1>Ideas into software.</h1>
-      <p>Explore the design and architecture behind my web applications, desktop software and developer tools.</p>
+      <div>
+        <h1>Projects.</h1>
+        <p>Web applications, desktop software and development tools. Explore how each project works and try selected features in the browser.</p>
+      </div>
       <a class="button button-quiet" href="#public-repositories">Browse all public repositories <span aria-hidden="true">↓</span></a>
     </header>
 
     <form class="project-filters" role="search" aria-label="Filter project case studies" hidden>
       <label for="project-search">Search case studies
-        <input id="project-search" type="search" placeholder="Name, description or technology" aria-controls="project-groups" />
+        <input id="project-search" type="search" placeholder="Name, description or technology" autocomplete="off" aria-controls="project-groups" />
       </label>
       <label for="project-category">Category
         <select id="project-category" aria-controls="project-groups">
@@ -29,6 +33,7 @@ const groups = [
           {categories.map((category) => <option value={category}>{category}</option>)}
         </select>
       </label>
+      <label class="project-demo-filter"><input type="checkbox" name="demo" aria-controls="project-groups" /> Includes a portfolio demo</label>
       <button type="reset" class="button button-quiet">Clear filters</button>
     </form>
     <p class="project-results" role="status" hidden></p>
@@ -36,22 +41,26 @@ const groups = [
       {groups.map(({ id, title, items }) => (
         <section class="project-section" aria-labelledby={id}>
           <h2 id={id}>{title}</h2>
-          <div class="case-grid">
-            {items.map((project) => (
+          <div class:list={['case-grid', id === 'featured-projects' ? 'case-grid--featured' : 'case-grid--secondary']}>
+            {items.map((project, index) => (
               <article
-                class="project-tile"
+                class:list={['project-tile', project.featured && index === 0 ? 'project-tile--lead' : undefined]}
                 data-category={project.category}
+                data-demo={project.demo ? 'true' : undefined}
                 data-search={[
-                  project.name, project.description, project.status, project.category, ...project.stack,
+                  project.name, project.description, project.status, project.category, ...project.stack, ...project.features,
                 ].join(' ').toLowerCase()}
               >
-                <div class="project-mark" aria-hidden="true">{project.mark}</div>
-                <p class="project-category">{project.category} <span aria-hidden="true">/</span> {project.status}</p>
-                <h3><a href={`${base}/projects/${project.slug}/`}>{project.name}</a></h3>
-                <p>{project.description}</p>
-                <ul class="project-tags" role="list" aria-label="Technologies">
-                  {project.stack.map((technology) => <li>{technology}</li>)}
-                </ul>
+                <div class="project-visual"><ProjectMark project={project} /></div>
+                <div class="project-copy">
+                  <p class="project-category">{project.category}</p>
+                  <h3><a href={`${base}/projects/${project.slug}/`}>{project.name}</a></h3>
+                  <p class="project-summary">{project.description}</p>
+                  <p class="project-status">{project.status}{project.demo && <a href={`${base}/projects/${project.slug}/#project-demo`} aria-label={`Try demo for ${project.name}`}>Try demo <span class="project-external-arrow" aria-hidden="true"></span></a>}</p>
+                  {project.featured && <ul class="project-tags" role="list" aria-label="Technologies">
+                    {project.stack.slice(0, 4).map((technology) => <li>{technology}</li>)}
+                  </ul>}
+                </div>
               </article>
             ))}
           </div>
@@ -67,64 +76,117 @@ const groups = [
   const filters = document.querySelector<HTMLFormElement>('.project-filters');
   const search = document.querySelector<HTMLInputElement>('#project-search');
   const category = document.querySelector<HTMLSelectElement>('#project-category');
+  const demos = document.querySelector<HTMLInputElement>('[name="demo"][type="checkbox"]');
   const results = document.querySelector<HTMLElement>('.project-results');
+  const groups = document.querySelector<HTMLElement>('#project-groups');
 
-  if (filters && search && category && results) {
-    const sections = [...document.querySelectorAll<HTMLElement>('.project-section')].map((section) => ({
+  if (filters && search && category && demos && results && groups) {
+    const sections = [...groups.querySelectorAll<HTMLElement>('.project-section')].map((section) => ({
       section,
       projects: [...section.querySelectorAll<HTMLElement>('.project-tile')],
     }));
-    const update = () => {
-      const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const total = sections.reduce((count, { projects }) => count + projects.length, 0);
+    const loadFilters = () => {
+      const params = new URLSearchParams(location.search);
+      search.value = params.get('q')?.slice(0, 120) ?? '';
+      const selected = params.get('category');
+      category.value = [...category.options].some(({ value }) => value === selected) ? selected ?? '' : '';
+      demos.checked = params.get('demo') === '1';
+    };
+    const update = (persist: boolean) => {
+      const query = search.value.trim().slice(0, 120);
+      const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
       let matched = 0;
       for (const { section, projects } of sections) {
         let inSection = 0;
         for (const project of projects) {
           const matchesCategory = !category.value || project.dataset.category === category.value;
           const matchesText = terms.every((term) => project.dataset.search?.includes(term));
-          project.hidden = !(matchesCategory && matchesText);
+          project.hidden = !(matchesCategory && matchesText && (!demos.checked || project.dataset.demo));
           if (!project.hidden) inSection += 1;
         }
         section.hidden = inSection === 0;
         matched += inSection;
       }
-      results.textContent = matched ? `${matched} ${matched === 1 ? 'project' : 'projects'}` : 'No projects match these filters.';
+      const active = Boolean(query || category.value || demos.checked);
+      groups.dataset.filtered = active ? 'true' : 'false';
+      results.textContent = matched
+        ? active ? `${matched} of ${total} case studies` : `${total} case studies`
+        : 'No case studies match these filters.';
+      if (persist) {
+        const url = new URL(location.href);
+        const values = { q: query, category: category.value, demo: demos.checked ? '1' : '' };
+        for (const [key, value] of Object.entries(values)) {
+          if (value) url.searchParams.set(key, value);
+          else url.searchParams.delete(key);
+        }
+        history.replaceState(null, '', url);
+      }
     };
-    filters.addEventListener('input', update);
-    filters.addEventListener('submit', (event) => event.preventDefault());
-    filters.addEventListener('reset', () => requestAnimationFrame(update));
-    window.addEventListener('pageshow', update);
+    filters.addEventListener('input', () => update(true));
+    filters.addEventListener('submit', (event) => { event.preventDefault(); update(true); });
+    filters.addEventListener('reset', (event) => {
+      event.preventDefault();
+      search.value = '';
+      category.value = '';
+      demos.checked = false;
+      update(true);
+    });
+    window.addEventListener('pageshow', () => { loadFilters(); update(false); });
     filters.hidden = false;
     results.hidden = false;
-    update();
+    loadFilters();
+    update(false);
   }
 </script>
 <style>
-  .directory { padding-block: clamp(3rem, 8vw, 7rem); }
-  .directory [hidden] { display: none; }
-  .directory-intro { max-width: 42rem; margin-bottom: clamp(2rem, 5vw, 4rem); }
-  h1 { margin: 0; font-size: clamp(2.5rem, 6vw, 5rem); letter-spacing: -.06em; line-height: 1.1; }
-  .directory-intro p { font-size: clamp(1rem, 2vw, 1.2rem); color: var(--muted); }
-  .project-filters { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: end; gap: .85rem; padding: clamp(.9rem, 3vw, 1.35rem); border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
-  .project-filters label { display: grid; gap: .35rem; font-size: .85rem; font-weight: 700; }
-  .project-filters :is(input, select) { width: 100%; min-height: 48px; padding: .55rem .7rem; border: 1px solid var(--subtle); border-radius: .6rem; background: var(--bg); color: var(--text); font: inherit; font-weight: 500; }
+  .directory { padding-block: clamp(2.8rem, 8vw, 6.4rem); }
+  .directory-intro { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .8rem 1.5rem; margin-bottom: clamp(1.7rem, 4vw, 2.8rem); }
+  h1 { margin: 0; font-size: clamp(3rem, 8vw, 6.4rem); letter-spacing: -.075em; line-height: 1; }
+  .directory-intro p { max-width: 51ch; margin: .8rem 0 0; color: var(--muted); font-size: clamp(1rem, 2vw, 1.22rem); }
+  .project-filters { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, .9fr) auto auto; align-items: end; gap: .8rem; padding-block: clamp(.85rem, 2.5vw, 1.1rem); border-block: 1px solid var(--line); }
+  .project-filters label { display: grid; gap: .35rem; font-size: .86rem; font-weight: 700; }
+  .project-filters :is(input[type='search'], select) { width: 100%; min-height: 47px; padding: .55rem .65rem; border: 1px solid var(--subtle); border-radius: .42rem; background: var(--surface); color: var(--text); font: inherit; font-weight: 500; }
   .project-filters :is(input, select):focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
   .project-filters button { cursor: pointer; }
-  .project-results { color: var(--muted); font-size: .9rem; margin-bottom: 0; }
-  .project-section { margin-block: 2rem 3rem; }
-  .case-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
-  .project-tile { display: flex; flex-direction: column; gap: .65rem; min-width: 0; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
-  .project-mark { display: grid; min-height: 6rem; place-items: center; overflow: hidden; border-radius: .65rem; background: repeating-linear-gradient(122deg, transparent, transparent 21px, #aac4ff15 22px, transparent 23px), linear-gradient(125deg, #172554, #312e81); color: #fff; font: 700 2rem var(--mono); letter-spacing: .1em; }
-  .project-tile :is(h3, p) { margin: 0; }
-  .project-tile p { color: var(--muted); }
-  .project-tile h3 a { display: inline-block; min-height: 24px; line-height: 1.35; }
-  .project-tile a { color: var(--text); text-decoration: underline; text-decoration-color: var(--teal); text-underline-offset: .22em; }
-  .project-tile .project-category { color: var(--teal); font: .75rem/1.5 var(--mono); }
-  .project-category span { color: var(--subtle); }
-  .project-tags { display: flex; flex-wrap: wrap; gap: .35rem; margin: auto 0 0; padding: .2rem 0 0; list-style: none; }
-  .project-tags li { padding: .15rem .55rem; border: 1px solid var(--line); border-radius: 99px; background: var(--surface-raised); font-size: .8rem; }
-  @media (max-width: 650px) {
-    .project-filters { grid-template-columns: minmax(0, 1fr); }
+  .project-filters .project-demo-filter { display: flex; align-items: center; min-height: 47px; cursor: pointer; }
+  .project-demo-filter input { width: 1.13rem; height: 1.13rem; margin: 0; flex: none; accent-color: var(--blue); }
+  .project-results { margin: .7rem 0 0; color: var(--muted); font: .78rem/1.5 var(--mono); }
+  .project-section { margin-block: clamp(1.6rem, 4vw, 3.2rem) clamp(2.4rem, 6vw, 4.6rem); }
+  .project-section h2 { margin: 0 0 1rem; font-size: clamp(1.75rem, 4vw, 2.65rem); line-height: 1.12; letter-spacing: -.045em; }
+  .case-grid { display: grid; gap: 1rem; }
+  .case-grid--featured { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .case-grid--secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .project-tile { min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: .55rem; background: var(--surface); transition: border-color .18s; }
+  .project-tile:focus-within, .project-tile:hover { border-color: var(--teal); }
+  .project-tile--lead { grid-column: span 2; }
+  [data-filtered='true'] .project-tile--lead { grid-column: auto; }
+  .project-visual { border-radius: .5rem .5rem 0 0; overflow: hidden; --project-mark-height: 8.5rem; }
+  .project-copy { display: flex; flex: 1; flex-direction: column; gap: .42rem; min-width: 0; padding: clamp(.95rem, 2.6vw, 1.35rem); }
+  .project-copy :is(h3, p) { margin: 0; }
+  .project-copy h3 { font-size: clamp(1.12rem, 2.1vw, 1.5rem); line-height: 1.27; letter-spacing: -.035em; }
+  .project-copy h3 a { display: inline-block; min-height: 24px; text-decoration: underline; text-decoration-color: var(--teal); text-decoration-thickness: .055em; text-underline-offset: .22em; }
+  .project-summary { margin-top: .18rem; color: var(--muted); font-size: .9rem; max-width: 60ch; }
+  .project-category { color: var(--teal); font: .75rem/1.4 var(--mono); }
+  .project-copy .project-status { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .65rem; margin-top: auto; padding-top: .2rem; color: var(--muted); font-size: .78rem; }
+  .project-status a { display: inline-flex; align-items: center; gap: .2rem; min-height: 24px; color: var(--teal); text-decoration: underline; text-underline-offset: .2em; font-weight: 800; }
+  .project-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+  .project-tags li { padding: .1rem .43rem; border: 1px solid var(--line); border-radius: .22rem; background: var(--surface-raised); font-size: .74rem; }
+  .case-grid--secondary .project-tile { display: grid; grid-template-columns: minmax(5.2rem, .38fr) minmax(0, 1fr); }
+  .case-grid--secondary .project-visual { border-radius: .5rem 0 0 .5rem; --project-mark-height: 6rem; }
+  .case-grid--secondary .project-copy { padding: .8rem .85rem; }
+  .case-grid--secondary h3 { font-size: 1.06rem; }
+  @media (max-width: 900px) {
+    .project-filters { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
     .project-filters button { justify-self: start; }
+    .case-grid--featured { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
+  @media (max-width: 650px) {
+    .project-filters, .case-grid { grid-template-columns: minmax(0, 1fr); }
+    .project-filters { gap: .7rem; }
+    .project-filters .project-demo-filter { min-height: 34px; }
+    .project-tile--lead { grid-column: auto; }
+    .project-visual { --project-mark-height: 7rem; }
+  }
+  .directory [hidden] { display: none; }
 </style>

@@ -1,3 +1,9 @@
+export const professionalIdentity = {
+  location: 'Khyber Pakhtunkhwa, Pakistan',
+  github: 'https://github.com/mustafa-shah-tech',
+  linkedin: 'https://www.linkedin.com/in/mustafa-shah-1aa739314/',
+};
+
 export const experience = {
   development: {
     title: 'Independent software development',
@@ -14,3 +20,15 @@ export const education = [
   { title: 'FSc Pre-Medical', status: 'Completed' },
   { title: 'Diploma in Medical Laboratory Technology (DMLT)', status: 'Final semester' },
 ];
+
+export const resume = {
+  summary: 'Software and web developer building responsive applications, desktop utilities and workflow automation. Independent projects span Supabase-backed bookkeeping, Express and SQLite application services, and Python desktop interfaces.',
+  developmentNote: 'Define user workflows, build interfaces, integrate authentication and data services, and ship web and desktop applications.',
+  skills: [
+    { title: 'Web interfaces', technologies: ['HTML', 'CSS', 'JavaScript', 'TypeScript', 'React', 'Next.js', 'Astro'] },
+    { title: 'APIs and data', technologies: ['Node.js', 'Express', 'REST APIs', 'SQLite', 'Supabase', 'Firebase'] },
+    { title: 'Desktop and delivery', technologies: ['Python', 'PySide6', 'ADB', 'Git', 'GitHub Actions', 'npm', 'GitHub Pages'] },
+  ],
+  projectSlugs: ['labtech-pro', 'khaata', 'medlab-ai', 'pixel-inspector-pro', 'savemedia'],
+  extendedProjectSlugs: ['lovcus', 'alfaisal-perfumes', 'devtoolbox', 'landrop', 'labref'],
+} as const;

@@ -3,79 +3,85 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 import { contact, socialLinks } from '../data/contact';
 import { education } from '../data/profile';
 import { siteMetadata } from '../data/site';
+import '../styles/profile.css';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const linkedIn = socialLinks.find((social) => social.label === 'LinkedIn')?.href;
 ---
 <SiteLayout pageType="ProfilePage" title="About Mustafa Shah | Software & Web Developer" description="Get to know Mustafa Shah, an independent software and web developer based in Khyber Pakhtunkhwa, Pakistan.">
-  <main id="main" tabindex="-1" class="container about-page">
-    <header class="about-hero">
-      <div class="about-copy">
-        <p class="eyebrow">{siteMetadata.jobTitle}</p>
-        <h1>About Mustafa Shah.</h1>
-        <p class="about-lede">I’m Mustafa Shah, also known as Shah G. I’m a software and web developer based in {contact.location}. I build practical web applications, desktop utilities and digital products.</p>
-        <div class="about-actions">
-          <a class="button button-primary" href={`${base}projects/`}>Explore my projects</a>
+  <main id="main" tabindex="-1" class="container profile-page">
+    <header class="profile-heading about-heading">
+      <div>
+        <p class="profile-kicker">About</p>
+        <h1>{siteMetadata.name}<span aria-hidden="true">.</span></h1>
+        <p class="about-occupation">{siteMetadata.jobTitle}</p>
+        <p class="profile-lede">I’m an independent developer from {contact.location}, also known as Shah G. My work spans full-stack web applications, desktop tools and software that helps people manage repeated tasks.</p>
+        <div class="profile-actions">
+          <a class="button button-primary" href={`${base}projects/`}>View my projects</a>
           {linkedIn && <a class="button button-quiet" href={linkedIn} rel="me">Connect on LinkedIn</a>}
         </div>
       </div>
       <figure class="about-portrait">
         <img src={`${base}portrait.webp`}
           srcset={`${base}portrait-small.webp 400w, ${base}portrait.webp 720w`}
-          sizes="(max-width: 520px) calc(100vw - 60px), 352px"
+          sizes="(max-width: 520px) calc(100vw - 60px), 355px"
           alt="Mustafa Shah" width="720" height="891" decoding="async" />
       </figure>
     </header>
 
-    <section class="about-section">
-      <h2>How I develop software</h2>
+    <section class="profile-section" aria-labelledby="approach-title">
+      <h2 id="approach-title">How I work</h2>
       <div>
-        <p>I learn by building tools around specific problems. I start by understanding what someone needs to do, then build the smallest workflow that supports it. I test it, look for friction and improve the implementation.</p>
-        <p>I’m especially interested in full-stack development, automation and how software can simplify familiar tasks. My laboratory background informs my interest in healthcare software and in interfaces that make information easier to record and review.</p>
-        <a class="text-link" href={`${base}experience/`}>Explore my experience</a>
+        <p>Independent projects have let me work through the full path from a problem to a usable application. I start by defining the task and the information it needs, then build the interface and decide what should happen in the browser, on a server or on the device.</p>
+        <p>I’m drawn to projects where those choices matter. With a bookkeeping app, the interface needs to make recording and reviewing an entry straightforward. A desktop diagnostic tool needs to make raw device information easier to scan.</p>
+        <a class="text-link" href={`${base}experience/`}>See my experience</a>
       </div>
     </section>
 
-    <section class="about-section">
-      <h2>Selected work</h2>
+    <section class="profile-section" aria-labelledby="products-title">
+      <h2 id="products-title">Products I build</h2>
       <div>
-        <p><a href={`${base}projects/khaata/`}>Khaata</a> explores mobile bookkeeping for small businesses and individuals. <a href={`${base}projects/devtoolbox/`}>DevToolbox</a> collects simple browser-based tools for developers and students. These projects reflect my interest in straightforward interfaces for tasks people repeat.</p>
+        <dl class="about-products">
+          <div><dt><a href={`${base}projects/khaata/`}>Khaata</a></dt><dd>A mobile account book for recording income, itemizing expenses and checking profit over time.</dd></div>
+          <div><dt><a href={`${base}projects/pixel-inspector-pro/`}>Android Inspector Pro</a></dt><dd>A Windows desktop utility for viewing device information and hardware diagnostics.</dd></div>
+          <div><dt><a href={`${base}projects/devtoolbox/`}>DevToolbox</a></dt><dd>Browser-based utilities for frequent tasks such as formatting JSON.</dd></div>
+        </dl>
         <a class="text-link" href={`${base}projects/#github-activity`}>Recent development activity</a>
       </div>
     </section>
 
-    <section id="education" class="about-section">
-      <h2>Education</h2>
-      <dl class="education-list">
-        {education.map((item) => <div><dt>{item.title}</dt><dd>{item.status}</dd></div>)}
+    <section id="education" class="profile-section" aria-labelledby="education-title">
+      <h2 id="education-title">Education</h2>
+      <dl class="profile-item-list">
+        {education.map(({ title, status }) => <div><dt>{title}</dt><dd>{status}</dd></div>)}
       </dl>
     </section>
 
-    <section class="about-section">
-      <h2>Career direction</h2>
+    <section class="profile-section" aria-labelledby="direction-title">
+      <h2 id="direction-title">Career direction</h2>
       <div>
-        <p>I’m interested in software engineering opportunities where I can build and maintain useful applications, learn from other developers and deepen my full-stack skills. I also plan to keep developing my own products.</p>
-        <a class="text-link" href={`${base}contact/`}>Get in touch</a>
+        <p>I’m looking for software engineering roles where I can work with other developers on applications people use and maintain. I want to deepen my full-stack skills while continuing to build independent products.</p>
+        <div class="profile-links">
+          <a class="text-link" href={`${base}contact/`}>Get in touch</a>
+          <a class="text-link" href={`${base}cv/`}>View CV</a>
+        </div>
       </div>
     </section>
   </main>
 </SiteLayout>
 <style>
-.about-page { padding-block: clamp(3rem, 8vw, 7rem); }
-.about-hero { display: grid; grid-template-columns: 1fr minmax(0, .72fr); align-items: center; gap: clamp(2rem, 6vw, 5rem); margin-bottom: clamp(3rem, 8vw, 7rem); }
-.about-hero h1 { margin: 0; font-size: clamp(2.65rem, 6vw, 5rem); letter-spacing: -.07em; line-height: 1.1; text-wrap: balance; }
-.about-lede { margin-block: 1.5rem; color: var(--muted); font-size: clamp(1rem, 1.5vw, 1.15rem); }
-.about-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
-.about-portrait { width: min(100%, 23.5rem); margin: 0; padding: .65rem; border: 1px solid var(--line); border-radius: 1.5rem; background: linear-gradient(150deg, var(--surface-raised), var(--surface)); box-shadow: 0 1.5rem 5rem color-mix(in srgb, var(--blue) 14%, transparent); }
-.about-portrait img { display: block; width: 100%; height: auto; border-radius: 1rem; }
-.about-section { display: grid; grid-template-columns: .65fr 1.35fr; gap: clamp(1rem, 5vw, 4rem); padding-block: clamp(1.6rem, 5vw, 3.5rem); border-top: 1px solid var(--line); }
-.about-section h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.25rem); line-height: 1.2; letter-spacing: -.05em; }
-.about-section p { margin: 0 0 1rem; max-width: 65ch; color: var(--muted); }
-.about-section p a { color: var(--blue); text-decoration: underline; text-underline-offset: .2em; }
-.education-list { margin: 0; }
-.education-list div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.25rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
-.education-list div:first-child { padding-top: 0; }
-.education-list dt { font-weight: 700; }
-.education-list dd { margin: 0; color: var(--teal); }
-@media (max-width: 700px) { .about-hero, .about-section { grid-template-columns: 1fr; } }
+.about-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(2rem, 7vw, 6rem); margin-bottom: clamp(2.75rem, 7vw, 6rem); }
+.about-heading h1 span { color: var(--teal); }
+.about-occupation { margin: .9rem 0 0; font-weight: 800; font-size: clamp(1.05rem, 2.4vw, 1.45rem); }
+.about-portrait { width: clamp(12rem, 29vw, 23.5rem); margin: 0; padding: .65rem; border: 1px solid var(--line); border-top: 2px solid var(--teal); background: var(--surface); }
+.about-portrait img { display: block; width: 100%; height: auto; aspect-ratio: 720 / 891; object-fit: cover; }
+.about-products { margin: 0 0 .9rem; }
+.about-products > div { padding-bottom: .75rem; }
+.about-products dt { font-weight: 800; }
+.about-products a { color: var(--blue); text-decoration: underline; text-underline-offset: .2em; }
+.about-products dd { margin: .15rem 0 0; color: var(--muted); }
+@media (max-width: 700px) {
+  .about-heading { grid-template-columns: 1fr; }
+  .about-portrait { width: min(100%, 18rem); }
+}
 </style>

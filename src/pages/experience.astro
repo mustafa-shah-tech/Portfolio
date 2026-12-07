@@ -1,46 +1,61 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { experience } from '../data/profile';
-import '../styles/editorial.css';
+import { education, experience } from '../data/profile';
+import { projects } from '../data/projects';
+import '../styles/profile.css';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const work = [
-  { title: 'Full-stack web applications', detail: 'Build responsive interfaces and connect them to authentication, data storage and APIs.', project: 'Khaata', slug: 'khaata' },
-  { title: 'Desktop software and automation', detail: 'Build desktop interfaces around focused utilities and automate repetitive work.', project: 'Android Inspector Pro', slug: 'pixel-inspector-pro' },
-  { title: 'Independent product development', detail: 'Define an initial scope, ship usable features and refine workflows as the project evolves.', project: 'DevToolbox', slug: 'devtoolbox' },
-];
+  { title: 'Full-stack web applications', detail: 'Khaata combines mobile income and expense workflows with Supabase authentication and per-user records.', slug: 'khaata' },
+  { title: 'Desktop software', detail: 'Android Inspector Pro brings ADB device and hardware information into a PySide6 interface for Windows.', slug: 'pixel-inspector-pro' },
+  { title: 'Workflow automation', detail: 'SaveMedia queues media archive jobs and reports their progress through a browser interface.', slug: 'savemedia' },
+  { title: 'Product development', detail: 'DevToolbox brings small developer utilities together in one searchable catalog. Each tool runs locally in the browser.', slug: 'devtoolbox' },
+].map((item) => ({ ...item, project: projects.find((project) => project.slug === item.slug) }));
 ---
 <SiteLayout title="Professional Experience | Mustafa Shah" description="Explore Mustafa Shah’s independent software development experience across full-stack web applications, desktop software and automation.">
-  <main id="main" tabindex="-1" class="container editorial experience-page">
-    <header class="editorial-header">
-      <h1>Professional experience.</h1>
-      <p>Building practical applications through independent software projects.</p>
-      <a class="text-link" href={`${base}cv/`}>View my CV</a>
+  <main id="main" tabindex="-1" class="container profile-page">
+    <header class="profile-heading experience-heading">
+      <div>
+        <h1>Professional experience</h1>
+        <p class="profile-lede">{experience.development.duration} of independent, project-based software development across web applications, desktop tools and workflow automation.</p>
+        <div class="profile-actions">
+          <a class="button button-primary" href={`${base}cv/`}>View CV</a>
+          <a class="button button-quiet" href={`${base}projects/`}>Explore case studies</a>
+        </div>
+      </div>
     </header>
 
-    <section aria-labelledby="development">
+    <section class="profile-section" aria-labelledby="development">
       <h2 id="development">{experience.development.title}</h2>
-      <p class="duration">{experience.development.duration} of practical, project-based experience.</p>
-      <div class="editorial-grid">
-        {work.map((item) => <article class="editorial-card">
+      <div class="experience-work">
+        {work.map((item) => <article>
           <h3>{item.title}</h3>
           <p>{item.detail}</p>
-          <a href={`${base}projects/${item.slug}/`}>{item.project}</a>
+          {item.project && <a class="text-link" href={`${base}projects/${item.slug}/`}>{item.project.name} case study</a>}
         </article>)}
       </div>
     </section>
 
-    <section class="laboratory" aria-labelledby="laboratory">
-      <h2 id="laboratory">Additional professional background</h2>
-      <p><strong>{experience.laboratory.title}</strong> · {experience.laboratory.duration}.</p>
-      <p>Working with structured records and repeatable procedures informed my interest in healthcare software and clearer digital workflows.</p>
+    <section class="profile-section" aria-labelledby="education">
+      <h2 id="education">Education</h2>
+      <dl class="profile-item-list">
+        {education.map(({ title, status }) => <div><dt>{title}</dt><dd>{status}</dd></div>)}
+      </dl>
+    </section>
+
+    <section class="profile-section" aria-labelledby="laboratory">
+      <h2 id="laboratory">Additional experience</h2>
+      <p><strong>{experience.laboratory.title}</strong> <span class="experience-duration">{experience.laboratory.duration}</span></p>
     </section>
   </main>
 </SiteLayout>
 <style>
-.experience-page h2 { margin-bottom: .35rem; font-size: clamp(1.4rem, 3vw, 2rem); letter-spacing: -.04em; }
-.experience-page h3 { margin: 0; line-height: 1.3; }
-.duration { margin: 0 0 1.25rem; color: var(--muted); }
-.laboratory { margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1.25rem; max-width: 68ch; }
-.laboratory p { color: var(--muted); }
+.experience-heading { margin-bottom: clamp(2rem, 6vw, 4.25rem); }
+.experience-heading h1 { max-width: 14ch; }
+.experience-work { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.experience-work article { min-width: 0; }
+.experience-work h3 { margin: 0 0 .45rem; font-size: 1.12rem; line-height: 1.3; }
+.experience-work p { margin-bottom: .4rem; }
+.experience-duration { display: block; }
+@media (max-width: 520px) { .experience-work { grid-template-columns: 1fr; } }
 </style>

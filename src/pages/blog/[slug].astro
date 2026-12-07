@@ -2,16 +2,17 @@
 import { render } from 'astro:content';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { blogDate, getBlogPosts, readingTime } from '../../lib/blog';
-import '../../styles/editorial.css';
+import '../../styles/blog.css';
 
 export async function getStaticPaths() {
   const posts = await getBlogPosts();
   return posts.map((post) => {
     const related = posts
       .filter(({ id }) => id !== post.id)
-      .map(({ id, data }) => ({
+      .map(({ id, data, body }) => ({
         id,
-        title: data.title,
+        data,
+        time: readingTime(body),
         score: Number(data.category === post.data.category)
           + data.tags.filter((tag) => post.data.tags.includes(tag)).length,
       }))
@@ -23,32 +24,106 @@ export async function getStaticPaths() {
 }
 
 const { post, related } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const sections = headings.filter(({ depth }) => depth === 2);
 const { title, description, date, category, tags, project } = post.data;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const filterLink = (key: 'category' | 'tag', value: string) =>
+  `${base}blog/?${new URLSearchParams({ [key]: value })}#blog-articles`;
 ---
 <SiteLayout title={`${title} | Mustafa Shah`} description={description} published={date}>
-  <main id="main" tabindex="-1" class="container editorial">
+  <main id="main" tabindex="-1" class="container blog blog-reader">
     <article>
-      <header class="editorial-header">
-        <a class="text-link" href={`${base}blog/`}>← All articles</a>
+      <header class="blog-article-heading">
+        <a class="blog-back" href={`${base}blog/`}><span aria-hidden="true">←</span> All articles</a>
+        <div class="blog-article-meta">
+          <a class="blog-category" href={filterLink('category', category)}>{category}</a>
+          <div class="blog-date">
+            <time datetime={date.toISOString().slice(0, 10)}>{blogDate.format(date)}</time>
+            <span>{readingTime(post.body)} min read</span>
+          </div>
+        </div>
         <h1>{title}</h1>
         <p>{description}</p>
-        <div class="editorial-meta">
-          <span class="editorial-category">{category}</span>
-          <time datetime={date.toISOString().slice(0, 10)}>{blogDate.format(date)}</time>
-          <span>{readingTime(post.body)} min read</span>
-        </div>
-        <ul class="editorial-topics" role="list" aria-label="Tags">{tags.map((tag) => <li>{tag}</li>)}</ul>
+        <ul class="blog-tags" role="list" aria-label="Tags">
+          {tags.map((tag) => <li><a href={filterLink('tag', tag)}>{tag}</a></li>)}
+        </ul>
       </header>
-      <div class="editorial-prose"><Content /></div>
-      {project && <a class="text-link" href={`${base}${project.path}`}>{project.label} <span aria-hidden="true">↗</span></a>}
+
+      <div class="blog-reading-layout">
+        {sections.length > 0 && (
+          <div class="blog-outline">
+            <details>
+              <summary>On this page</summary>
+              <nav aria-label="On this page">
+                <ul role="list">
+                  {sections.map(({ slug, text }) => <li><a href={`#${slug}`}>{text}</a></li>)}
+                </ul>
+              </nav>
+            </details>
+          </div>
+        )}
+        <div class="blog-reading-column">
+          <div class="blog-prose"><Content /></div>
+          {project && <a class="blog-project-link" href={`${base}${project.path}`}>{project.label} <span aria-hidden="true">→</span></a>}
+        </div>
+      </div>
     </article>
+
     {related.length > 0 && (
-      <aside class="editorial-related" aria-labelledby="related-articles">
-        <h2 id="related-articles">Related articles</h2>
-        <ul>{related.map(({ id, title }) => <li><a href={`${base}blog/${id}/`}>{title}</a></li>)}</ul>
+      <aside class="blog-related" aria-labelledby="related-articles">
+        <div class="blog-related-heading">
+          <h2 id="related-articles">Related articles</h2>
+          <a class="blog-back" href={`${base}blog/`}>Browse all articles <span aria-hidden="true">→</span></a>
+        </div>
+        <ul role="list">
+          {related.map(({ id, data, time }) => (
+            <li>
+              <a href={`${base}blog/${id}/`}>
+                <span>{data.title}<small>{data.category} · {time} min read</small></span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ul>
       </aside>
     )}
   </main>
 </SiteLayout>
+<script>
+  const outline = document.querySelector<HTMLDetailsElement>('.blog-outline details');
+  if (outline) {
+    const wide = matchMedia('(min-width: 820px)');
+    const setInitialOutline = () => { outline.open = wide.matches; };
+    wide.addEventListener('change', setInitialOutline);
+    setInitialOutline();
+  }
+
+  if (navigator.clipboard?.writeText) {
+    for (const block of document.querySelectorAll<HTMLElement>('.blog-prose pre.astro-code')) {
+      const code = block.querySelector('code');
+      if (!code) continue;
+      const toolbar = document.createElement('div');
+      toolbar.className = 'blog-code-toolbar';
+      const label = document.createElement('span');
+      const language = block.dataset.language;
+      label.textContent = language === 'ts' ? 'TypeScript' : language || 'Code example';
+      const status = document.createElement('span');
+      status.setAttribute('role', 'status');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Copy code';
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent || '');
+          status.textContent = 'Code copied.';
+        } catch {
+          status.textContent = 'Select the code to copy it.';
+        }
+      });
+      toolbar.append(label, status, button);
+      block.before(toolbar);
+      block.classList.add('blog-code-with-toolbar');
+    }
+  }
+</script>
