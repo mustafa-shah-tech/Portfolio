@@ -95,7 +95,10 @@ main:focus { outline: none; }
   .nav-shell { min-height: 64px; flex-wrap: wrap; padding-block: 14px; gap: 12px; }
   .nav-links { flex: 1 0 100%; order: 3; justify-content: center; flex-wrap: wrap; gap: 10px 24px; }
   .nav-links a { padding-block: 6px; }
-  .drawer-ready .nav-shell { flex-wrap: nowrap; padding-block: 0; gap: 24px; }
+  .drawer-ready .nav-shell { flex-wrap: nowrap; padding-block: 0; gap: clamp(8px, 3vw, 24px); }
+  .drawer-ready .nav-shell .brand { min-width: 0; }
+  .drawer-ready .nav-shell .brand > span { overflow: hidden; text-overflow: ellipsis; }
+  .drawer-ready .nav-actions { flex-shrink: 0; }
   .drawer-ready .nav-links { display: none; }
   .drawer-ready .menu-toggle { display: flex; flex-direction: column; justify-content: center; gap: 5px; }
   .drawer-ready .site-page { transition: transform var(--drawer-duration) cubic-bezier(.22,.68,0,1); }
