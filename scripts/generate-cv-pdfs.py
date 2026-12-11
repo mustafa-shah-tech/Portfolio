@@ -87,14 +87,15 @@ class ResumePdf:
         self.line(self.site['jobTitle'], 12, bold=True, leading=17)
         if not continuation:
             self.line(self.identity['location'], color=MUTED, leading=14)
-            self.line('Email: ' + self.identity['email'], size=9, color=ACCENT, href='mailto:' + self.identity['email'], leading=13)
+            self.line('Email: ' + self.identity['email'], size=8.5, color=INK, href='mailto:' + self.identity['email'], leading=12)
+            self.line('Phone: +92 314 4928492', size=8.5, color=INK, href='tel:+923144928492', leading=12)
             for label, href in self.profile_links:
-                self.line(f'{label}: {href.removeprefix("https://")}', size=9, color=ACCENT, href=href, leading=13)
+                self.line(f'{label}: {href.removeprefix("https://")}', size=8.5, color=INK, href=href, leading=12)
 
     def print_projects(self, slugs, with_architecture=False):
         for slug in slugs:
             item = self.projects[slug]
-            self.line(item['name'], bold=True, color=ACCENT, href=f'{self.home}projects/{slug}/', leading=13)
+            self.line(item['name'], bold=True, color=INK, leading=13)
             self.body(item['description'])
             if with_architecture:
                 self.body(item['architecture'])
