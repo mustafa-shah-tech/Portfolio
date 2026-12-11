@@ -12,6 +12,7 @@ import '../styles/project-demo.css';
       <div><dt>Income</dt><dd data-income>PKR 5,250.00</dd></div>
       <div><dt>Expenses</dt><dd data-expenses>PKR 1,875.50</dd></div>
       <div><dt>Net balance</dt><dd data-net>PKR 3,374.50</dd></div>
+      <div><dt>Profit margin</dt><dd data-margin>64.28%</dd></div>
     </dl>
     <form data-ledger-form hidden>
       <div class="demo-fields">
@@ -50,13 +51,14 @@ import '../styles/project-demo.css';
   const incomeTotal = ledger?.querySelector<HTMLElement>('[data-income]');
   const expenseTotal = ledger?.querySelector<HTMLElement>('[data-expenses]');
   const netTotal = ledger?.querySelector<HTMLElement>('[data-net]');
+  const marginTotal = ledger?.querySelector<HTMLElement>('[data-margin]');
   const formatMoney = (paisa: bigint) => {
     const absolute = paisa < 0n ? -paisa : paisa;
     const fraction = String(absolute % 100n).padStart(2, '0');
     return `${paisa < 0n ? '−' : ''}PKR ${(absolute / 100n).toLocaleString('en-US')}.${fraction}`;
   };
 
-  if (form && rows && status && reset && description && amount && incomeTotal && expenseTotal && netTotal) {
+  if (form && rows && status && reset && description && amount && incomeTotal && expenseTotal && netTotal && marginTotal) {
     let transactions = [...sample];
     const render = (message = '') => {
       let income = 0n;
@@ -87,6 +89,7 @@ import '../styles/project-demo.css';
       incomeTotal.textContent = formatMoney(income);
       expenseTotal.textContent = formatMoney(expenses);
       netTotal.textContent = formatMoney(income - expenses);
+      marginTotal.textContent = income === 0n ? 'Not applicable' : `${(Number(income - expenses) / Number(income) * 100).toFixed(2)}%`;
       if (!transactions.length) {
         const empty = document.createElement('li');
         empty.textContent = 'The ledger is empty.';
@@ -102,6 +105,11 @@ import '../styles/project-demo.css';
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const label = description.value.trim();
+      if (!/^[0-9]{1,8}(?:\.[0-9]{1,2})?$/.test(amount.value)) {
+        amount.setCustomValidity('Enter a valid amount with up to two decimal places.');
+        amount.reportValidity();
+        return;
+      }
       const [whole, fraction = ''] = amount.value.split('.');
       const value = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
       if (!label) {
