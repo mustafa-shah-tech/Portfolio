@@ -44,6 +44,35 @@ jobs:
       - name: Test GitHub data integrations
         run: npm test
 
+      - name: Generate and verify CV PDFs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-core poppler-utils
+          python3 -m venv /tmp/cv-venv
+          /tmp/cv-venv/bin/pip install reportlab==4.4.4 pypdf==6.4.0
+          /tmp/cv-venv/bin/python scripts/generate-cv-pdfs.py
+          mkdir -p /tmp/cv-preview
+          for pdf in public/downloads/mustafa-shah-cv*.pdf; do
+            pdftoppm -r 120 -png "$pdf" "/tmp/cv-preview/$(basename "$pdf" .pdf)"
+          done
+          /tmp/cv-venv/bin/python - <<'PY'
+          from pypdf import PdfReader
+          for name, count in [('mustafa-shah-cv.pdf', 1), ('mustafa-shah-cv-extended.pdf', 2)]:
+              reader = PdfReader('public/downloads/' + name)
+              assert len(reader.pages) == count, name
+              text = ' '.join(page.extract_text() for page in reader.pages)
+              assert 'Mustafa Shah' in text and 'musstafashah@gmail.com' in text, name
+              links = [a.get_object().get('/A', {}).get('/URI') for page in reader.pages for a in page.get('/Annots', [])]
+              assert 'mailto:musstafashah@gmail.com' in links, name
+              print(name, count, 'pages; text and email link verified')
+          PY
+
+      - name: Upload CV previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: cv-previews
+          path: /tmp/cv-preview
+
       - name: Build static site
         env:
           PUBLIC_BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
