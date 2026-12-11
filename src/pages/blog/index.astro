@@ -22,21 +22,21 @@ const tags = [...new Set(posts.flatMap(({ data }) => data.tags))].sort();
       <div class="blog-toolbar">
         <div>
           <h2 id="archive-title">Articles</h2>
-          <p class="blog-status" role="status" data-blog-status></p>
+          <p class="blog-status" role="status" aria-atomic="true" data-blog-status>{posts.length} {posts.length === 1 ? "article" : "articles"}</p>
         </div>
         <form class="blog-filters" data-blog-filters hidden aria-label="Filter articles">
           <div>
             <label for="blog-category">Category</label>
             <select id="blog-category" name="category" aria-controls="blog-list">
               <option value="">All categories</option>
-              {categories.map((category) => <option>{category}</option>)}
+              {categories.map((category) => <option value={category}>{category} ({posts.filter(({ data }) => data.category === category).length})</option>)}
             </select>
           </div>
           <div>
             <label for="blog-tag">Tag</label>
             <select id="blog-tag" name="tag" aria-controls="blog-list">
               <option value="">All tags</option>
-              {tags.map((tag) => <option>{tag}</option>)}
+              {tags.map((tag) => <option value={tag}>{tag} ({posts.filter(({ data }) => data.tags.includes(tag)).length})</option>)}
             </select>
           </div>
           <button type="reset" class="button button-quiet">Clear filters</button>
@@ -83,7 +83,7 @@ const tags = [...new Set(posts.flatMap(({ data }) => data.tags))].sort();
         if (!card.hidden) visible += 1;
       }
       status.textContent = visible
-        ? `${visible} ${visible === 1 ? 'article' : 'articles'}`
+        ? `${visible} of ${articles.length} ${articles.length === 1 ? 'article' : 'articles'}`
         : 'No articles match. Try changing or clearing the filters.';
     };
     const readFilters = () => {
@@ -103,6 +103,7 @@ const tags = [...new Set(posts.flatMap(({ data }) => data.tags))].sort();
       if (url.href !== location.href) history.pushState(null, '', url);
       showMatches();
     };
+    filters.addEventListener('submit', (event) => { event.preventDefault(); updateFilters(); });
     filters.addEventListener('change', updateFilters);
     filters.addEventListener('reset', () => requestAnimationFrame(updateFilters));
     window.addEventListener('popstate', readFilters);
