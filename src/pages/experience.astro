@@ -6,10 +6,11 @@ import '../styles/profile.css';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const work = [
-  { title: 'Full-stack web applications', detail: 'Khaata combines mobile income and expense workflows with Supabase authentication and per-user records.', slug: 'khaata' },
-  { title: 'Desktop software', detail: 'Android Inspector Pro brings ADB device and hardware information into a PySide6 interface for Windows.', slug: 'pixel-inspector-pro' },
-  { title: 'Workflow automation', detail: 'SaveMedia queues media archive jobs and reports their progress through a browser interface.', slug: 'savemedia' },
-  { title: 'Product development', detail: 'DevToolbox brings small developer utilities together in one searchable catalog. Each tool runs locally in the browser.', slug: 'devtoolbox' },
+  { title: 'Full-stack web applications', detail: 'Designed mobile-first income and expense workflows in Khaata, integrating Supabase authentication and per-user data storage.', slug: 'khaata' },
+  { title: 'Desktop software', detail: 'Built a Windows desktop interface with Python and PySide6 to present Android device and hardware information collected through ADB.', slug: 'pixel-inspector-pro' },
+  { title: 'Workflow automation', detail: 'Implemented media archive job queuing and browser-based progress reporting in SaveMedia.', slug: 'savemedia' },
+  { title: 'Product development', detail: 'Organized developer utilities into a searchable catalog in DevToolbox, with local browser execution.', slug: 'devtoolbox' },
+  { title: 'Backend and data management', detail: 'LabTech Pro uses Express and SQLite for application services, persistent records and operational workflows.', slug: 'labtech-pro' },
 ].map((item) => ({ ...item, project: projects.find((project) => project.slug === item.slug) }));
 ---
 <SiteLayout title="Professional Experience | Mustafa Shah" description="Explore Mustafa Shah’s independent software development experience across full-stack web applications, desktop software and automation.">
@@ -17,7 +18,7 @@ const work = [
     <header class="profile-heading experience-heading">
       <div>
         <h1>Professional experience</h1>
-        <p class="profile-lede">{experience.development.duration} of independent, project-based software development across web applications, desktop tools and workflow automation.</p>
+        <p class="profile-lede">{experience.development.duration} of independent, project-based software development across web applications, desktop tools and workflow automation. The examples below describe my technical contributions through concrete projects.</p>
         <div class="profile-actions">
           <a class="button button-primary" href={`${base}cv/`}>View CV</a>
           <a class="button button-quiet" href={`${base}projects/`}>Explore case studies</a>
