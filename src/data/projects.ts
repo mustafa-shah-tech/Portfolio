@@ -297,6 +297,93 @@ export const projects: readonly Project[] = [
     contribution: "I set up the design system and responsive navigation, then contributed the WhatsApp contact flow.",
     contributionCommit: "b8cf10d9",
   },
+  {
+    "repo": "chess-mini",
+    "sourceAvailable": true,
+    "name": "Chess Mini",
+    "slug": "chess-mini",
+    "category": "Web application",
+    "description": "A Telegram Mini App for chess practice and online multiplayer games.",
+    "stack": [
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "Supabase",
+      "Telegram WebApp SDK",
+      "chess.js"
+    ],
+    "features": [
+      "Legal moves and timed matches",
+      "Friend challenges and matchmaking",
+      "Ratings, game history and practice modes"
+    ],
+    "featured": false,
+    "mark": "CM",
+    "status": "Live Mini App · Testing",
+    "context": "The project brings chess into Telegram so players can invite friends without installing a separate game.",
+    "architecture": "The documented architecture combines a vanilla browser interface, chess.js rules, Supabase Postgres and an Edge Function for verified Telegram identity and online game state.",
+    "decision": "Telegram invitations connect players to a shared game, while the game service controls online moves and match state.",
+    "limitations": "Online gameplay is documented as being in testing and requires Telegram. Multiplayer behavior has not been independently verified for this case study.",
+    "contribution": "My repository documents the Mini App implementation and deployment workflow.",
+    "liveUrl": "https://t.me/shahchess_bot/play"
+  },
+  {
+    "repo": "Portfolio",
+    "sourceAvailable": true,
+    "name": "Developer Portfolio",
+    "slug": "portfolio",
+    "category": "Web design",
+    "description": "A developer portfolio with project case studies, technical articles and interactive demonstrations.",
+    "stack": [
+      "Astro",
+      "TypeScript",
+      "CSS",
+      "GitHub Actions",
+      "GitHub Pages"
+    ],
+    "features": [
+      "Structured project and skills data",
+      "Markdown articles and CV downloads",
+      "Responsive themes and automated deployment"
+    ],
+    "featured": false,
+    "mark": "MS",
+    "status": "Live website",
+    "context": "The portfolio presents development work to recruiters and collaborators through project evidence and technical writing.",
+    "architecture": "Astro generates static routes from shared TypeScript data and content collections. GitHub Actions builds and deploys the site to GitHub Pages.",
+    "decision": "Static generation keeps public content available without client-side data fetching; interactive tools progressively enhance the pages.",
+    "limitations": "Content currently lives in repository files. An administration interface is planned, not yet implemented.",
+    "contribution": "I maintain the portfolio repository and its published content.",
+    "liveUrl": "https://mustafa-shah-tech.github.io/Portfolio/"
+  },
+  {
+    "repo": "madrasa-madinatul-ilm",
+    "sourceAvailable": true,
+    "name": "Madrasa Madinatul Ilm",
+    "slug": "madrasa-madinatul-ilm",
+    "category": "Web design",
+    "description": "A mobile-first informational website for an educational institution.",
+    "stack": [
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "REST APIs"
+    ],
+    "features": [
+      "Multilingual typography and responsive pages",
+      "Daily verse and prayer-time integrations",
+      "Gallery and WhatsApp contact routing"
+    ],
+    "featured": false,
+    "mark": "MI",
+    "status": "Public source",
+    "context": "The website organizes institutional information, courses and contact options into a mobile-friendly experience.",
+    "architecture": "Static pages share CSS and JavaScript, with documented client-side integrations for daily verses and prayer times.",
+    "decision": "Shared navigation and footer components reduce repeated markup, while local caching reduces repeated verse API requests.",
+    "limitations": "External API availability affects dynamic information. Contact requests are handled outside the website.",
+    "contribution": "My repository documents the website structure, design system and integrations.",
+    "liveUrl": "https://mustafa-shah-tech.github.io/madrasa-madinatul-ilm/"
+  },
 ];
 
 export const repositoryTypes: Readonly<Record<string, string>> = {
