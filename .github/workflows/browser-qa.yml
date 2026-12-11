@@ -1,0 +1,73 @@
+name: Browser QA
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  responsive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run preview -- --host 127.0.0.1 &
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import { readdir, mkdir } from 'node:fs/promises';
+          import assert from 'node:assert/strict';
+          const origin = 'http://127.0.0.1:4321';
+          for (let i=0; i<60; i++) {
+            try { if ((await fetch(origin+'/Portfolio/')).ok) break; } catch {}
+            await new Promise(r=>setTimeout(r,1000));
+          }
+          const routes = (await readdir('dist',{recursive:true})).filter(f=>f==='index.html'||f.endsWith('/index.html')).map(f=>'/Portfolio/'+f.slice(0,-10));
+          assert.ok(routes.length);
+          await mkdir('qa-screenshots',{recursive:true});
+          const browser = await chromium.launch();
+          const failures=[];
+          try {
+            for (const width of [320,360,390,768,1024,1280,1440]) {
+              for (const theme of ['dark','light']) {
+                const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme});
+                await context.addInitScript(t=>localStorage.setItem('portfolio-theme',t),theme);
+                const page=await context.newPage();
+                for (const route of routes) {
+                  try {
+                    assert.ok((await page.goto(origin+route))?.ok());
+                    await page.locator('main').waitFor();
+                    await page.evaluate(()=>document.fonts.ready);
+                    assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+                    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Horizontal overflow');
+                    if(route==='/Portfolio/'){
+                      await page.screenshot({path:'qa-screenshots/home-'+width+'-'+theme+'.png',fullPage:true});
+                      if(width<=900){
+                        await page.locator('#menu-toggle').click();
+                        await page.locator('#mobile-navigation[open]').waitFor();
+                        await page.keyboard.press('Escape');
+                        await page.locator('#mobile-navigation').waitFor({state:'hidden'});
+                      }
+                    }
+                  } catch(e){failures.push(width+' '+theme+' '+route+': '+e.message);}
+                }
+                await context.close();
+              }
+            }
+          } finally {await browser.close();}
+          assert.equal(failures.length,0,failures.join('\n'));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-qa-screenshots
+          path: qa-screenshots/
