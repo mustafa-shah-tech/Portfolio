@@ -311,6 +311,9 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
         mobileViewport.addEventListener('change', (event) => {
           if (!event.matches) closeDrawer(true);
         });
+        reducedMotion.addEventListener('change', (event) => {
+          if (event.matches && drawer.open && !root.classList.contains('drawer-open')) finishClose();
+        });
         window.addEventListener('pagehide', () => {
           if (drawer.open || root.classList.contains('drawer-active')) finishClose();
         });
