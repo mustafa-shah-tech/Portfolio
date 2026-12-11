@@ -6,7 +6,11 @@ import { education, experience, resume } from '../data/profile';
 import { siteMetadata } from '../data/site';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const selectedProjects = resume.projectSlugs.flatMap((slug) => projects.find((project) => project.slug === slug) ?? []);
+const selectedProjects = resume.projectSlugs.map((slug) => {
+  const project = projects.find((item) => item.slug === slug);
+  if (!project) throw new Error(`Missing CV project: ${slug}`);
+  return project;
+});
 const profiles = socialLinks.filter((link) => link.primary);
 ---
 <SiteLayout title="CV | Mustafa Shah — Software & Web Developer" description="Professional CV of Mustafa Shah, including software projects, technical skills, project-based experience and education.">
@@ -18,6 +22,7 @@ const profiles = socialLinks.filter((link) => link.primary);
         <p class="cv-role">{siteMetadata.jobTitle}</p>
         <p class="cv-location">{contact.location}</p>
         <nav aria-label="CV contact links" class="cv-links">
+          <a class="text-link" href={`mailto:${contact.email}`}>{contact.email}</a>
           <a class="text-link" href={`${base}contact/`}>Contact</a>
           {profiles.map((profile) => <a class="text-link" href={profile.href} rel="me">{profile.label}</a>)}
         </nav>
@@ -39,7 +44,7 @@ const profiles = socialLinks.filter((link) => link.primary);
         <h3>{experience.development.title}</h3>
         <p class="cv-duration">{experience.development.duration} · Project-based development</p>
         <p>{resume.developmentNote}</p>
-        <p class="cv-additional"><strong>{experience.laboratory.title}</strong> · {experience.laboratory.duration}</p>
+
       </div>
     </section>
     <section class="cv-section" aria-labelledby="cv-projects">
@@ -85,7 +90,7 @@ const profiles = socialLinks.filter((link) => link.primary);
 .cv-section p { margin: .25rem 0 .45rem; }
 .cv-section > p { margin-top: 0; max-width: 67ch; }
 .cv-duration, .cv-stack { font: .78rem/1.5 var(--mono); }
-.cv-additional { margin-top: .8rem; }
+.cv-links { overflow-wrap: anywhere; }
 .cv-projects, .cv-skills, .cv-education { margin: 0; padding: 0; }
 .cv-projects { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.05rem 1.5rem; }
 .cv-projects a { color: var(--blue); text-decoration: underline; text-underline-offset: .2em; }
