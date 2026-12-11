@@ -31,10 +31,10 @@ def load_resume_data():
 
 MARGIN = 48
 WIDTH, HEIGHT = A4
-INK = HexColor('#14243b')
-MUTED = HexColor('#30445e')
-ACCENT = HexColor('#18538f')
-RULE = HexColor('#b8c5d4')
+INK = HexColor('#000000')
+MUTED = HexColor('#222222')
+ACCENT = HexColor('#000000')
+RULE = HexColor('#999999')
 
 
 class ResumePdf:
