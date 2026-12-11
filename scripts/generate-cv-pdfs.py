@@ -87,6 +87,7 @@ class ResumePdf:
         self.line(self.site['jobTitle'], 12, bold=True, leading=17)
         if not continuation:
             self.line(self.identity['location'], color=MUTED, leading=14)
+            self.line('Email: ' + self.identity['email'], size=9, color=ACCENT, href='mailto:' + self.identity['email'], leading=13)
             for label, href in self.profile_links:
                 self.line(f'{label}: {href.removeprefix("https://")}', size=9, color=ACCENT, href=href, leading=13)
 
@@ -119,7 +120,8 @@ class ResumePdf:
         self.line(self.experience['development']['title'], bold=True, leading=14)
         self.body(self.experience['development']['duration'] + ' | Project-based development', color=MUTED)
         self.body(self.resume['developmentNote'])
-        self.body(self.experience['laboratory']['title'] + ' | ' + self.experience['laboratory']['duration'], color=MUTED)
+        if self.pages == 2:
+            self.body(self.experience['laboratory']['title'] + ' | ' + self.experience['laboratory']['duration'], color=MUTED)
         self.section('Selected projects')
         self.print_projects(self.resume['projectSlugs'] if self.pages == 1 else self.resume['projectSlugs'][:3])
         self.section('Technical skills')
