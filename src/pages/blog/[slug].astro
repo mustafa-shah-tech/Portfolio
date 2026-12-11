@@ -17,7 +17,7 @@ export async function getStaticPaths() {
           + data.tags.filter((tag) => post.data.tags.includes(tag)).length,
       }))
       .filter(({ score }) => score > 0)
-      .sort((a, b) => b.score - a.score)
+      .sort((a, b) => b.score - a.score || b.data.date.getTime() - a.data.date.getTime() || a.id.localeCompare(b.id))
       .slice(0, 3);
     return { params: { slug: post.id }, props: { post, related } };
   });
@@ -80,7 +80,7 @@ const filterLink = (key: 'category' | 'tag', value: string) =>
           {related.map(({ id, data, time }) => (
             <li>
               <a href={`${base}blog/${id}/`}>
-                <span>{data.title}<small>{data.category} · {time} min read</small></span>
+                <span>{data.title}<small>{data.category} · {time} min read</small><span class="blog-related-description">{data.description}</span></span>
                 <span aria-hidden="true">→</span>
               </a>
             </li>
@@ -88,6 +88,10 @@ const filterLink = (key: 'category' | 'tag', value: string) =>
         </ul>
       </aside>
     )}
+    <nav aria-label="Article navigation" class="blog-end-navigation">
+      <a class="blog-back" href={`${base}blog/#blog-articles`}>← All articles</a>
+      <a class="blog-back" href="#main">Back to top ↑</a>
+    </nav>
   </main>
 </SiteLayout>
 <script>
