@@ -6,7 +6,7 @@ import FacebookIcon from '../assets/icons/facebook.svg';
 import TikTokIcon from '../assets/icons/tiktok.svg';
 import { professionalIdentity } from './profile';
 
-export const contact = { email: 'musstafashah@gmail.com', whatsapp: 'https://wa.me/923144928492', location: professionalIdentity.location };
+export const contact = { email: professionalIdentity.email, whatsapp: 'https://wa.me/923144928492', location: professionalIdentity.location };
 export const socialLinks = [
   {
     "label": "GitHub",
