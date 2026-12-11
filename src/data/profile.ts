@@ -24,12 +24,12 @@ export const education = [
 
 export const resume = {
   summary: 'Software and web developer building responsive applications, desktop utilities and workflow automation. Independent projects span Supabase-backed bookkeeping, Express and SQLite application services, and Python desktop interfaces.',
-  developmentNote: 'Define user workflows, build interfaces, integrate authentication and data services, and ship web and desktop applications.',
+  developmentNote: 'Develop responsive interfaces, integrate authentication and database services, and build browser and desktop utilities. Maintain source control and automated deployment workflows.',
   skills: [
     { title: 'Web interfaces', technologies: ['HTML', 'CSS', 'JavaScript', 'TypeScript', 'React', 'Next.js', 'Astro'] },
     { title: 'APIs and data', technologies: ['Node.js', 'Express', 'REST APIs', 'SQLite', 'Supabase', 'Firebase'] },
     { title: 'Desktop and delivery', technologies: ['Python', 'PySide6', 'ADB', 'Git', 'GitHub Actions', 'npm', 'GitHub Pages'] },
   ],
   projectSlugs: ['labtech-pro', 'khaata', 'medlab-ai', 'pixel-inspector-pro', 'savemedia'],
-  extendedProjectSlugs: ['lovcus', 'alfaisal-perfumes', 'devtoolbox', 'landrop', 'labref'],
+  extendedProjectSlugs: ['alfaisal-perfumes', 'chess-mini', 'portfolio', 'devtoolbox'],
 } as const;
