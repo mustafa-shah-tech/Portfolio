@@ -99,7 +99,7 @@ const filterLink = (key: 'category' | 'tag', value: string) =>
     setInitialOutline();
   }
 
-  if (navigator.clipboard?.writeText) {
+  {
     for (const block of document.querySelectorAll<HTMLElement>('.blog-prose pre.astro-code')) {
       const code = block.querySelector('code');
       if (!code) continue;
@@ -107,12 +107,17 @@ const filterLink = (key: 'category' | 'tag', value: string) =>
       toolbar.className = 'blog-code-toolbar';
       const label = document.createElement('span');
       const language = block.dataset.language;
-      label.textContent = language === 'ts' ? 'TypeScript' : language || 'Code example';
+      const names: Record<string, string> = { ts: 'TypeScript', js: 'JavaScript', yaml: 'YAML', yml: 'YAML', json: 'JSON', html: 'HTML', css: 'CSS', bash: 'Shell', python: 'Python' };
+      label.textContent = language ? names[language] ?? language : 'Code example';
+      block.tabIndex = 0;
+      block.setAttribute('role', 'region');
+      block.setAttribute('aria-label', `${label.textContent} code example`);
       const status = document.createElement('span');
       status.setAttribute('role', 'status');
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = 'Copy code';
+      button.setAttribute('aria-label', `Copy ${label.textContent} code`);
       button.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(code.textContent || '');
@@ -121,7 +126,8 @@ const filterLink = (key: 'category' | 'tag', value: string) =>
           status.textContent = 'Select the code to copy it.';
         }
       });
-      toolbar.append(label, status, button);
+      toolbar.append(label, status);
+      if (navigator.clipboard?.writeText) toolbar.append(button);
       block.before(toolbar);
       block.classList.add('blog-code-with-toolbar');
     }
