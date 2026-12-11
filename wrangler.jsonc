@@ -1,10 +1,10 @@
 {
   "$schema": "https://www.unpkg.com/wrangler/config-schema.json",
-  "name": "mustafa-shah",
+  "name": "portfolio",
   "compatibility_date": "2026-12-11",
   "assets": {
     "directory": "./dist",
-    "base_path": "/Portfolio",
+    "base_path": "/",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   }
