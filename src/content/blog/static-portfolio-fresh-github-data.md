@@ -25,3 +25,20 @@ The curated project pages remain available if GitHub limits requests or the API 
 ## Verify the deployed path
 
 GitHub Pages serves this project under `/Portfolio/`. Check a nested page, the sitemap, and the built asset URLs against that prefix. A successful build by itself cannot detect every broken production link.
+
+## Schedule the refresh
+
+A minimal workflow trigger can combine scheduled refreshes with updates to the main branch:
+
+```yaml
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
+```
+
+This schedule is expressed in UTC (07:17 in Pakistan). The trigger alone does not build or deploy a site; the workflow still needs installation, build and Pages deployment jobs with appropriate permissions. Scheduled GitHub Actions runs are best-effort and may be delayed or skipped during periods of high load.
+
+When fetching repository metadata, follow validated pagination links rather than assuming the first page contains every repository. Handle rate-limit responses and network failures explicitly, avoid retry loops, and never expose private credentials in generated HTML. After deployment, check the snapshot timestamp and a nested route. If the directory is unavailable, confirm that curated case studies still render.
