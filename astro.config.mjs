@@ -1,9 +1,11 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
+const cloudflare = process.env.WORKERS_CI === '1' || process.env.WORKERS_CI === 'true' || process.env.PORTFOLIO_HOST === 'cloudflare';
+
 export default defineConfig({
   site: 'https://mustafa-shah-tech.github.io',
-  base: '/Portfolio',
+  base: cloudflare ? '/' : '/Portfolio',
   output: 'static',
   trailingSlash: 'always',
   integrations: [sitemap({
