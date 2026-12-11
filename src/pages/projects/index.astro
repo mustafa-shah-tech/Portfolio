@@ -8,6 +8,7 @@ import { projects } from '../../data/projects';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const categories = [...new Set(projects.map((project) => project.category))].sort();
+const technologies = [...new Set(projects.flatMap((project) => project.stack))].sort((a, b) => a.localeCompare(b));
 const groups = [
   { id: 'featured-projects', title: 'Featured projects', items: projects.filter((project) => project.featured) },
   { id: 'more-projects', title: 'More projects', items: projects.filter((project) => !project.featured) },
@@ -33,10 +34,23 @@ const groups = [
           {categories.map((category) => <option value={category}>{category}</option>)}
         </select>
       </label>
+      <label for="project-technology">Technology
+        <select id="project-technology" aria-controls="project-groups">
+          <option value="">All technologies</option>
+          {technologies.map((technology) => <option value={technology}>{technology}</option>)}
+        </select>
+      </label>
+      <label for="project-sort">Sort within groups
+        <select id="project-sort" aria-controls="project-groups">
+          <option value="">Default order</option>
+          <option value="az">Name A–Z</option>
+          <option value="za">Name Z–A</option>
+        </select>
+      </label>
       <label class="project-demo-filter"><input type="checkbox" name="demo" aria-controls="project-groups" /> Includes a portfolio demo</label>
       <button type="reset" class="button button-quiet">Clear filters</button>
     </form>
-    <p class="project-results" role="status" hidden></p>
+    <p class="project-results" role="status" aria-atomic="true" hidden></p>
     <div id="project-groups">
       {groups.map(({ id, title, items }) => (
         <section class="project-section" aria-labelledby={id}>
@@ -46,6 +60,8 @@ const groups = [
               <article
                 class:list={['project-tile', project.featured && index === 0 ? 'project-tile--lead' : undefined]}
                 data-category={project.category}
+                data-name={project.name}
+                data-stack={JSON.stringify(project.stack)}
                 data-demo={project.demo ? 'true' : undefined}
                 data-search={[
                   project.name, project.description, project.status, project.category, ...project.stack, ...project.features,
@@ -57,7 +73,7 @@ const groups = [
                   <h3><a href={`${base}/projects/${project.slug}/`}>{project.name}</a></h3>
                   <p class="project-summary">{project.description}</p>
                   <p class="project-status">{project.status}{project.demo && <a href={`${base}/projects/${project.slug}/#project-demo`} aria-label={`Try demo for ${project.name}`}>Try demo <span class="project-external-arrow" aria-hidden="true"></span></a>}</p>
-                  {project.featured && <ul class="project-tags" role="list" aria-label="Technologies">
+                  {<ul class="project-tags" role="list" aria-label="Technologies">
                     {project.stack.slice(0, 4).map((technology) => <li>{technology}</li>)}
                   </ul>}
                 </div>
@@ -76,11 +92,13 @@ const groups = [
   const filters = document.querySelector<HTMLFormElement>('.project-filters');
   const search = document.querySelector<HTMLInputElement>('#project-search');
   const category = document.querySelector<HTMLSelectElement>('#project-category');
+  const technology = document.querySelector<HTMLSelectElement>('#project-technology');
+  const sort = document.querySelector<HTMLSelectElement>('#project-sort');
   const demos = document.querySelector<HTMLInputElement>('[name="demo"][type="checkbox"]');
   const results = document.querySelector<HTMLElement>('.project-results');
   const groups = document.querySelector<HTMLElement>('#project-groups');
 
-  if (filters && search && category && demos && results && groups) {
+  if (filters && search && category && technology && sort && demos && results && groups) {
     const sections = [...groups.querySelectorAll<HTMLElement>('.project-section')].map((section) => ({
       section,
       projects: [...section.querySelectorAll<HTMLElement>('.project-tile')],
@@ -91,6 +109,8 @@ const groups = [
       search.value = params.get('q')?.slice(0, 120) ?? '';
       const selected = params.get('category');
       category.value = [...category.options].some(({ value }) => value === selected) ? selected ?? '' : '';
+      technology.value = [...technology.options].some(({ value }) => value === params.get('tech')) ? params.get('tech') ?? '' : '';
+      sort.value = ['az', 'za'].includes(params.get('sort') ?? '') ? params.get('sort')! : '';
       demos.checked = params.get('demo') === '1';
     };
     const update = (persist: boolean) => {
@@ -99,23 +119,27 @@ const groups = [
       let matched = 0;
       for (const { section, projects } of sections) {
         let inSection = 0;
+        const ordered = [...projects];
+        if (sort.value) ordered.sort((a, b) => (a.dataset.name ?? '').localeCompare(b.dataset.name ?? '') * (sort.value === 'za' ? -1 : 1));
+        const grid = section.querySelector('.case-grid');
+        if (grid) for (const project of ordered) grid.append(project);
         for (const project of projects) {
           const matchesCategory = !category.value || project.dataset.category === category.value;
           const matchesText = terms.every((term) => project.dataset.search?.includes(term));
-          project.hidden = !(matchesCategory && matchesText && (!demos.checked || project.dataset.demo));
+          project.hidden = !(matchesCategory && matchesText && (!technology.value || (JSON.parse(project.dataset.stack ?? '[]') as string[]).includes(technology.value)) && (!demos.checked || project.dataset.demo));
           if (!project.hidden) inSection += 1;
         }
         section.hidden = inSection === 0;
         matched += inSection;
       }
-      const active = Boolean(query || category.value || demos.checked);
+      const active = Boolean(query || category.value || technology.value || sort.value || demos.checked);
       groups.dataset.filtered = active ? 'true' : 'false';
       results.textContent = matched
         ? active ? `${matched} of ${total} case studies` : `${total} case studies`
         : 'No case studies match these filters.';
       if (persist) {
         const url = new URL(location.href);
-        const values = { q: query, category: category.value, demo: demos.checked ? '1' : '' };
+        const values = { q: query, category: category.value, tech: technology.value, sort: sort.value, demo: demos.checked ? '1' : '' };
         for (const [key, value] of Object.entries(values)) {
           if (value) url.searchParams.set(key, value);
           else url.searchParams.delete(key);
@@ -129,6 +153,8 @@ const groups = [
       event.preventDefault();
       search.value = '';
       category.value = '';
+      technology.value = '';
+      sort.value = '';
       demos.checked = false;
       update(true);
     });
@@ -144,7 +170,7 @@ const groups = [
   .directory-intro { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .8rem 1.5rem; margin-bottom: clamp(1.7rem, 4vw, 2.8rem); }
   h1 { margin: 0; font-size: clamp(3rem, 8vw, 6.4rem); letter-spacing: -.075em; line-height: 1; }
   .directory-intro p { max-width: 51ch; margin: .8rem 0 0; color: var(--muted); font-size: clamp(1rem, 2vw, 1.22rem); }
-  .project-filters { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, .9fr) auto auto; align-items: end; gap: .8rem; padding-block: clamp(.85rem, 2.5vw, 1.1rem); border-block: 1px solid var(--line); }
+  .project-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: .8rem; padding-block: clamp(.85rem, 2.5vw, 1.1rem); border-block: 1px solid var(--line); }
   .project-filters label { display: grid; gap: .35rem; font-size: .86rem; font-weight: 700; }
   .project-filters :is(input[type='search'], select) { width: 100%; min-height: 47px; padding: .55rem .65rem; border: 1px solid var(--subtle); border-radius: .42rem; background: var(--surface); color: var(--text); font: inherit; font-weight: 500; }
   .project-filters :is(input, select):focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
