@@ -102,4 +102,19 @@ const logo = project.slug === 'khaata' ? 'khaata.svg' : undefined;
   [data-project-mark='bazup-media'] .project-mark__pattern span { inset: 14% 26%; border-radius: 50%; transform: translateX(-25%); }
   [data-project-mark='bazup-media'] .project-mark__pattern span:nth-child(2) { transform: translateX(0); }
   [data-project-mark='bazup-media'] .project-mark__pattern span:nth-child(3) { transform: translateX(25%); }
+
+  [data-project-mark='chess-mini'] { --ink: #e5d9b9; --ground: #30352c; }
+  [data-project-mark='chess-mini'] .project-mark__pattern {
+    background: conic-gradient(var(--stroke) 25%, transparent 0 50%, var(--stroke) 0 75%, transparent 0) center / 32px 32px;
+    mask-image: radial-gradient(ellipse, #000 20%, transparent 78%);
+  }
+  [data-project-mark='chess-mini'] .project-mark__pattern span { display: none; }
+  [data-project-mark='portfolio'] { --ink: #b6c9ff; --ground: #19243c; }
+  [data-project-mark='portfolio'] .project-mark__pattern span { inset: 16% 15%; border-radius: 6px; }
+  [data-project-mark='portfolio'] .project-mark__pattern span:nth-child(2) { inset: 30% 15% auto; height: 1px; }
+  [data-project-mark='portfolio'] .project-mark__pattern span:nth-child(3) { inset: 40% 22% 24%; border-style: dashed; }
+  [data-project-mark='madrasa-madinatul-ilm'] { --ink: #e6cf98; --ground: #203b32; }
+  [data-project-mark='madrasa-madinatul-ilm'] .project-mark__pattern span { inset: 12% 30% 16%; border-radius: 50% 50% 0 0; }
+  [data-project-mark='madrasa-madinatul-ilm'] .project-mark__pattern span:nth-child(2) { inset: 20% 36% 16%; }
+  [data-project-mark='madrasa-madinatul-ilm'] .project-mark__pattern span:nth-child(3) { inset: 16% 18%; border-inline: 0; }
 </style>
