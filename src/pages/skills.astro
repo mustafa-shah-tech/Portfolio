@@ -29,7 +29,7 @@ const projectOptions = examples.filter(({ slug }) => usedProjects.has(slug)).sor
   <main id="main" tabindex="-1" class="container skills-page">
     <header class="skills-hero">
       <h1>Technical skills<span>.</span></h1>
-      <p id="approach-heading">See how I use each technology across web applications, desktop tools and deployment workflows.</p>
+      <p id="approach-heading">Explore {groups.reduce((total, group) => total + group.entries.length, 0)} technical skills across {groups.length} categories, with project examples showing how I apply each technology.</p>
       <div class="skill-actions">
         <a class="button button-quiet" href={`${base}cv/`}>View CV</a>
         {certificates.length > 0 && <a class="button button-quiet" href={`${base}certificates/`}>Certificates</a>}
@@ -39,7 +39,7 @@ const projectOptions = examples.filter(({ slug }) => usedProjects.has(slug)).sor
     <section aria-labelledby="stack-heading">
       <div class="explorer-heading">
         <h2 id="stack-heading">Skills explorer</h2>
-        <p role="status" data-skill-count hidden></p>
+        <p role="status" aria-atomic="true" data-skill-count hidden></p>
       </div>
       <form role="search" aria-label="Filter technical skills" data-skill-filters hidden>
         <div class="filter-field">
@@ -62,6 +62,7 @@ const projectOptions = examples.filter(({ slug }) => usedProjects.has(slug)).sor
         </div>
         <button type="reset" class="button button-quiet">Clear filters</button>
       </form>
+      <p class="skills-empty" data-skill-empty hidden>No skills match these filters. Clear filters or try another search.</p>
 
       <div id="technology-groups" class="stack-grid">
         {groups.map((group) => (
@@ -95,6 +96,7 @@ const projectOptions = examples.filter(({ slug }) => usedProjects.has(slug)).sor
   const category = filters?.querySelector<HTMLSelectElement>('[name="category"]');
   const project = filters?.querySelector<HTMLSelectElement>('[name="project"]');
   const count = document.querySelector<HTMLElement>('[data-skill-count]');
+  const empty = document.querySelector<HTMLElement>('[data-skill-empty]');
 
   if (filters && search && category && project && count) {
     const groups = [...document.querySelectorAll<HTMLElement>('[data-skill-group]')].map((group) => ({
@@ -119,6 +121,7 @@ const projectOptions = examples.filter(({ slug }) => usedProjects.has(slug)).sor
         group.hidden = groupVisible === 0;
         totalVisible += groupVisible;
       }
+      if (empty) empty.hidden = totalVisible !== 0;
       count.textContent = totalVisible
         ? `${totalVisible} ${totalVisible === 1 ? 'skill' : 'skills'}`
         : 'No matching skills. Try changing the search or filters.';
@@ -163,6 +166,7 @@ const projectOptions = examples.filter(({ slug }) => usedProjects.has(slug)).sor
   form input::placeholder { color: var(--muted); opacity: 1; }
   form :is(input, select):focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
   form button { cursor: pointer; }
+  .skills-empty { padding: 1rem; border: 1px solid var(--line); border-radius: .8rem; color: var(--muted); }
   .stack-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; margin-top: .75rem; }
   .stack-card { padding: clamp(1rem, 3vw, 1.6rem); background: var(--surface); border: 1px solid var(--line); border-radius: .8rem; }
   .stack-card h3 { display: flex; align-items: center; gap: .75rem; margin: 0 0 .8rem; line-height: 1.25; font-size: clamp(1.14rem, 2vw, 1.35rem); }
