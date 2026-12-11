@@ -28,9 +28,11 @@ const profiles = socialLinks.filter((link) => link.primary);
         </nav>
       </div>
       <div class="cv-downloads">
-        <h2>Download résumé</h2>
-        <a class="button button-primary" href={`${base}downloads/mustafa-shah-cv.pdf`} download>One-page CV (PDF)</a>
-        <a class="button button-quiet" href={`${base}downloads/mustafa-shah-cv-extended.pdf`} download>Extended two-page CV (PDF)</a>
+        <h2>View or download résumé</h2>
+        <a class="button button-primary" href={`${base}downloads/mustafa-shah-cv.pdf`} target="_blank" rel="noopener">Preview one-page CV (PDF, new tab)</a>
+        <a class="button button-quiet" href={`${base}downloads/mustafa-shah-cv-extended.pdf`} target="_blank" rel="noopener">Preview two-page CV (PDF, new tab)</a>
+        <a class="button button-quiet" href={`${base}downloads/mustafa-shah-cv.pdf`} download>Download one-page CV</a>
+        <a class="button button-quiet" href={`${base}downloads/mustafa-shah-cv-extended.pdf`} download>Download two-page CV</a>
       </div>
     </header>
 
