@@ -25,3 +25,22 @@ Announce a short success or error message in a status region. Let the user navig
 ## Verify the local behavior
 
 Open the browser’s Network panel before running the operation and check that no request sends the text. Check Local Storage, IndexedDB and any other storage the app uses to see whether the input persists. Test invalid input, Unicode text, and the empty string. These cases help distinguish the browser's behavior from assumptions about the data.
+
+## A practical transformation boundary
+
+For a simple JSON validator, keep parsing separate from rendering:
+
+```ts
+function validateJson(input: string): boolean {
+  try {
+    JSON.parse(input);
+    return true;
+  } catch {
+    return false;
+  }
+}
+```
+
+This checks syntax only, not a schema or whether numeric values can be represented exactly. A formatter that must preserve numeric tokens or duplicate keys needs a different approach from parsing and reserializing JSON. Render user-provided text using `textContent` rather than inserting it as HTML.
+
+Local processing is not a blanket privacy guarantee: analytics, third-party scripts, extensions and persistent storage can change the privacy boundary. Inspect network requests and storage, test keyboard operation, and confirm that an invalid submission leaves the original input intact.
