@@ -1,0 +1,30 @@
+.project-external-arrow {
+  position: relative;
+  display: inline-block;
+  width: .72em;
+  height: .72em;
+  flex: none;
+  vertical-align: .02em;
+}
+
+.project-external-arrow::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 60%;
+  height: 60%;
+  border-block-start: 1.5px solid;
+  border-inline-end: 1.5px solid;
+  content: '';
+}
+
+.project-external-arrow::after {
+  position: absolute;
+  top: 85%;
+  left: 5%;
+  width: 109%;
+  border-block-start: 1.5px solid;
+  transform: rotate(-45deg);
+  transform-origin: left center;
+  content: '';
+}

@@ -1,36 +1,52 @@
 ---
 import { GITHUB_OWNER } from '../lib/github-repositories.mjs';
 import { getGitHubActivity } from '../lib/github-activity';
-interface Props { limit?: number }
-const { limit = 6 } = Astro.props;
+
+interface Props {
+  limit?: number;
+  compact?: boolean;
+}
+
+const { limit = 6, compact = false } = Astro.props;
 const { events, checkedAt } = await getGitHubActivity();
 const visibleEvents = events?.slice(0, limit);
 const format = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'Asia/Karachi' });
+const githubProfile = `https://github.com/${GITHUB_OWNER}`;
 ---
-<section id="github-activity" class="activity" aria-labelledby="activity-heading" data-activity={events === null ? 'unavailable' : 'available'}>
-  <header>
-    <h2 id="activity-heading">Recent GitHub activity</h2>
-    <a class="text-link" href={`https://github.com/${GITHUB_OWNER}`}>View GitHub profile <span aria-hidden="true">↗</span></a>
+<section id="github-activity" class:list={['activity', { compact }]} aria-labelledby="activity-heading" data-activity={events === null ? 'unavailable' : 'available'}>
+  <header class="activity-heading">
+    <h2 id="activity-heading">GitHub activity</h2>
+    <a class="text-link" href={githubProfile} rel="me">GitHub profile</a>
   </header>
-  {events === null ? <p>The activity snapshot is temporarily unavailable.</p> : (
+  {events === null ? <p>Recent activity is temporarily unavailable.</p> : (
     <>
-      <p>Public events on repositories I own. Checked <time datetime={checkedAt}>{format.format(new Date(checkedAt))}</time> (Pakistan time).</p>
       {visibleEvents?.length ? <ul role="list">
         {visibleEvents.map((event) => (
-          <li><div><a href={event.url}>{event.repository}</a><span>{event.label}</span></div><time datetime={event.date}>{format.format(new Date(event.date))}</time></li>
+          <li>
+            <div>
+              <a href={event.url}>{event.repository}</a>
+              <span>{event.label}</span>
+            </div>
+            <time datetime={event.date}>{format.format(new Date(event.date))}</time>
+          </li>
         ))}
-      </ul> : <p>No recent matching events in GitHub’s public feed.</p>}
+      </ul> : <p>No recent events on my public repositories.</p>}
+      <p class="activity-note">Updated <time datetime={checkedAt}>{format.format(new Date(checkedAt))}</time> · Pakistan time</p>
     </>
   )}
 </section>
 <style>
-  .activity { margin-block: 3rem; padding: clamp(1.2rem, 4vw, 2rem); border: 1px solid var(--line); background: var(--surface); border-radius: 1rem; }
-  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
-  h2 { margin: 0; }
-  p, li span, time { color: var(--muted); }
-  ul { margin: 1.25rem 0 0; padding: 0; list-style: none; }
-  li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; padding-block: .65rem; border-top: 1px solid var(--line); }
-  li div { display: flex; flex-wrap: wrap; gap: .25rem .65rem; align-items: baseline; min-width: 0; }
-  li a { color: var(--blue); font-weight: 700; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: .2em; }
-  li span, li time { font-size: .85rem; }
+.activity { margin-block: 3rem; padding: clamp(1rem, 4vw, 1.75rem); border: 1px solid var(--line); background: var(--surface); }
+.activity.compact { margin: 0; padding: 0; border: 0; background: transparent; }
+.activity-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .35rem .9rem; margin-bottom: 1rem; }
+h2 { margin: 0; font-size: clamp(1.7rem, 4.1vw, 2.8rem); line-height: 1.1; letter-spacing: -.055em; }
+p, li span, time { color: var(--muted); }
+ul { margin: 0; padding: 0; list-style: none; }
+li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .15rem .8rem; padding-block: .65rem; border-top: 1px solid var(--line); }
+li div { display: flex; flex-direction: column; min-width: 0; }
+li a { font-weight: 750; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; }
+li a:hover { color: var(--blue); text-decoration-color: currentColor; }
+li span { font-size: .85rem; }
+li time, .activity-note { font: .75rem/1.5 var(--mono); }
+.activity-note { margin: .65rem 0 0; }
 </style>

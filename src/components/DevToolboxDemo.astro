@@ -3,24 +3,32 @@ import '../styles/project-demo.css';
 const sample = '{"project":"DevToolbox","tools":["JSON formatter","URL encoder"],"browserOnly":true}';
 ---
 <section id="project-demo" class="project-demo" data-json-demo aria-labelledby="json-heading">
-  <h2 id="json-heading">Try the JSON formatter</h2>
-  <p>Format, minify or validate a JSON snippet as you can in DevToolbox. Everything runs in this tab. Use sample data or paste a snippet under 20,000 characters.</p>
-  <form data-json-form hidden>
-    <label for="json-source">JSON input</label>
-    <textarea id="json-source" name="source" rows="5" maxlength="20000" spellcheck="false" required>{sample}</textarea>
-    <div class="demo-actions">
-      <button class="button button-primary" type="submit" value="format">Format</button>
-      <button class="button button-quiet" type="submit" value="minify">Minify</button>
-      <button class="button button-quiet" type="submit" value="validate">Validate</button>
-      <button class="button button-quiet" type="reset">Restore sample</button>
-    </div>
-    <p class="demo-status" role="status" data-json-status></p>
-    <div data-json-result hidden>
-      <label for="json-output">Formatted output</label>
-      <textarea id="json-output" rows="7" readonly spellcheck="false"></textarea>
-    </div>
-  </form>
-  <noscript><p>Enable JavaScript to use the formatter. You can still inspect the source project below.</p></noscript>
+  <header class="demo-header">
+    <p class="demo-context">Portfolio demo · DevToolbox</p>
+    <h2 id="json-heading">Try the JSON formatter</h2>
+    <p>Format, minify or validate up to 20,000 characters of JSON in your browser. Your input stays in this tab.</p>
+  </header>
+  <div class="demo-body">
+    <form data-json-form hidden>
+      <div class="demo-source">
+        <label for="json-source">JSON input</label>
+        <textarea id="json-source" name="source" rows="8" maxlength="20000" spellcheck="false" autocapitalize="off" required>{sample}</textarea>
+      </div>
+      <div class="demo-actions">
+        <button class="button button-primary" type="submit" value="format">Format</button>
+        <button class="button button-quiet" type="submit" value="minify">Minify</button>
+        <button class="button button-quiet" type="submit" value="validate">Validate</button>
+        <button class="button button-quiet" type="button" data-copy>Copy output</button>
+        <button class="button button-quiet" type="reset">Restore sample</button>
+      </div>
+      <div class="demo-result" data-json-result>
+        <label for="json-output">Formatted output</label>
+        <textarea id="json-output" rows="8" readonly spellcheck="false" placeholder="Run Format or Minify to update the output.">{JSON.stringify(JSON.parse(sample), null, 2)}</textarea>
+      </div>
+      <p class="demo-status" role="status" data-json-status></p>
+    </form>
+    <noscript><p>Enable JavaScript to use the formatter.</p></noscript>
+  </div>
 </section>
 <script>
   const form = document.querySelector<HTMLFormElement>('[data-json-form]');
@@ -28,18 +36,42 @@ const sample = '{"project":"DevToolbox","tools":["JSON formatter","URL encoder"]
   const output = form?.querySelector<HTMLTextAreaElement>('#json-output');
   const result = form?.querySelector<HTMLElement>('[data-json-result]');
   const status = form?.querySelector<HTMLElement>('[data-json-status]');
-  if (form && source && output && result && status) {
+  const copy = form?.querySelector<HTMLButtonElement>('[data-copy]');
+  if (form && source && output && result && status && copy) {
+    const clearResult = () => {
+      result.hidden = true;
+      copy.hidden = true;
+      output.value = '';
+    };
+    source.addEventListener('input', () => {
+      output.value = '';
+      result.hidden = false;
+      copy.hidden = true;
+      source.removeAttribute('aria-invalid');
+      status.textContent = '';
+    });
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(output.value);
+        status.textContent = 'Output copied.';
+      } catch {
+        output.focus();
+        output.select();
+        status.textContent = 'Output selected. Use your device’s copy command.';
+      }
+    });
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      result.hidden = true;
-      output.value = '';
+      clearResult();
       try {
         JSON.parse(source.value);
       } catch {
+        source.setAttribute('aria-invalid', 'true');
         status.textContent = 'Invalid JSON. Check quotation marks, commas and matching brackets.';
         source.focus();
         return;
       }
+      source.removeAttribute('aria-invalid');
       const action = event.submitter instanceof HTMLButtonElement ? event.submitter.value : 'format';
       if (action === 'validate') {
         status.textContent = 'Valid JSON.';
@@ -81,10 +113,13 @@ const sample = '{"project":"DevToolbox","tools":["JSON formatter","URL encoder"]
         }
       }
       result.hidden = false;
+      copy.hidden = false;
       status.textContent = action === 'minify' ? 'JSON minified.' : 'JSON formatted.';
     });
     form.addEventListener('reset', () => {
-      result.hidden = true;
+      source.removeAttribute('aria-invalid');
+      result.hidden = false;
+      copy.hidden = false;
       status.textContent = 'Sample restored.';
     });
     form.hidden = false;

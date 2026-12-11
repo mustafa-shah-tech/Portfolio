@@ -24,4 +24,4 @@ Announce a short success or error message in a status region. Let the user navig
 
 ## Verify the local behavior
 
-Open the browser's network inspector before running the operation. Confirm that the input is neither part of a request nor written to persistent storage. Test invalid input, Unicode text, and the empty string. These cases help distinguish the browser's behavior from assumptions about the data.
+Open the browser’s Network panel before running the operation and check that no request sends the text. Check Local Storage, IndexedDB and any other storage the app uses to see whether the input persists. Test invalid input, Unicode text, and the empty string. These cases help distinguish the browser's behavior from assumptions about the data.

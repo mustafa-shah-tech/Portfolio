@@ -1,0 +1,105 @@
+---
+import type { Project } from '../data/projects';
+
+interface Props {
+  project: Project;
+  class?: string;
+}
+
+const { project, class: className } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const logo = project.slug === 'khaata' ? 'khaata.svg' : undefined;
+---
+<div class:list={['project-mark', className]} data-project-mark={project.slug} aria-hidden="true">
+  <div class="project-mark__pattern"><span></span><span></span><span></span></div>
+  {logo ? <img src={`${base}project-marks/${logo}`} alt="" width="52" height="52" decoding="async" /> : <span class="project-mark__letters">{project.mark}</span>}
+</div>
+<style>
+  .project-mark {
+    --ink: #a4bcff;
+    --ground: #171e32;
+    --stroke: color-mix(in srgb, var(--ink) 38%, transparent);
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: var(--project-mark-height, 7.5rem);
+    height: 100%;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--ground);
+    color: var(--ink);
+  }
+  .project-mark__letters {
+    padding: .12em .3em;
+    background: var(--ground);
+    font: 500 clamp(1.7rem, 4vw, 3rem) / 1 var(--mono);
+    letter-spacing: -.1em;
+  }
+  img { display: block; width: clamp(2.6rem, 6vw, 3.75rem); height: auto; border-radius: .66rem; box-shadow: 0 0 0 6px var(--ground); }
+  .project-mark__pattern { position: absolute; z-index: -1; inset: 0; }
+  .project-mark__pattern span { position: absolute; inset: 18% 24%; border: 1px solid var(--stroke); }
+  .project-mark__pattern span:nth-child(2) { inset: 30% 17%; }
+  .project-mark__pattern span:nth-child(3) { inset: 10% 31%; }
+  [data-project-mark='labtech-pro'] { --ink: #8fe0f0; --ground: #102b3b; }
+  [data-project-mark='labtech-pro'] .project-mark__pattern {
+    background: repeating-linear-gradient(90deg, transparent 0 23px, var(--stroke) 23px 24px);
+    mask-image: linear-gradient(90deg, transparent, #000 30% 70%, transparent);
+    opacity: .72;
+  }
+  [data-project-mark='labtech-pro'] .project-mark__pattern span { inset: 27% 10%; border-inline: 0; }
+  [data-project-mark='labtech-pro'] .project-mark__pattern span:nth-child(2) { inset: 10% 25%; border: 1px solid var(--stroke); }
+  [data-project-mark='labtech-pro'] .project-mark__pattern span:nth-child(3) { inset: 41% 8%; border-inline: 0; }
+  [data-project-mark='khaata'] { --ink: #80e2b4; --ground: #133529; }
+  [data-project-mark='khaata'] .project-mark__pattern span { inset: 22% 17%; transform: skewY(-8deg); border-radius: 3px; }
+  [data-project-mark='khaata'] .project-mark__pattern span:nth-child(2) { inset: 31% 22%; }
+  [data-project-mark='khaata'] .project-mark__pattern span:nth-child(3) { inset: 40% 27%; }
+  [data-project-mark='medlab-ai'] { --ink: #d8b9ff; --ground: #2b2240; }
+  [data-project-mark='medlab-ai'] .project-mark__pattern {
+    background: radial-gradient(var(--stroke) 1px, transparent 1px) center / 13px 13px;
+    mask-image: radial-gradient(ellipse, #000 24%, transparent 80%);
+  }
+  [data-project-mark='medlab-ai'] .project-mark__pattern span { inset: 11% 20%; transform: rotate(23deg); border-radius: 50%; }
+  [data-project-mark='medlab-ai'] .project-mark__pattern span:nth-child(2) { transform: rotate(-23deg); }
+  [data-project-mark='medlab-ai'] .project-mark__pattern span:nth-child(3) { border-style: dashed; transform: rotate(90deg); }
+  [data-project-mark='pixel-inspector-pro'] { --ink: #a9ec83; --ground: #263526; }
+  [data-project-mark='pixel-inspector-pro'] .project-mark__pattern span { inset: 12% 38%; border-radius: 10px; }
+  [data-project-mark='pixel-inspector-pro'] .project-mark__pattern span:nth-child(2) { inset: 25% 14%; border-block: 0; }
+  [data-project-mark='pixel-inspector-pro'] .project-mark__pattern span:nth-child(3) { inset: 22% 43% auto; height: 4px; border-radius: 5px; }
+  [data-project-mark='savemedia'] { --ink: #ffac8e; --ground: #3a251f; }
+  [data-project-mark='savemedia'] .project-mark__pattern span { inset: 28% 13%; border-radius: 2px; transform: rotate(-14deg); }
+  [data-project-mark='savemedia'] .project-mark__pattern span:nth-child(2) { transform: rotate(0deg); }
+  [data-project-mark='savemedia'] .project-mark__pattern span:nth-child(3) { transform: rotate(14deg); }
+  [data-project-mark='lovcus'] { --ink: #f7b9c0; --ground: #402531; }
+  [data-project-mark='lovcus'] .project-mark__pattern span { inset: 20% 33%; border-radius: 50%; }
+  [data-project-mark='lovcus'] .project-mark__pattern span:nth-child(2) { transform: translateX(-41%); }
+  [data-project-mark='lovcus'] .project-mark__pattern span:nth-child(3) { transform: translateX(41%); }
+  [data-project-mark='alfaisal-perfumes'] { --ink: #f0cc8d; --ground: #392b1c; }
+  [data-project-mark='alfaisal-perfumes'] .project-mark__pattern span { inset: 25% 28% 14%; border-radius: 5px 5px 8px 8px; }
+  [data-project-mark='alfaisal-perfumes'] .project-mark__pattern span:nth-child(2) { inset: 12% 43% 75%; border-radius: 2px 2px 0 0; }
+  [data-project-mark='alfaisal-perfumes'] .project-mark__pattern span:nth-child(3) { inset: 25% 33% 18%; }
+  [data-project-mark='labref'] { --ink: #8ef2d2; --ground: #143b38; }
+  [data-project-mark='labref'] .project-mark__pattern span { inset: 20% 16%; transform: skew(-7deg); border-inline: 0; }
+  [data-project-mark='labref'] .project-mark__pattern span:nth-child(2) { inset: 30% 22%; }
+  [data-project-mark='labref'] .project-mark__pattern span:nth-child(3) { inset: 40% 28%; }
+  [data-project-mark='devtoolbox'] { --ink: #b6cbff; --ground: #212e53; }
+  [data-project-mark='devtoolbox'] .project-mark__pattern span { inset: 20% 16%; border-radius: .3rem; }
+  [data-project-mark='devtoolbox'] .project-mark__pattern span:nth-child(2) { inset: 30% 16% auto; height: 1px; border-bottom: 0; }
+  [data-project-mark='devtoolbox'] .project-mark__pattern span:nth-child(3) { display: none; }
+  [data-project-mark='landrop'] { --ink: #88defa; --ground: #193240; }
+  [data-project-mark='landrop'] .project-mark__pattern span { inset: 12% 25%; border-radius: 50%; }
+  [data-project-mark='landrop'] .project-mark__pattern span:nth-child(2) { inset: 20% 32%; }
+  [data-project-mark='landrop'] .project-mark__pattern span:nth-child(3) { inset: 28% 39%; }
+  [data-project-mark='student-finance-and-scholarship'] { --ink: #9ee5c3; --ground: #173b31; }
+  [data-project-mark='student-finance-and-scholarship'] .project-mark__pattern span { inset: auto 68% 16% 20%; height: 28%; background: var(--stroke); }
+  [data-project-mark='student-finance-and-scholarship'] .project-mark__pattern span:nth-child(2) { inset: auto 46% 16% 42%; height: 45%; }
+  [data-project-mark='student-finance-and-scholarship'] .project-mark__pattern span:nth-child(3) { inset: auto 24% 16% 64%; height: 62%; }
+  [data-project-mark='my-demos'] { --ink: #d9b8fa; --ground: #302443; }
+  [data-project-mark='my-demos'] .project-mark__pattern span { inset: 18% 56% 24% 14%; }
+  [data-project-mark='my-demos'] .project-mark__pattern span:nth-child(2) { inset: 21% 35%; }
+  [data-project-mark='my-demos'] .project-mark__pattern span:nth-child(3) { inset: 26% 14% 16% 56%; }
+  [data-project-mark='bazup-media'] { --ink: #a8b9ff; --ground: #202c46; }
+  [data-project-mark='bazup-media'] .project-mark__pattern span { inset: 14% 26%; border-radius: 50%; transform: translateX(-25%); }
+  [data-project-mark='bazup-media'] .project-mark__pattern span:nth-child(2) { transform: translateX(0); }
+  [data-project-mark='bazup-media'] .project-mark__pattern span:nth-child(3) { transform: translateX(25%); }
+</style>

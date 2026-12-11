@@ -2,6 +2,9 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import DevToolboxDemo from '../../components/DevToolboxDemo.astro';
 import KhaataDemo from '../../components/KhaataDemo.astro';
+import RepaymentDemo from '../../components/RepaymentDemo.astro';
+import ProjectMark from '../../components/ProjectMark.astro';
+import '../../styles/project-links.css';
 import { githubOwnerUrl, projects } from '../../data/projects';
 
 export function getStaticPaths() {
@@ -12,6 +15,11 @@ const { project } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const projectPath = `${base}projects/`;
 const repoUrl = project.sourceAvailable ? `${githubOwnerUrl}${project.repo}` : undefined;
+const contributionUrl = repoUrl && project.contributionCommit
+  ? `${repoUrl}/commit/${project.contributionCommit}` : undefined;
+const currentIndex = projects.findIndex(({ slug }) => slug === project.slug);
+const previous = projects[currentIndex - 1];
+const next = projects[currentIndex + 1];
 const crumbs = [
   { label: 'Home', path: base },
   { label: 'Projects', path: projectPath },
@@ -58,55 +66,132 @@ const schemaJson = JSON.stringify({ '@context': 'https://schema.org', '@graph': 
       </ol>
     </nav>
     <header class="detail-heading">
-      <div>
+      <div class="detail-heading__copy">
         <p class="detail-category">{project.category}</p>
         <h1>{project.name}</h1>
         <p class="project-intro">{project.description}</p>
-        <p class="project-status">{project.status}</p>
+        <div class="detail-actions">
+          {project.demo && <a class="button button-primary" href="#project-demo">Try the portfolio demo <span aria-hidden="true">↓</span></a>}
+          {project.liveUrl && <a class:list={['button', project.demo ? 'button-quiet' : 'button-primary']} href={project.liveUrl}>Open live project <span class="project-external-arrow" aria-hidden="true"></span></a>}
+          {project.releaseUrl && <a class="button button-quiet" href={project.releaseUrl}>View GitHub releases <span class="project-external-arrow" aria-hidden="true"></span></a>}
+          {repoUrl && <a class="button button-quiet" href={repoUrl}>View source repository <span class="project-external-arrow" aria-hidden="true"></span></a>}
+          {!repoUrl && !project.releaseUrl && <a class="button button-quiet" href={`${base}contact/`}>Discuss this project <span class="project-external-arrow" aria-hidden="true"></span></a>}
+        </div>
       </div>
-      <div class="detail-mark" aria-hidden="true">{project.mark}</div>
+      <div class="detail-art"><ProjectMark project={project} /></div>
     </header>
-    <div class="detail-actions">
-      {project.demo && <a class="button button-primary" href="#project-demo">Try the portfolio demo</a>}
-      {project.liveUrl && <a class:list={['button', project.demo ? 'button-quiet' : 'button-primary']} href={project.liveUrl}>Open live project <span aria-hidden="true">↗</span></a>}
-      {project.releaseUrl && <a class="button button-quiet" href={project.releaseUrl}>View GitHub releases <span aria-hidden="true">↗</span></a>}
-      {repoUrl && <a class="button button-quiet" href={repoUrl}>View source repository <span aria-hidden="true">↗</span></a>}
-      {!repoUrl && !project.releaseUrl && <a class="button button-quiet" href={`${base}contact/`}>Discuss this project <span aria-hidden="true">↗</span></a>}
+
+    <div class="case-body">
+      <aside class="case-sidebar" aria-label="Project facts">
+        <dl class="case-facts">
+          <div><dt>Availability</dt><dd>{project.status}</dd></div>
+          <div>
+            <dt id="project-stack">Technology stack</dt>
+            <dd><ul class="detail-tags" role="list">{project.stack.map((technology) => <li>{technology}</li>)}</ul></dd>
+          </div>
+          {project.license && <div><dt>Source license</dt><dd>{project.license}</dd></div>}
+        </dl>
+        <nav class="case-contents" aria-label="In this case study">
+          <a href="#project-context">Project context</a>
+          <a href="#project-architecture">How it works</a>
+          <a href="#project-contribution">My contribution</a>
+          <a href="#project-limits">Scope and limitations</a>
+          {project.demo && <a href="#project-demo">Portfolio demo</a>}
+        </nav>
+      </aside>
+
+      <div class="case-content">
+        <section class="detail-section" aria-labelledby="project-context">
+          <h2 id="project-context">Project context</h2>
+          <p>{project.context}</p>
+        </section>
+        <section class="detail-section" aria-labelledby="project-architecture">
+          <h2 id="project-architecture">How it works</h2>
+          <p>{project.architecture}</p>
+          <p>{project.decision}</p>
+          <h3>What it can do</h3>
+          <ul class="capabilities" role="list">{project.features.map((feature) => <li>{feature}</li>)}</ul>
+        </section>
+        <section class="detail-section" aria-labelledby="project-contribution">
+          <h2 id="project-contribution">My contribution</h2>
+          <p>{project.contribution}</p>
+          {contributionUrl && <a class="inline-link" href={contributionUrl}>See a related change on GitHub <span class="project-external-arrow" aria-hidden="true"></span></a>}
+        </section>
+        <section class="detail-section" aria-labelledby="project-limits">
+          <h2 id="project-limits">Scope and limitations</h2>
+          <p>{project.limitations}</p>
+          {project.roadmap && <p>{project.roadmap}</p>}
+        </section>
+        {project.demo === 'ledger' && <KhaataDemo />}
+        {project.demo === 'toolbox' && <DevToolboxDemo />}
+        {project.demo === 'repayment' && <RepaymentDemo />}
+      </div>
     </div>
 
-    <section class="detail-section" aria-labelledby="project-context">
-      <h2 id="project-context">Project context</h2>
-      <p>{project.context}</p>
-    </section>
-    <section class="detail-section" aria-labelledby="project-architecture">
-      <h2 id="project-architecture">How it works</h2>
-      <p>{project.architecture}</p>
-      <ul>{project.features.map((feature) => <li>{feature}</li>)}</ul>
-    </section>
-    <section class="detail-section" aria-labelledby="project-stack">
-      <h2 id="project-stack">Technology stack</h2>
-      <ul class="detail-tags" role="list">{project.stack.map((technology) => <li>{technology}</li>)}</ul>
-      {project.license && <p>Source license: {project.license}</p>}
-    </section>
-    {project.demo === 'ledger' && <KhaataDemo />}
-    {project.demo === 'toolbox' && <DevToolboxDemo />}
+    <nav class="case-navigation" aria-label="Browse case studies">
+      {previous && <a href={`${projectPath}${previous.slug}/`}><span aria-hidden="true">←</span><span><small>Previous case study</small>{previous.name}</span></a>}
+      <a class="case-navigation__all" href={projectPath}>All projects</a>
+      {next && <a class="case-navigation__next" href={`${projectPath}${next.slug}/`}><span><small>Next case study</small>{next.name}</span><span aria-hidden="true">→</span></a>}
+    </nav>
   </main>
 </SiteLayout>
 <style>
-  .detail { max-width: min(57rem, calc(100% - 36px)); padding-block: clamp(3rem, 8vw, 7rem); }
+  .detail { padding-block: clamp(2rem, 6vw, 5rem); }
   .breadcrumbs ol, .detail-tags { list-style: none; padding: 0; margin: 0; }
-  .breadcrumbs ol, .breadcrumbs li { display: flex; flex-wrap: wrap; gap: .4rem .65rem; }
-  .breadcrumbs li { font-size: .88rem; color: var(--muted); }
-  .breadcrumbs a { color: var(--text); text-decoration: underline; text-underline-offset: .22em; }
-  .detail-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, .34fr); align-items: stretch; gap: clamp(1rem, 5vw, 3rem); margin-block: 2rem 1.5rem; }
-  .detail-heading h1 { font-size: clamp(2.4rem, 6.6vw, 4.7rem); line-height: 1.1; letter-spacing: -.06em; margin: 0; text-wrap: balance; }
-  .detail-mark { display: grid; min-height: 7rem; place-items: center; border-radius: 1rem; background: repeating-linear-gradient(122deg, transparent, transparent 21px, #aac4ff15 22px, transparent 23px), linear-gradient(125deg, #172554, #312e81); color: #fff; font: 700 clamp(2rem, 6vw, 4rem) var(--mono); letter-spacing: .1em; }
-  .detail-category, .project-status { color: var(--teal); font: .85rem/1.5 var(--mono); }
-  .project-intro { color: var(--muted); font-size: clamp(1rem, 3vw, 1.2rem); }
-  .detail-actions, .detail-tags { display: flex; flex-wrap: wrap; gap: .6rem; }
-  .detail-section { margin-block: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
-  .detail-section p { color: var(--muted); max-width: 65ch; }
-  .detail-section li { margin-block: .45rem; }
-  .detail-tags li { padding: .2rem .65rem; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-raised); }
-  @media (max-width: 520px) { .detail-heading { grid-template-columns: minmax(0, 1fr); } }
+  .breadcrumbs ol, .breadcrumbs li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .65rem; }
+  .breadcrumbs li { min-width: 0; font-size: .83rem; color: var(--muted); }
+  .breadcrumbs a { display: inline-flex; align-items: center; min-height: 24px; color: var(--text); text-decoration: underline; text-underline-offset: .22em; }
+  .detail-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: clamp(1.25rem, 5vw, 4rem);
+    margin-block: clamp(1.4rem, 3vw, 2.5rem) clamp(2.5rem, 6vw, 5rem);
+    padding-bottom: clamp(1.6rem, 4vw, 3rem);
+    border-bottom: 1px solid var(--line);
+  }
+  .detail-heading__copy { align-self: center; padding-block: .4rem; }
+  .detail-heading h1 { margin: 0; font-size: clamp(2.25rem, 5.6vw, 5rem); line-height: 1.03; letter-spacing: -.065em; text-wrap: balance; }
+  .detail-art { --project-mark-height: 13.5rem; min-width: 0; border-radius: .55rem; overflow: hidden; }
+  .detail-category, .case-facts dt, .case-navigation small { color: var(--teal); font: .8rem/1.5 var(--mono); }
+  .detail-category { margin: 0 0 .8rem; }
+  .project-intro { margin-block: .95rem 1.25rem; color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.3rem); max-width: 49ch; }
+  .detail-actions, .detail-tags { display: flex; flex-wrap: wrap; gap: .55rem; }
+  .case-body { display: grid; grid-template-columns: minmax(10rem, .85fr) minmax(0, 2.4fr); gap: clamp(1.8rem, 7vw, 6rem); }
+  .case-sidebar { align-self: start; min-width: 0; }
+  .case-facts { display: grid; gap: 1.1rem; margin: 0; padding: 1rem 0 1.2rem; border-block: 1px solid var(--line); }
+  .case-facts dt { margin-bottom: .35rem; }
+  .case-facts dd { margin: 0; font-size: .9rem; }
+  .detail-tags li { padding: .12rem .5rem; border: 1px solid var(--line); border-radius: .24rem; background: var(--surface-raised); font-size: .78rem; }
+  .case-contents { display: grid; margin-top: 1.05rem; }
+  .case-contents a { display: grid; align-items: center; min-height: 36px; font-size: .85rem; color: var(--muted); }
+  .case-contents a:hover, .case-contents a:focus-visible { color: var(--text); text-decoration: underline; text-underline-offset: .18em; }
+  .case-content { min-width: 0; max-width: 46rem; }
+  .detail-section { margin-bottom: clamp(2rem, 5vw, 3.5rem); }
+  .detail-section h2 { margin: 0 0 .55rem; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.18; letter-spacing: -.045em; }
+  .detail-section h3 { margin: 1.25rem 0 .55rem; line-height: 1.25; font-size: 1rem; }
+  .detail-section p { margin: 0 0 .8rem; color: var(--muted); }
+  .capabilities { display: grid; list-style: none; padding: 0; margin: 0; }
+  .capabilities li { display: flex; align-items: baseline; gap: .65rem; border-top: 1px solid var(--line); padding: .44rem 0; color: var(--text); }
+  .capabilities li::before { content: ''; width: .35rem; height: .35rem; margin-block-end: .15em; flex: none; background: var(--teal); }
+  .inline-link { display: inline-flex; align-items: center; gap: .3rem; min-height: 28px; font-weight: 700; color: var(--teal); text-decoration: underline; text-underline-offset: .2em; }
+  .case-navigation { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: .6rem; margin-top: clamp(2.75rem, 6vw, 5rem); padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  .case-navigation a { display: flex; align-items: center; gap: .6rem; padding: .55rem .65rem; border-radius: .4rem; font-size: .95rem; font-weight: 750; }
+  .case-navigation a:hover { background: var(--surface-raised); }
+  .case-navigation small { display: block; font-size: .72rem; font-weight: 500; }
+  .case-navigation__all { grid-column: 2; text-decoration: underline; text-underline-offset: .2em; }
+  .case-navigation__next { grid-column: 3; justify-content: end; text-align: end; }
+  @media (max-width: 750px) {
+    .detail-heading { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+    .detail-art { --project-mark-height: 8rem; }
+    .case-body { grid-template-columns: minmax(0, 1fr); gap: 1.7rem; }
+    .case-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+    .case-contents { display: flex; flex-wrap: wrap; gap: 0 .85rem; }
+    .case-contents a { text-decoration: underline; text-underline-offset: .2em; }
+  }
+  @media (max-width: 510px) {
+    .case-navigation { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .case-navigation__all { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
+    .case-navigation__next { grid-column: 2; }
+  }
 </style>

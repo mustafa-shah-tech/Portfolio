@@ -12,13 +12,18 @@ export interface Project {
   status: string;
   context: string;
   architecture: string;
+  decision: string;
+  limitations: string;
+  contribution: string;
+  contributionCommit?: string;
+  roadmap?: string;
   liveUrl?: string;
   releaseUrl?: string;
   license?: string;
   applicationType?: 'SoftwareApplication' | 'WebApplication';
   operatingSystem?: string;
   softwareRequirements?: string;
-  demo?: 'ledger' | 'toolbox';
+  demo?: 'ledger' | 'toolbox' | 'repayment';
 }
 
 export const githubOwnerUrl = 'https://github.com/mustafa-shah-tech/';
@@ -41,6 +46,9 @@ export const projects: readonly Project[] = [
     releaseUrl: `${githubOwnerUrl}labtech-pro-releases/releases`,
     applicationType: 'SoftwareApplication',
     operatingSystem: 'Windows',
+    decision: "Local storage keeps the entry and printing workflow together. Separate print templates serve lab reports and invoices without duplicating the data-entry interface.",
+    limitations: "The distribution targets Windows. The public release repository provides Windows downloads and update metadata. Application source is private.",
+    contribution: "I contributed to the dashboard interface and Windows build and release workflow.",
   },
   {
     repo: 'khaata',
@@ -59,6 +67,10 @@ export const projects: readonly Project[] = [
     liveUrl: 'https://mustafa-shah-tech.github.io/khaata/',
     applicationType: 'WebApplication',
     demo: 'ledger',
+    decision: "The summary is derived from the same entries the user edits. Itemized expenses retain their line details, so the daily, monthly and yearly views can roll up the same records.",
+    limitations: "The live application requires an account and a network connection. The local portfolio demo illustrates adding, removing and totaling sample entries.",
+    contribution: "I worked on the tracker’s forms, search, analytics, PWA interface and code organization.",
+    contributionCommit: "8e987033",
   },
   {
     repo: 'medlab-ai',
@@ -74,6 +86,9 @@ export const projects: readonly Project[] = [
     status: 'Private source',
     context: 'The project explores how a conversational interface can organize explanations and support a reference workflow alongside professional judgment.',
     architecture: 'The TypeScript application uses React for the interface, Firebase for account and data flows, and a Gemini integration with an Express server.',
+    decision: "The chat interface, report tools and history controls share one React application. A separate service module handles Gemini calls.",
+    limitations: "AI-generated explanations require professional review before any clinical use.",
+    contribution: "I contributed the chat history clearing and auto-save controls and the Firebase configuration.",
   },
   {
     repo: 'Pixel-Inspector-Pro',
@@ -85,7 +100,7 @@ export const projects: readonly Project[] = [
     stack: ['Python', 'PySide6', 'ADB', 'Android', 'Windows'],
     features: ['Device and build information', 'Battery and hardware diagnostics', 'Brand-specific diagnostics and HTML reports'],
     featured: true,
-    mark: 'AI',
+    mark: 'PI',
     status: 'Public releases',
     context: 'Inspecting a connected Android device often means running several ADB checks separately and reading raw output. The application brings common checks into a desktop interface.',
     architecture: 'A Python application uses ADB for device data and PySide6 for the desktop interface. The public repository documents device inspection workflows and support for generic and brand-specific checks.',
@@ -93,6 +108,11 @@ export const projects: readonly Project[] = [
     license: 'MIT',
     applicationType: 'SoftwareApplication',
     operatingSystem: 'Windows',
+    decision: "The code separates device inspection modules from the desktop interface and combines the results into a single HTML report.",
+    limitations: "Inspection coverage depends on the device model and the information Android exposes. The application targets Windows and Android devices.",
+    contribution: "I implemented the device inspection modules and worked on the desktop dashboard.",
+    contributionCommit: "84f3893f",
+    roadmap: "The repository roadmap lists interactive hardware tests and PDF or JSON export.",
   },
   {
     repo: 'savemedia',
@@ -108,6 +128,9 @@ export const projects: readonly Project[] = [
     status: 'Private source',
     context: 'Media archiving can involve several small steps, from selecting a format to waiting for a background job. This project groups those steps into a browser workflow.',
     architecture: 'A JavaScript client communicates with an Express backend. A worker handles download jobs separately so the interface can track progress.',
+    decision: "A queue separates the browser request from the media retrieval and processing job so an active job can report progress independently.",
+    limitations: "The source is private, and the workflow needs a configured host. Source platform availability can change.",
+    contribution: "I maintained the project’s web configuration.",
   },
   {
     repo: 'LOVCUS',
@@ -124,6 +147,10 @@ export const projects: readonly Project[] = [
     context: 'The storefront combines a browsable catalog with a checkout flow built around WhatsApp.',
     architecture: 'The storefront keeps cart state in the browser and hands off the checkout message to WhatsApp. The repository documents Supabase for order and review data and Chart.js for dashboard visuals.',
     liveUrl: 'https://www.lovcus.store/',
+    decision: "Persistent cart state lets a visitor return to the same selections. The storefront and order administration use separate views.",
+    limitations: "Checkout opens a WhatsApp conversation. Payment and fulfillment happen outside the storefront.",
+    contribution: "I contributed the product detail experience, including the loading state while product data is retrieved.",
+    contributionCommit: "3131335a",
   },
   {
     repo: 'alfaisal-perfumes',
@@ -139,6 +166,10 @@ export const projects: readonly Project[] = [
     status: 'Public source',
     context: 'A private-label perfume catalog needs to help visitors narrow their choices and turn those choices into a quote request.',
     architecture: 'Next.js routes separate the public catalog and forms from administration. Firebase supports account and application data workflows.',
+    decision: "The site organizes fragrances by family and audience before a visitor enters the wholesale quote workflow. Separate routes keep catalog browsing distinct from content management.",
+    limitations: "Online requests start a quote conversation with the business.",
+    contribution: "I worked on the responsive interface and added the push navigation drawer.",
+    contributionCommit: "b8d1e72f",
   },
   {
     repo: 'LabRef',
@@ -155,6 +186,10 @@ export const projects: readonly Project[] = [
     context: 'The interface makes a reference dataset easier to browse on a phone. Ranges vary across laboratories and methods.',
     architecture: 'Static HTML and JavaScript implement instant filtering in the browser. The interface stores the theme preference locally.',
     applicationType: 'WebApplication',
+    decision: "The reference data and interface are separate JavaScript files, so filtering and theme preferences can run directly in the browser.",
+    limitations: "Reference ranges depend on the laboratory and method. Use the material for general reference.",
+    contribution: "I maintained the project documentation and contributed a screenshot of the reference interface.",
+    contributionCommit: "2bee38d1",
   },
   {
     repo: 'devtoolbox',
@@ -173,6 +208,10 @@ export const projects: readonly Project[] = [
     liveUrl: 'https://mustafa-shah-tech.github.io/devtoolbox/',
     applicationType: 'WebApplication',
     demo: 'toolbox',
+    decision: "Each utility gets its own address and small JavaScript entry point. The searchable directory lets visitors reach the tool directly.",
+    limitations: "Browser-only utilities work on input a visitor supplies to that page. The local demo covers JSON formatting and validation.",
+    contribution: "I added converter tools and shared interface styles.",
+    contributionCommit: "226eb9f5",
   },
   {
     repo: 'LanDrop',
@@ -191,6 +230,10 @@ export const projects: readonly Project[] = [
     license: 'MIT',
     applicationType: 'SoftwareApplication',
     softwareRequirements: 'Node.js on the host and a web browser on the receiving device.',
+    decision: "The QR code shares the host’s LAN address. The recipient can open the same browser interface even when the devices use different operating systems.",
+    limitations: "The server is intended for a trusted local network. It stores transfers on the host.",
+    contribution: "I set up the repository and published its MIT license.",
+    contributionCommit: "8be80c0d",
   },
   {
     repo: 'student-finance-and-scholarship',
@@ -208,6 +251,11 @@ export const projects: readonly Project[] = [
     architecture: 'Separate static pages provide the directory, filters and calculators. The eligibility checker narrows the published listings using the fields entered in the browser.',
     liveUrl: 'https://mustafa-shah-tech.github.io/student-finance-and-scholarship/',
     applicationType: 'WebApplication',
+    decision: "The loan calculator and scholarship directory solve distinct tasks. Separate pages keep calculations independent of the listings and eligibility fields.",
+    limitations: "Repayment outputs are estimates. Scholarship eligibility and deadlines should be checked with the organization that publishes the award.",
+    contribution: "I contributed page structure, navigation and resource-link improvements.",
+    contributionCommit: "f570ee51",
+    demo: 'repayment',
   },
   {
     repo: 'my-demos',
@@ -224,6 +272,10 @@ export const projects: readonly Project[] = [
     context: 'An agency, a SaaS product and a restaurant need different visual priorities. The three examples explore those layouts using the same underlying web standards.',
     architecture: 'A static gallery links to independent demo pages. Each uses CSS layout and a small amount of JavaScript for interaction.',
     liveUrl: 'https://mustafa-shah-tech.github.io/my-demos/',
+    decision: "Each concept has its own assets and stylesheet, so the gallery can link directly to distinct layouts without mixing their visual systems.",
+    limitations: "The pages are design concepts. The examples illustrate presentation and interaction patterns.",
+    contribution: "I contributed the gallery index and updates to its presentation.",
+    contributionCommit: "6c33ad8f",
   },
   {
     repo: 'BazUp-Media',
@@ -239,7 +291,11 @@ export const projects: readonly Project[] = [
     status: 'Live website',
     context: 'The site presents a brand’s work and explains its services across a small group of navigable pages.',
     architecture: 'Static HTML pages share styles and JavaScript. The contact flow hands a formatted message to WhatsApp.',
-    liveUrl: 'https://baz-up-media.vercel.app/',
+    liveUrl: 'https://www.bazupmedia.online/',
+    decision: "The pages share a stylesheet and responsive navigation. The contact form turns entered details into a message for a WhatsApp handoff.",
+    limitations: "The website hands contact requests to WhatsApp. Responses happen in that conversation.",
+    contribution: "I set up the design system and responsive navigation, then contributed the WhatsApp contact flow.",
+    contributionCommit: "b8cf10d9",
   },
 ];
 

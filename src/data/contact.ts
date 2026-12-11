@@ -4,19 +4,20 @@ import XIcon from '../assets/icons/twitter-x.svg';
 import InstagramIcon from '../assets/icons/instagram.svg';
 import FacebookIcon from '../assets/icons/facebook.svg';
 import TikTokIcon from '../assets/icons/tiktok.svg';
+import { professionalIdentity } from './profile';
 
-export const contact = { email: 'musstafashah@gmail.com', whatsapp: 'https://wa.me/923144928492', location: 'Khyber Pakhtunkhwa, Pakistan' };
+export const contact = { email: 'musstafashah@gmail.com', whatsapp: 'https://wa.me/923144928492', location: professionalIdentity.location };
 export const socialLinks = [
   {
     "label": "GitHub",
-    "href": "https://github.com/mustafa-shah-tech",
+    "href": professionalIdentity.github,
     Icon: GitHubIcon,
     "description": "Explore my repositories and development work.",
     "primary": true
   },
   {
     "label": "LinkedIn",
-    "href": "https://www.linkedin.com/in/mustafa-shah-1aa739314/",
+    "href": professionalIdentity.linkedin,
     Icon: LinkedInIcon,
     "description": "Connect professionally and discuss career opportunities.",
     "primary": true
