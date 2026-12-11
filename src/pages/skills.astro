@@ -1,14 +1,11 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { certificates } from '../data/certificates';
-import { projects, githubOwnerUrl } from '../data/projects';
+import { projects } from '../data/projects';
 import { skillGroups } from '../data/skills';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const examples = [
-  ...projects.map(({ slug, name }) => ({ slug, name, href: `${base}projects/${slug}/` })),
-  { slug: 'portfolio', name: 'Portfolio', href: `${githubOwnerUrl}Portfolio` },
-];
+const examples = projects.map(({ slug, name }) => ({ slug, name, href: `${base}projects/${slug}/` }));
 const exampleBySlug = new Map(examples.map((example) => [example.slug, example]));
 const groups = skillGroups.map((group) => ({
   ...group,
