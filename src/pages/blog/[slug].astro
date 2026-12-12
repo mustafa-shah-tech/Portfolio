@@ -131,7 +131,7 @@ const filterLink = (key: 'category' | 'tag', value: string) =>
         }
       });
       toolbar.append(label, status);
-      if (navigator.clipboard?.writeText) toolbar.append(button);
+      if (typeof navigator.clipboard?.writeText === 'function') toolbar.append(button);
       block.before(toolbar);
       block.classList.add('blog-code-with-toolbar');
     }
