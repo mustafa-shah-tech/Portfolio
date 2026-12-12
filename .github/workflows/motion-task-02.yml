@@ -1,0 +1,28 @@
+name: Motion dependency verification
+on:
+  push:
+    branches: ['motion/task-02-gsap']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --save-exact gsap@3.15.1
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npm run build
+        env:
+          PORTFOLIO_HOST: cloudflare
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motion-dependency-lock
+          path: |
+            package.json
+            package-lock.json
