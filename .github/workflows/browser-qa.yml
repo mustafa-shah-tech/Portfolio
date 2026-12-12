@@ -76,6 +76,26 @@ jobs:
             await active.waitFor({state:'detached'});
             await p.setViewportSize({width:1440,height:900});
             await active.waitFor({state:'attached'});
+            await p.addInitScript(()=>{
+              window.monogramAnimated=false;
+              new MutationObserver(records=>{
+                for(const r of records) {
+                  if(r.target instanceof SVGElement && r.target.matches('.site-header [data-brand-monogram] path') && r.target.style.opacity) window.monogramAnimated=true;
+                }
+              }).observe(document,{subtree:true,attributes:true,attributeFilter:['style']});
+            });
+            await p.goto(origin+base,{waitUntil:'domcontentloaded'});
+            await p.waitForFunction(()=>window.monogramAnimated);
+            await p.waitForFunction(()=>[...document.querySelectorAll('.site-header [data-brand-monogram] path')].every(el=>!el.style.opacity&&!el.style.transform));
+            assert.equal(await p.locator('.site-header [data-brand-monogram] path').count(),2);
+            assert.ok(await p.locator('.site-header .brand').isVisible());
+            await p.emulateMedia({reducedMotion:'reduce'});
+            await p.reload({waitUntil:'domcontentloaded'});
+            await p.locator('html.controls-ready').waitFor({state:'attached'});
+            await p.waitForTimeout(800);
+            assert.equal(await p.evaluate(()=>window.monogramAnimated),false);
+            await p.emulateMedia({reducedMotion:'no-preference'});
+            console.log('Header monogram verification passed');
             await p.goto(origin+base+'__qa/',{waitUntil:'domcontentloaded'});
             await p.waitForFunction(()=>typeof window.mountMotion==='function');
             await p.evaluate(()=>{
