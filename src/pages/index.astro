@@ -33,7 +33,7 @@ const toolkit = coreSkills.slice(0, 8);
           <figcaption>{contact.location}</figcaption>
         </figure>
         <div class="home-introduction">
-          <p class="home-headline">I build web applications and desktop software.</p>
+          <p class="home-headline">I build web applications and desktop software</p>
           <p class="home-lede">I’m a software developer based in Pakistan. My projects include digital bookkeeping, browser-based tools and business management software.</p>
           <div class="home-actions">
             <a class="button button-primary" href={`${base}projects/`}>View projects</a>
@@ -146,7 +146,7 @@ const toolkit = coreSkills.slice(0, 8);
 .home-identity h1 {
   margin: 0;
   font-size: clamp(3.1rem, 8vw, 7.3rem);
-  font-weight: 800;
+  font-weight: 600;
   line-height: .98;
   letter-spacing: -.085em;
 }
@@ -154,7 +154,7 @@ const toolkit = coreSkills.slice(0, 8);
 .home-headline {
   margin: 0;
   font-size: clamp(1.25rem, 3vw, 2.35rem);
-  font-weight: 750;
+  font-weight: 500;
   line-height: 1.2;
   letter-spacing: -.048em;
 }
@@ -172,11 +172,11 @@ const toolkit = coreSkills.slice(0, 8);
 .home-section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .55rem 1.4rem; margin-bottom: clamp(1.15rem, 3vw, 2rem); }
 .home-journal .home-section-head { margin-bottom: 1rem; }
 .home-gallery { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; }
-.home-project { position: relative; display: flex; flex-direction: column; grid-column: span 2; min-width: 0; border: 1px solid var(--line); background: var(--surface); }
+.home-project { position: relative; display: flex; flex-direction: column; grid-column: span 2; min-width: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
 .home-project:nth-child(-n+2) { grid-column: span 3; }
 .home-project-art { display: grid; border-bottom: 1px solid var(--line); min-height: 8rem; }
 .home-project:nth-child(-n+2) .home-project-art { min-height: clamp(9rem, 17vw, 13.5rem); }
-.home-project-copy { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: clamp(.9rem, 2.5vw, 1.6rem); }
+.home-project-copy { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: clamp(1rem, 2.5vw, 1.5rem); }
 .home-project-copy h3 { margin: .25rem 0 .5rem; font-size: clamp(1.25rem, 2.5vw, 1.7rem); line-height: 1.15; letter-spacing: -.035em; }
 .home-project-type { margin: 0; color: var(--muted); font: .75rem/1.5 var(--mono); }
 .home-project-link::after { content: ''; position: absolute; inset: 0; }
@@ -184,7 +184,7 @@ const toolkit = coreSkills.slice(0, 8);
 .home-project:focus-within { border-color: var(--teal); }
 .home-project-description { flex: 1; margin: 0; color: var(--muted); }
 .home-project-stack, .home-toolkit { display: flex; flex-wrap: wrap; gap: .3rem .65rem; list-style: none; margin: .9rem 0 0; padding: 0; font: .75rem/1.55 var(--mono); }
-.home-project-stack li { color: var(--teal); }
+.home-project-stack li { color: var(--muted); }
 .home-profile, .home-journal, .home-contact { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(1.75rem, 6vw, 5rem); }
 .home-profile p, .home-contact p { margin: .9rem 0 .6rem; color: var(--muted); max-width: 58ch; }
 .home-toolkit { margin: 1.15rem 0 .9rem; gap: .45rem; }
@@ -220,7 +220,7 @@ const toolkit = coreSkills.slice(0, 8);
 /* Reference-led hero: original portrait, geometric backdrop, restrained typography. */
 #hero { background: var(--bg); overflow: hidden; }
 .home-hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, .9fr); gap: 1.25rem clamp(2rem, 5vw, 5rem); min-height: min(680px, 85vh); padding-block: clamp(3rem, 7vw, 6rem); }
-.home-role { display: inline-block; border: 1px solid var(--line); border-radius: 30px; padding: .45rem .85rem; color: var(--blue); font-family: inherit; }
+.home-role { display: inline-block; border: 1px solid var(--line); border-radius: 30px; padding: .5rem .75rem; color: var(--blue); font-family: inherit; }
 .home-identity h1 { font-size: clamp(3rem, 6.4vw, 6rem); letter-spacing: -.055em; }
 .home-headline { font-size: clamp(1.4rem, 2.8vw, 2.2rem); letter-spacing: -.035em; }
 .home-portrait { width: 100%; max-width: 480px; justify-self: center; }
@@ -228,7 +228,7 @@ const toolkit = coreSkills.slice(0, 8);
 .home-portrait-frame::before { content: ''; position: absolute; z-index: -1; inset: 12% 0 4%; border-radius: 28px; background: #2166cf; transform: skewY(-12deg) rotate(5deg); }
 .home-portrait img { border-radius: 12px; }
 .home-portrait figcaption { text-align: center; }
-.hero-social { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.5rem; }
+.hero-social { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
 .hero-social a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; color: var(--text); }
 .hero-social a:hover { color: var(--blue); border-color: var(--blue); }
 @media (max-width: 700px) {
