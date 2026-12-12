@@ -15,7 +15,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 
 ## Master checklist
 - [x] 01. Audit existing animations and dependencies
-- [ ] 02. Configure GSAP and ScrollTrigger
+- [x] 02. Configure GSAP and ScrollTrigger
 - [ ] 03. Integrate Lenis smooth scrolling
 - [ ] 04. Create reusable animation system
 - [ ] 05. Animated MS monogram introduction
@@ -56,3 +56,5 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [ ] 40. Production deployment and live verification
 
 Task 01 source audit complete. Runtime performance baseline remains an open verification item for Task 38. Next: Task 02. Update this checklist only after relevant verification; report outstanding limitations.
+
+Task 02: GSAP 3.15.1 pinned; ScrollTrigger registration helper with reduced-motion guard. Actions run 48948258571 passed clean install, type check, tests and both builds. Dependency blobs match verified artifact exactly. Helper is not yet wired into page animations; Task 04 will integrate lifecycle. Next: Task 03.
