@@ -26,8 +26,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const navigationLinks = [
   { label: 'Home', path: '' },
   { label: 'About', path: 'about/' },
-  { label: 'Projects', path: 'projects/' },
   { label: 'Experience', path: 'experience/' },
+  { label: 'Projects', path: 'projects/' },
   { label: 'Skills', path: 'skills/' },
   { label: 'Blog', path: 'blog/' },
   { label: 'CV', path: 'cv/' },
@@ -91,7 +91,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#080d19" />
+    <meta name="theme-color" content="#0d1623" />
     <meta name="description" content={description} />
     <meta name="author" content={siteMetadata.name} />
     <meta name="robots" content={noIndex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
@@ -130,7 +130,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
         const theme = saved === 'light' || saved === 'dark' ? saved
           : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
         document.documentElement.dataset.theme = theme;
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f7fc' : '#080d19');
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f7fc' : '#0d1623');
       })();
     </script>
   </head>
@@ -206,7 +206,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
         const label = light ? 'Switch to dark theme' : 'Switch to light theme';
         themeButton?.setAttribute('aria-label', label);
         themeButton?.setAttribute('title', label);
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f5f7fc' : '#080d19');
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f5f7fc' : '#0d1623');
       };
       updateThemeControl();
 
