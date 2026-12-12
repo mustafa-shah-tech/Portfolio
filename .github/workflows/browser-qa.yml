@@ -9,7 +9,7 @@ permissions:
 jobs:
   responsive:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -43,21 +43,25 @@ jobs:
           await mkdir('qa-screenshots',{recursive:true});
           const browser = await chromium.launch();
           const failures=[];
+          console.log('Testing', routes.length, 'routes');
           try {
             for (const width of [320,360,390,768,1024,1280,1440]) {
               for (const theme of ['dark','light']) {
-                const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme});
+                const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme, reducedMotion:'reduce'});
                 await context.addInitScript(t=>localStorage.setItem('portfolio-theme',t),theme);
                 const page=await context.newPage();
+                page.setDefaultTimeout(5000);
+                page.setDefaultNavigationTimeout(10000);
+                console.log('Viewport', width, theme);
                 for (const route of routes) {
                   try {
-                    assert.ok((await page.goto(origin+route))?.ok());
+                    assert.ok((await page.goto(origin+route,{waitUntil:'domcontentloaded'}))?.ok());
                     await page.locator('main').waitFor();
-                    await page.evaluate(()=>document.fonts.ready);
+                    await page.evaluate(()=>Promise.race([document.fonts.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Font readiness timeout')),5000))]));
                     assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
                     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Horizontal overflow');
                     if(route===base){
-                      await page.screenshot({path:'qa-screenshots/home-'+width+'-'+theme+'.png',fullPage:true});
+                      await page.screenshot({path:'qa-screenshots/home-'+width+'-'+theme+'.png',fullPage:true,timeout:10000,animations:'disabled'});
                       if(width<=900){
                         await page.locator('#menu-toggle').click();
                         await page.locator('#mobile-navigation[open]').waitFor();
@@ -65,7 +69,7 @@ jobs:
                         await page.locator('#mobile-navigation').waitFor({state:'hidden'});
                       }
                     }
-                  } catch(e){failures.push(width+' '+theme+' '+route+': '+e.message);}
+                  } catch(e){const message=width+' '+theme+' '+route+': '+e.message; console.error(message); failures.push(message);}
                 }
                 await context.close();
               }
