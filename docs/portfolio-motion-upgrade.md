@@ -16,7 +16,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 ## Master checklist
 - [x] 01. Audit existing animations and dependencies
 - [x] 02. Configure GSAP and ScrollTrigger
-- [ ] 03. Integrate Lenis smooth scrolling
+- [x] 03. Integrate Lenis smooth scrolling
 - [ ] 04. Create reusable animation system
 - [ ] 05. Animated MS monogram introduction
 - [ ] 06. First-visit cinematic entrance
@@ -58,3 +58,5 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 Task 01 source audit complete. Runtime performance baseline remains an open verification item for Task 38. Next: Task 02. Update this checklist only after relevant verification; report outstanding limitations.
 
 Task 02: GSAP 3.15.1 pinned; ScrollTrigger registration helper with reduced-motion guard. Actions run 48948258571 passed clean install, type check, tests and both builds. Dependency blobs match verified artifact exactly. Helper is not yet wired into page animations; Task 04 will integrate lifecycle. Next: Task 03.
+
+Task 03: Lenis 1.3.30 integrated; dependency overrides css-select 7.0.0 and css-what 8.1.0 resolve four moderate findings without Astro downgrade. Run 48949043828: zero vulnerabilities, 35 tests, both builds passed. Exact artifact lockfile blob e2a971270014ba1548b601648d7c75744a1cabaa. Main CI and dedicated scrolling browser verification remain to be checked. Next: Task 04.
