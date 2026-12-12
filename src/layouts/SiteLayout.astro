@@ -321,6 +321,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
         root.classList.add('drawer-ready');
       }
       root.classList.add('controls-ready');
+      import('../lib/smooth-scroll').then(({ setupSmoothScroll }) => setupSmoothScroll()).catch(() => { /* Native scrolling remains available. */ });
 
     </script>
   </body>
