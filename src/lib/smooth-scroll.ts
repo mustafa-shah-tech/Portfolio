@@ -11,14 +11,15 @@ export function setupSmoothScroll() {
   const root = document.documentElement;
   let lenis: Lenis | undefined;
   let frame = 0;
+  let suspended = false;
   const destroy = () => {
     cancelAnimationFrame(frame);
     lenis?.destroy();
     lenis = undefined;
-    root.classList.remove('smooth-scroll-active');
+    if (root.classList.contains('smooth-scroll-active')) root.classList.remove('smooth-scroll-active');
   };
   const sync = () => {
-    if (preference.matches || !desktop.matches || root.classList.contains('drawer-active')) {
+    if (suspended || preference.matches || !desktop.matches || root.classList.contains('drawer-active')) {
       destroy();
       return;
     }
@@ -34,18 +35,28 @@ export function setupSmoothScroll() {
     };
     frame = requestAnimationFrame(tick);
   };
-  const observer = new MutationObserver(sync);
+  // Only drawer state changes should trigger reconciliation; Lenis and our own
+  // class writes must not recursively schedule another reconciliation.
+  let drawerActive = root.classList.contains('drawer-active');
+  const observer = new MutationObserver(() => {
+    const next = root.classList.contains('drawer-active');
+    if (next === drawerActive) return;
+    drawerActive = next;
+    sync();
+  });
+  const hide = () => { suspended = true; destroy(); };
+  const show = () => { suspended = false; sync(); };
   observer.observe(root, { attributes: true, attributeFilter: ['class'] });
   preference.addEventListener('change', sync);
   desktop.addEventListener('change', sync);
-  window.addEventListener('pagehide', destroy);
-  window.addEventListener('pageshow', sync);
+  window.addEventListener('pagehide', hide);
+  window.addEventListener('pageshow', show);
   const cleanup = () => {
     observer.disconnect();
     preference.removeEventListener('change', sync);
     desktop.removeEventListener('change', sync);
-    window.removeEventListener('pagehide', destroy);
-    window.removeEventListener('pageshow', sync);
+    window.removeEventListener('pagehide', hide);
+    window.removeEventListener('pageshow', show);
     destroy();
     if (activeCleanup === cleanup) activeCleanup = undefined;
   };
