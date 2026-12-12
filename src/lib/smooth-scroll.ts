@@ -2,7 +2,10 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { initializeMotion } from './motion';
 
+let activeCleanup: (() => void) | undefined;
+
 export function setupSmoothScroll() {
+  activeCleanup?.();
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const desktop = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 901px)');
   const root = document.documentElement;
@@ -37,5 +40,16 @@ export function setupSmoothScroll() {
   desktop.addEventListener('change', sync);
   window.addEventListener('pagehide', destroy);
   window.addEventListener('pageshow', sync);
-  sync();
+  const cleanup = () => {
+    observer.disconnect();
+    preference.removeEventListener('change', sync);
+    desktop.removeEventListener('change', sync);
+    window.removeEventListener('pagehide', destroy);
+    window.removeEventListener('pageshow', sync);
+    destroy();
+    if (activeCleanup === cleanup) activeCleanup = undefined;
+  };
+  activeCleanup = cleanup;
+  try { sync(); } catch (error) { cleanup(); throw error; }
+  return cleanup;
 }
