@@ -1,16 +1,16 @@
 :root {
   color-scheme: dark;
-  --bg: #080d19;
-  --surface: #0d1525;
+  --bg: #0d1623;
+  --surface: #121e30;
   --surface-raised: #111d31;
   --text: #edf3ff;
   --muted: #9aa9bf;
   --subtle: #7f90aa;
   --line: rgba(153, 178, 214, .14);
-  --blue: #4c82ff;
-  --teal: #2dd4bf;
+  --blue: #70aaff;
+  --teal: #70aaff;
   --violet: #8b5cf6;
-  --container: 1160px;
+  --container: 1320px;
   --mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
   --sans: 'Manrope', Inter, ui-sans-serif, system-ui, sans-serif;
   --drawer-width: min(320px, calc(100vw - 72px));
@@ -26,7 +26,7 @@
   --subtle: #5c6d85;
   --line: rgba(37, 57, 89, .14);
   --blue: #245fe0;
-  --teal: #08786f;
+  --teal: #245fe0;
   --violet: #7546dc;
 }
 * { box-sizing: border-box; }
@@ -42,12 +42,12 @@ main:focus { outline: none; }
 .skip-link { position: absolute; left: 16px; top: -60px; z-index: 100; padding: 10px 14px; background: var(--text); color: var(--bg); border-radius: 8px; }
 .skip-link:focus { top: 12px; }
 .site-header { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 86%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(18px); }
-.nav-shell { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 800; letter-spacing: -.04em; white-space: nowrap; }
+.nav-shell { min-height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.brand { display: inline-flex; align-items: center; gap: 11px; font-size: clamp(1rem, 1.6vw, 1.35rem); font-weight: 800; letter-spacing: -.04em; white-space: nowrap; }
 .brand img { display: block; }
 .brand-period { color: var(--teal); }
-.nav-links, .nav-actions { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 30px); }
-.nav-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 13px; font-weight: 700; transition: color .2s; }
+.nav-links, .nav-actions { display: flex; align-items: center; gap: clamp(12px, 1.5vw, 24px); }
+.nav-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 15px; font-weight: 600; transition: color .2s; }
 .nav-links a:hover, .text-link:hover { color: var(--teal); }
 .nav-links a[aria-current] { color: var(--text); text-decoration: underline; text-decoration-color: var(--teal); text-decoration-thickness: 2px; text-underline-offset: 8px; }
 .nav-actions { gap: 12px; }
@@ -109,10 +109,10 @@ main:focus { outline: none; }
 [data-theme='light'] .theme-toggle .moon-icon { display: block; }
 .theme-toggle:hover, .menu-toggle:hover { color: var(--teal); border-color: var(--teal); }
 .eyebrow { margin: 0 0 1rem; color: var(--teal); font: 500 .78rem var(--mono); letter-spacing: .06em; }
-.button { display: inline-flex; align-items: center; justify-content: center; gap: .7rem; min-height: 46px; padding: .62rem 1.1rem; border: 1px solid var(--line); border-radius: 7px; font: 750 .9rem/1.35 var(--sans); cursor: pointer; transition: background-color .15s, border-color .15s; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: .7rem; min-height: 52px; padding: .8rem 1.35rem; border: 1px solid var(--line); border-radius: 10px; font: 700 1rem/1.35 var(--sans); cursor: pointer; transition: background-color .15s, border-color .15s; }
 .button-primary { background: #2456c9; border-color: #2456c9; color: white; }
 .button-primary:hover { background: #1945b2; border-color: #1945b2; }
-.button-quiet { background: var(--surface); color: var(--text); }
+.button-quiet { background: transparent; border-color: var(--subtle); color: var(--text); }
 .button-quiet:hover { border-color: var(--subtle); background: var(--surface-raised); }
 .text-link { display: inline-flex; align-items: center; gap: .55rem; color: var(--text); font-size: .88rem; font-weight: 750; text-underline-offset: .22em; }
 .text-link:hover { text-decoration: underline; }
@@ -125,4 +125,12 @@ main:focus { outline: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+@media (min-width: 901px) and (max-width: 1100px) {
+  .nav-shell { gap: 12px; }
+  .nav-links { gap: 12px; }
+  .nav-links a { font-size: 13px; }
+  .nav-shell .brand { font-size: 1rem; }
+  .nav-shell .brand svg { width: 46px; }
 }
