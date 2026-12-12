@@ -256,12 +256,15 @@ const toolkit = coreSkills.slice(0, 8);
       played = true;
       const content = hero.querySelector('.home-hero');
       if (!content) return;
-      gsap.from(content, {
+      const timeline = gsap.timeline();
+      timeline.from(content, {
         ...motionPresets.cinematic,
         opacity: 0.65,
         y: 12,
         clearProps: 'opacity,transform',
       });
+      const text = hero.querySelectorAll('.home-role, #home-name, .home-headline');
+      timeline.from(text, { ...motionPresets.reveal, opacity: 0.5, y: 8, stagger: motionPresets.stagger, clearProps: 'opacity,transform' }, 0.15);
     });
   }
 </script>
