@@ -1,37 +1,39 @@
-# Cloudflare Workers migration (parallel deployment)
+# Cloudflare Workers migration
 
-The source is `mustafa-shah-tech/Portfolio`, branch `main`. Keep the existing GitHub Pages deployment online during the migration.
+Source: `mustafa-shah-tech/Portfolio`, branch `main`. Keep GitHub Pages available until cutover checks pass.
 
-## Current Cloudflare configuration
+## Deployment configuration
 
-- Worker name: `portfolio`
-- Public preview: `https://portfolio.musstafashah.workers.dev/`
-- Git-linked Cloudflare Workers Builds settings:
-  - Build command: `PORTFOLIO_HOST=cloudflare npm run build`
-  - Deploy command: `npx wrangler deploy`
-  - Root directory: `/`
-  - Node.js: 24.
-- Wrangler serves static assets from `./dist` at URL base path `/`.
-- Astro uses `/` for Cloudflare when `PORTFOLIO_HOST=cloudflare`, but retains `/Portfolio/` for GitHub Pages (default). The GitHub Pages workflow is unchanged.
+- Worker: `portfolio`
+- Target primary URL: https://portfolio.musstafashah.workers.dev/
+- Build command: `bash scripts/build-cloudflare.sh`
+- Deploy command: `npx wrangler deploy`
+- Root directory: `/`
+- Node.js: 24
+- Static assets: `./dist`
 
-## SEO and public URL migration
-
-The current Astro `site` setting remains `https://mustafa-shah-tech.github.io`. Consequently, the generated Cloudflare preview may have GitHub Pages canonical URLs and sitemap origins, and **must not yet be considered the permanent primary site**.
-
-Do not request Google or Bing indexing of the Cloudflare domain until the final move is tested. When approved for cutover, implement host-specific `site` values, verify resulting canonical tags, robots and sitemap URLs, and create explicit cross-domain redirects where possible. The GitHub Pages domain is managed by GitHub and does not automatically redirect to Workers.
+Astro selects the Cloudflare origin and root base when PORTFOLIO_HOST=cloudflare or WORKERS_CI is enabled. The default build retains the GitHub Pages origin and /Portfolio base.
 
 ## CV generation
 
-Committed prebuilt PDFs are copied into a Cloudflare build that runs only `npm run build`. GitHub Pages regenerates CVs with `scripts/generate-cv-pdfs.py` and Noto Sans fonts in GitHub Actions. This means Cloudflare's CV PDFs can be older than the generated GitHub Pages versions.
+The Cloudflare script creates a temporary Python environment, uses Noto Sans fonts (with an upstream download fallback), installs pinned ReportLab and pypdf versions, generates both CVs with the Cloudflare URL, and checks page counts, name, email and link annotations before building Astro. The original GitHub Pages workflow retains its own CV generation. Pin and verify fallback font downloads in a future reproducibility improvement.
 
-Before promoting Cloudflare as the primary site, choose and verify a reproducible CV build workflow (e.g. GitHub Actions generating both PDFs before uploading the Worker bundle), including font installation, exact 1-page/2-page assertions, mail link annotation checks and the portfolio URL in each PDF. Avoid introducing an untested Python/font install into the Workers Builds command.
+## Security and crawler configuration
 
-## Smoke-test checklist
+Cloudflare static assets receive the headers in public/_headers. Legacy /Portfolio paths on Cloudflare use public/_redirects. The host-aware robots.txt endpoint and sitemap use the selected build origin. GitHub Pages still has its own canonical URLs; cross-domain consolidation is pending. Do not submit the new sitemap for indexing until cutover checks pass.
 
-- `/`, `/about/`, `/projects/`, `/projects/khaata/`, `/blog/`, `/cv/`, `/contact/`
-- `/downloads/mustafa-shah-cv.pdf`, `/downloads/mustafa-shah-cv-extended.pdf`, `/sitemap-index.xml`, `/blog/feed.xml`
-- Visual assets, local fonts, navigation drawer, both themes, interactive demonstrations, and 404 responses
-- No cross-host GitHub Pages `/Portfolio/` links in Cloudflare navigation or assets
-- GitHub Pages remains available at `https://mustafa-shah-tech.github.io/Portfolio/`.
+The dependency audit identified moderate vulnerabilities in the Astro/SVGO/css-select/css-what dependency chain. Do not force a breaking Astro downgrade. Review compatible upstream fixes.
 
-Do not infer successful end-to-end validation from a single mobile homepage screenshot. Continue with release checks, dependency review, and CV freshness validation before cutover.
+## Release checklist
+
+- Verify latest Cloudflare deployment and GitHub Actions results.
+- Verify all public routes, both themes, navigation, interactive demos, local assets, and 404 responses.
+- Verify both CV PDFs, exact page counts, printed layout and contact links.
+- Verify canonical URLs, sitemap-index.xml, sitemap entries, robots.txt, RSS and structured data.
+- Verify security response headers and legacy path redirects.
+- Check internal links for unintended references to the old host.
+- Confirm GitHub Pages remains accessible at https://mustafa-shah-tech.github.io/Portfolio/.
+- Plan cross-domain canonical consolidation and old-domain forwarding before SEO submission.
+- Record final test results and cutover decision.
+
+A successful build or homepage screenshot alone does not establish complete migration readiness.
