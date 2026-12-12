@@ -17,7 +17,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 01. Audit existing animations and dependencies
 - [x] 02. Configure GSAP and ScrollTrigger
 - [x] 03. Integrate Lenis smooth scrolling
-- [ ] 04. Create reusable animation system
+- [x] 04. Create reusable animation system
 - [ ] 05. Animated MS monogram introduction
 - [ ] 06. First-visit cinematic entrance
 - [ ] 07. Staggered name and headline reveal
@@ -64,3 +64,5 @@ Task 03: Lenis 1.3.30 integrated; dependency overrides css-select 7.0.0 and css-
 Main verification: tree bc63582e3f8d6a9a9e0e0b144d10e589d69887c8 contains pinned GSAP and Lenis in package.json and lockfile. Deployment run 48949730279 and dependency audit 48949729666 passed. Browser QA 48949729667 built both hosts but was cancelled during browser execution; runtime verification remains open. Tasks 01–03 retain their recorded completion; Task 04 is next. No duplicate dependency changes required.
 
 Task 04 implementation pending verification: 0bc7d7100c75bcd4e4b8767dc03f73ea5f6d7c30 adds shared presets and scoped GSAP lifecycle; 3be11825f91fd46501b37d7ad20f10dc449d7f9d adds disposable, idempotent Lenis setup. Keep Task 04 unchecked until automated checks pass. Scoped motion consumers will be introduced in subsequent tasks; dedicated lifecycle browser tests remain open.
+
+Task 04 verified: recursive class observer fixed in 20bbb6300ec666ec80b32d5659c323eb5d911d0d; fail-fast diagnostics and Lenis lifecycle passed run 48974423196; independent GSAP scope lifecycle and full responsive matrix passed run 48976265207; deployment 48976265163 passed. Next: Task 05.
