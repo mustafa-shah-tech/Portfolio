@@ -3,6 +3,9 @@ import { siteMetadata } from '../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 <a class="brand" href={base}>
-  <img src={base + 'favicon.svg'} width="34" height="34" alt="" />
-  <span>{siteMetadata.name}<span class="brand-period" aria-hidden="true">.</span></span>
+  <svg width="64" height="36" viewBox="3 14 57 37" aria-hidden="true" focusable="false" style="flex-shrink:0">
+    <path fill="currentColor" d="M5 45 13 19h8l7 14 13-14h9L29 42l-6-1-7-12-4 16z"/>
+    <path fill="#3989ef" d="M58 19h-15c-7 0-11 4-11 9 0 5 4 8 10 8h5c2 0 3 1 2 3-1 2-3 2-6 2H24l-7 5h27c8 0 13-4 13-10 0-5-4-8-10-8h-5c-2 0-3-1-2-2 0-1 2-2 4-2h10z"/>
+  </svg>
+  <span>{siteMetadata.name}</span>
 </a>
