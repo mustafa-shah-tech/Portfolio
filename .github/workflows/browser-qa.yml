@@ -23,6 +23,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Bundle isolated motion test fixture
+        run: |
+          mkdir -p public/__qa
+          printf '%s\n' '<!doctype html><html><body><main id="scope"><div id="target">Motion test</div></main><script type="module" src="./motion.js"></script></body></html>' > public/__qa/index.html
+          printf '%s\n' "export { mountMotion } from './src/lib/motion';" "import { mountMotion } from './src/lib/motion'; window.mountMotion = mountMotion;" > .qa-motion.ts
+          node --input-type=module -e "import { build } from 'vite'; await build({configFile:false,build:{outDir:'public/__qa',emptyOutDir:false,lib:{entry:'.qa-motion.ts',formats:['es'],fileName:()=> 'motion.js'}}})"
       - run: npm run build
       - run: npm install --prefix /tmp/portfolio-qa --no-save --package-lock=false playwright@1.56.1
       - run: /tmp/portfolio-qa/node_modules/.bin/playwright install chromium
@@ -40,7 +46,7 @@ jobs:
             await new Promise(r=>setTimeout(r,1000));
           }
           assert.ok(ready,'Preview server not ready');
-          const routes = (await readdir('dist',{recursive:true})).filter(f=>f==='index.html'||f.endsWith('/index.html')).map(f=>base+f.slice(0,-10));
+          const routes = (await readdir('dist',{recursive:true})).filter(f=>!f.startsWith('__qa/')&&(f==='index.html'||f.endsWith('/index.html'))).map(f=>base+f.slice(0,-10));
           assert.ok(routes.length);
           await mkdir('qa-screenshots',{recursive:true});
           const browser = await chromium.launch();
@@ -70,6 +76,35 @@ jobs:
             await active.waitFor({state:'detached'});
             await p.setViewportSize({width:1440,height:900});
             await active.waitFor({state:'attached'});
+            await p.goto(origin+base+'__qa/',{waitUntil:'domcontentloaded'});
+            await p.waitForFunction(()=>typeof window.mountMotion==='function');
+            await p.evaluate(()=>{
+              const scope=document.querySelector('#scope');
+              const target=document.querySelector('#target');
+              window.counts={start:0,stop:0};
+              window.setup=()=>window.mountMotion(scope,({gsap})=>{
+                window.counts.start++;
+                gsap.set(target,{opacity:0.4});
+                return ()=>window.counts.stop++;
+              });
+              window.dispose=window.setup();
+            });
+            const counts=()=>p.evaluate(()=>({...window.counts,opacity:document.querySelector('#target').style.opacity}));
+            assert.deepEqual(await counts(),{start:1,stop:0,opacity:'0.4'});
+            await p.emulateMedia({reducedMotion:'reduce'});
+            await p.waitForFunction(()=>window.counts.stop===1);
+            assert.deepEqual(await counts(),{start:1,stop:1,opacity:''});
+            await p.emulateMedia({reducedMotion:'no-preference'});
+            await p.waitForFunction(()=>window.counts.start===2);
+            await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));
+            assert.deepEqual(await counts(),{start:2,stop:2,opacity:''});
+            await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow')));
+            assert.deepEqual(await counts(),{start:3,stop:2,opacity:'0.4'});
+            await p.evaluate(()=>{window.dispose=window.setup();});
+            assert.deepEqual(await counts(),{start:4,stop:3,opacity:'0.4'});
+            await p.evaluate(()=>{window.dispose();window.dispose();});
+            assert.deepEqual(await counts(),{start:4,stop:4,opacity:''});
+            console.log('GSAP scope lifecycle passed');
             await lifecycle.close();
             console.log('Smooth-scroll lifecycle passed');
             for (const width of [320,360,390,768,1024,1280,1440]) {
