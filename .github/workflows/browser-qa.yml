@@ -10,6 +10,12 @@ jobs:
   responsive:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [github, cloudflare]
+    env:
+      PORTFOLIO_HOST: ${{ matrix.host }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,11 +33,12 @@ jobs:
           import { readdir, mkdir } from 'node:fs/promises';
           import assert from 'node:assert/strict';
           const origin = 'http://127.0.0.1:4321';
+          const base = process.env.PORTFOLIO_HOST === 'cloudflare' ? '/' : '/Portfolio/';
           for (let i=0; i<60; i++) {
-            try { if ((await fetch(origin+'/Portfolio/')).ok) break; } catch {}
+            try { if ((await fetch(origin+base)).ok) break; } catch {}
             await new Promise(r=>setTimeout(r,1000));
           }
-          const routes = (await readdir('dist',{recursive:true})).filter(f=>f==='index.html'||f.endsWith('/index.html')).map(f=>'/Portfolio/'+f.slice(0,-10));
+          const routes = (await readdir('dist',{recursive:true})).filter(f=>f==='index.html'||f.endsWith('/index.html')).map(f=>base+f.slice(0,-10));
           assert.ok(routes.length);
           await mkdir('qa-screenshots',{recursive:true});
           const browser = await chromium.launch();
@@ -49,7 +56,7 @@ jobs:
                     await page.evaluate(()=>document.fonts.ready);
                     assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
                     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Horizontal overflow');
-                    if(route==='/Portfolio/'){
+                    if(route===base){
                       await page.screenshot({path:'qa-screenshots/home-'+width+'-'+theme+'.png',fullPage:true});
                       if(width<=900){
                         await page.locator('#menu-toggle').click();
@@ -69,5 +76,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: browser-qa-screenshots
+          name: browser-qa-screenshots-${{ matrix.host }}
           path: qa-screenshots/
