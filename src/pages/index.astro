@@ -17,7 +17,7 @@ const toolkit = coreSkills.slice(0, 8);
 ---
 <SiteLayout>
   <main id="main" tabindex="-1">
-    <section id="hero" aria-labelledby="home-name">
+    <section id="hero" aria-labelledby="home-name" data-cinematic-entrance>
       <div class="container home-hero">
         <div class="home-identity">
           <p class="home-role">{siteMetadata.jobTitle}</p>
@@ -239,3 +239,29 @@ const toolkit = coreSkills.slice(0, 8);
   .home-introduction { grid-area: 3 / 1; }
 }
 </style>
+
+<script>
+  import { mountMotion, motionPresets } from '../lib/motion';
+  const hero = document.querySelector<HTMLElement>('[data-cinematic-entrance]');
+  const key = 'portfolio-intro-v1';
+  let seen = false;
+  try {
+    seen = sessionStorage.getItem(key) === '1';
+    sessionStorage.setItem(key, '1');
+  } catch { seen = true; }
+  if (hero && !seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let played = false;
+    mountMotion(hero, ({ gsap }) => {
+      if (played) return;
+      played = true;
+      const content = hero.querySelector('.home-hero');
+      if (!content) return;
+      gsap.from(content, {
+        ...motionPresets.cinematic,
+        opacity: 0.65,
+        y: 12,
+        clearProps: 'opacity,transform',
+      });
+    });
+  }
+</script>
