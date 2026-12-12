@@ -53,6 +53,28 @@ jobs:
 
           console.log('Testing', routes.length, 'routes');
           try {
+            for (const reducedMotion of ['no-preference','reduce']) {
+              const introContext=await browser.newContext({viewport:{width:1280,height:900},reducedMotion});
+              await introContext.addInitScript(()=>{
+                window.introAnimated=false;
+                new MutationObserver(records=>{
+                  for(const r of records) if(r.target instanceof HTMLElement && r.target.matches('.home-hero') && r.target.style.opacity) window.introAnimated=true;
+                }).observe(document,{subtree:true,attributes:true,attributeFilter:['style']});
+              });
+              const intro=await introContext.newPage();
+              await intro.goto(origin+base,{waitUntil:'domcontentloaded',timeout:10000});
+              await intro.locator('html.controls-ready').waitFor({state:'attached',timeout:5000});
+              if(reducedMotion==='no-preference') await intro.waitForFunction(()=>window.introAnimated,{},{timeout:5000});
+              await intro.waitForTimeout(1200);
+              assert.equal(await intro.evaluate(()=>window.introAnimated),reducedMotion==='no-preference');
+              assert.equal(await intro.evaluate(()=>sessionStorage.getItem('portfolio-intro-v1')),'1');
+              assert.ok(await intro.locator('.home-hero').isVisible());
+              await intro.reload({waitUntil:'domcontentloaded',timeout:10000});
+              await intro.waitForTimeout(1200);
+              assert.equal(await intro.evaluate(()=>window.introAnimated),false);
+              await introContext.close();
+            }
+            console.log('First-visit cinematic entrance passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
