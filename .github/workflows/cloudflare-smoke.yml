@@ -1,0 +1,61 @@
+name: Cloudflare live smoke tests
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Verify public deployment
+        run: |
+          python3 - <<'PY'
+          import urllib.request
+          import xml.etree.ElementTree as ET
+          from html.parser import HTMLParser
+          origin = 'https://portfolio.musstafashah.workers.dev'
+          def get(path):
+              with urllib.request.urlopen(origin + path, timeout=30) as r:
+                  assert r.status == 200, path
+                  return r.read(), r.headers, r.url
+          class Canonical(HTMLParser):
+              value = None
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == 'link' and a.get('rel') == 'canonical':
+                      self.value = a.get('href')
+          index, _, _ = get('/sitemap-index.xml')
+          ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
+          routes = set()
+          for loc in ET.fromstring(index).findall('.//s:loc', ns):
+              assert loc.text.startswith(origin + '/'), loc.text
+              data, _, _ = get(loc.text[len(origin):])
+              for entry in ET.fromstring(data).findall('.//s:loc', ns):
+                  assert entry.text.startswith(origin + '/'), entry.text
+                  routes.add(entry.text[len(origin):])
+          assert {'/', '/about/', '/projects/', '/blog/', '/cv/', '/contact/'} <= routes
+          for path in sorted(routes):
+              body, headers, url = get(path)
+              parser = Canonical()
+              parser.feed(body.decode())
+              assert parser.value == origin + path, (path, parser.value)
+              assert headers.get('X-Content-Type-Options') == 'nosniff', path
+              assert headers.get('X-Frame-Options') == 'DENY', path
+              print('OK', path)
+          robots, _, _ = get('/robots.txt')
+          assert (origin + '/sitemap-index.xml').encode() in robots
+          for path in ['/downloads/mustafa-shah-cv.pdf', '/downloads/mustafa-shah-cv-extended.pdf']:
+              body, _, _ = get(path)
+              assert body.startswith(b'%PDF-'), path
+          for path in ['/', '/about/', '/projects/', '/cv/']:
+              _, _, url = get('/Portfolio' + path)
+              assert url == origin + path, url
+          get('/blog/feed.xml')
+          try:
+              get('/__nonexistent_smoke_test__/')
+              raise AssertionError('Missing 404 response')
+          except urllib.error.HTTPError as e:
+              assert e.code == 404, e.code
+          print('Verified', len(routes), 'canonical routes and deployment smoke checks')
+          PY
