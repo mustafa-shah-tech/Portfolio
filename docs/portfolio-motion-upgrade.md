@@ -1,0 +1,58 @@
+# Portfolio 2.0 motion upgrade
+
+Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
+
+## Task 01: source audit
+- Static Astro output, declared Astro ^7.4.14; sitemap integration; GitHub Pages /Portfolio and Cloudflare / base paths.
+- No GSAP, Lenis or Three.js direct dependencies in package.json.
+- global.css uses native smooth scrolling, drawer transform transitions, button/nav/social transitions and reduced-motion CSS.
+- SiteLayout manages theme storage/system preferences and mobile dialog focus, scroll locking, Escape, viewport changes and pagehide cleanup. Preserve these behaviors; avoid duplicate listeners on client navigation.
+- Homepage portrait is static with transformed blue pseudo-element. Separate wrapper transforms for reveal, tilt and parallax to avoid conflicts.
+- Existing browser QA builds both hosts, checks routes, themes and horizontal overflow at seven viewport widths, and tests drawer opening/Escape. Existing deploy workflow checks Astro, unit tests, CV generation and static build.
+- No fresh runtime performance measurements collected. Capture LCP, CLS, INP where available, JS transfer and animation frame behavior before comparing the completed upgrade. Target LCP <=2.5s, CLS <=0.1, INP <=200ms; these are targets, not measured results.
+- Keep native scrolling fallback; do not double-drive smooth scrolling; pause smooth scrolling while modal drawer is open. Respect reduced motion from first paint. No hiding content without JS. Prefer transform/opacity, avoid continuous idle animation and unnecessary WebGL. Clean up listeners and animation contexts on navigation. Preserve both host base paths, SEO, keyboard access and actual portrait identity.
+- Audit is source-level only; no runtime code changed.
+
+## Master checklist
+- [x] 01. Audit existing animations and dependencies
+- [ ] 02. Configure GSAP and ScrollTrigger
+- [ ] 03. Integrate Lenis smooth scrolling
+- [ ] 04. Create reusable animation system
+- [ ] 05. Animated MS monogram introduction
+- [ ] 06. First-visit cinematic entrance
+- [ ] 07. Staggered name and headline reveal
+- [ ] 08. Animated description, buttons and social icons
+- [ ] 09. Remove plain portrait background
+- [ ] 10. Optimize transparent portrait assets
+- [ ] 11. Animated blue geometric backdrop
+- [ ] 12. Cinematic portrait emergence
+- [ ] 13. Smooth focus and depth reveal
+- [ ] 14. Interactive 3D cursor tracking
+- [ ] 15. Independent portrait and backdrop scroll parallax
+- [ ] 16. Shared portrait transition between Home and About
+- [ ] 17. Scroll-triggered section reveals
+- [ ] 18. Staggered text animations
+- [ ] 19. Multi-layer 3D parallax
+- [ ] 20. Scroll progress indicator
+- [ ] 21. Cinematic section transitions
+- [ ] 22. Interactive 3D project cards
+- [ ] 23. Animated project thumbnails
+- [ ] 24. Layered card hover effects
+- [ ] 25. Horizontal scrolling project showcase
+- [ ] 26. Smooth project-to-case-study transitions
+- [ ] 27. Magnetic buttons
+- [ ] 28. Button press and hover animations
+- [ ] 29. Social media icon animations
+- [ ] 30. Subtle interactive background
+- [ ] 31. Animated navigation indicator
+- [ ] 32. Seamless transitions between pages
+- [ ] 33. Animated mobile push drawer
+- [ ] 34. Smooth dark/light theme switching
+- [ ] 35. Consistent motion across remaining pages
+- [ ] 36. Mobile and touch animation optimization
+- [ ] 37. Reduced-motion and accessibility support
+- [ ] 38. Performance, loading speed and SEO testing
+- [ ] 39. Automated and manual browser testing
+- [ ] 40. Production deployment and live verification
+
+Task 01 source audit complete. Runtime performance baseline remains an open verification item for Task 38. Next: Task 02. Update this checklist only after relevant verification; report outstanding limitations.
