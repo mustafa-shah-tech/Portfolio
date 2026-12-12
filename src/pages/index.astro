@@ -21,23 +21,26 @@ const toolkit = coreSkills.slice(0, 8);
       <div class="container home-hero">
         <div class="home-identity">
           <p class="home-role">{siteMetadata.jobTitle}</p>
-          <h1 id="home-name">{siteMetadata.name}<span aria-hidden="true">.</span></h1>
+          <h1 id="home-name">{siteMetadata.name}</h1>
         </div>
         <figure class="home-portrait">
           <div class="home-portrait-frame">
             <img src={`${base}portrait-small.webp`}
               srcset={`${base}portrait-small.webp 400w, ${base}portrait.webp 720w`}
-              sizes="(min-width: 701px) 292px, (min-width: 521px) 140px, 94px"
+              sizes="(min-width: 901px) 480px, (min-width: 521px) 360px, 260px"
               alt="Mustafa Shah" width="400" height="495" decoding="async" />
           </div>
           <figcaption>{contact.location}</figcaption>
         </figure>
         <div class="home-introduction">
-          <p class="home-headline">Building practical software <span>for real-world workflows.</span></p>
-          <p class="home-lede">I develop responsive web applications, desktop utilities and workflow automation, including digital bookkeeping, laboratory management software and Android diagnostic tools.</p>
+          <p class="home-headline">I build web applications and desktop software.</p>
+          <p class="home-lede">I’m a software developer based in Pakistan. My projects include digital bookkeeping, browser-based tools and business management software.</p>
           <div class="home-actions">
-            <a class="button button-primary" href="#work">Explore projects</a>
-            <a class="button button-quiet" href={`${base}cv/`}>View CV</a>
+            <a class="button button-primary" href={`${base}projects/`}>View projects</a>
+            <a class="button button-quiet" href={`${base}downloads/mustafa-shah-cv.pdf`} download>Download CV</a>
+          </div>
+          <div class="home-inline-links hero-social" aria-label="Social profiles">
+            {socialLinks.map((social) => <a class="text-link" href={social.href} rel="me">{social.label}</a>)}
           </div>
         </div>
       </div>
@@ -212,5 +215,25 @@ const toolkit = coreSkills.slice(0, 8);
 }
 @media (max-width: 520px) {
   .home-gallery { grid-template-columns: 1fr; }
+}
+
+/* Reference-led hero: original portrait, geometric backdrop, restrained typography. */
+#hero { background: var(--bg); overflow: hidden; }
+.home-hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, .9fr); gap: 1.25rem clamp(2rem, 5vw, 5rem); min-height: min(680px, 85vh); padding-block: clamp(3rem, 7vw, 6rem); }
+.home-role { display: inline-block; border: 1px solid var(--line); border-radius: 30px; padding: .45rem .85rem; color: var(--blue); font-family: inherit; }
+.home-identity h1 { font-size: clamp(3rem, 6.4vw, 6rem); letter-spacing: -.055em; }
+.home-headline { font-size: clamp(1.4rem, 2.8vw, 2.2rem); letter-spacing: -.035em; }
+.home-portrait { width: 100%; max-width: 480px; justify-self: center; }
+.home-portrait-frame { position: relative; isolation: isolate; border: 0; background: none; padding: 1.5rem; }
+.home-portrait-frame::before { content: ''; position: absolute; z-index: -1; inset: 12% 0 4%; border-radius: 28px; background: #2166cf; transform: skewY(-12deg) rotate(5deg); }
+.home-portrait img { border-radius: 12px; }
+.home-portrait figcaption { text-align: center; }
+.hero-social { margin-top: 1.2rem; font-size: .875rem; }
+@media (max-width: 700px) {
+  .home-hero { grid-template-columns: minmax(0,1fr); min-height: auto; gap: 1.25rem; }
+  .home-identity { grid-area: 1 / 1; }
+  .home-identity h1 { font-size: clamp(2.8rem, 10vw, 4.5rem); }
+  .home-portrait { grid-area: 2 / 1; max-width: 300px; }
+  .home-introduction { grid-area: 3 / 1; }
 }
 </style>
