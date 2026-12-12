@@ -16,7 +16,15 @@ jobs:
           from html.parser import HTMLParser
           origin = 'https://portfolio.musstafashah.workers.dev'
           def get(path):
-              with urllib.request.urlopen(origin + path, timeout=30) as r:
+              print('GET', origin + path, flush=True)
+              request = urllib.request.Request(origin + path, headers={'User-Agent': 'Portfolio-Smoke-Test/1.0', 'Accept': '*/*'})
+              try:
+                  response = urllib.request.urlopen(request, timeout=30)
+              except urllib.error.HTTPError as e:
+                  print('HTTP', e.code, 'URL', e.url, 'CF-Ray', e.headers.get('CF-Ray'), 'CF-Mitigated', e.headers.get('CF-Mitigated'), 'Server', e.headers.get('Server'), flush=True)
+                  print(e.read(1000).decode(errors='replace'), flush=True)
+                  raise
+              with response as r:
                   assert r.status == 200, path
                   return r.read(), r.headers, r.url
           class Canonical(HTMLParser):
