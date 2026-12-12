@@ -34,22 +34,51 @@ jobs:
           import assert from 'node:assert/strict';
           const origin = 'http://127.0.0.1:4321';
           const base = process.env.PORTFOLIO_HOST === 'cloudflare' ? '/' : '/Portfolio/';
+          let ready=false;
           for (let i=0; i<60; i++) {
-            try { if ((await fetch(origin+base)).ok) break; } catch {}
+            try { if ((await fetch(origin+base,{signal:AbortSignal.timeout(2000)})).ok) { ready=true; break; } } catch {}
             await new Promise(r=>setTimeout(r,1000));
           }
+          assert.ok(ready,'Preview server not ready');
           const routes = (await readdir('dist',{recursive:true})).filter(f=>f==='index.html'||f.endsWith('/index.html')).map(f=>base+f.slice(0,-10));
           assert.ok(routes.length);
           await mkdir('qa-screenshots',{recursive:true});
           const browser = await chromium.launch();
-          const failures=[];
+
           console.log('Testing', routes.length, 'routes');
           try {
+            const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
+            const p = await lifecycle.newPage();
+            p.setDefaultTimeout(5000);
+            p.setDefaultNavigationTimeout(10000);
+            const active = p.locator('html.smooth-scroll-active');
+            await p.goto(origin+base,{waitUntil:'domcontentloaded'});
+            await active.waitFor({state:'attached'});
+            await p.emulateMedia({reducedMotion:'reduce'});
+            await active.waitFor({state:'detached'});
+            await p.emulateMedia({reducedMotion:'no-preference'});
+            await active.waitFor({state:'attached'});
+            await p.evaluate(()=>document.documentElement.classList.add('drawer-active'));
+            await active.waitFor({state:'detached'});
+            await p.evaluate(()=>document.documentElement.classList.remove('drawer-active'));
+            await active.waitFor({state:'attached'});
+            await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));
+            await active.waitFor({state:'detached'});
+            await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow')));
+            await active.waitFor({state:'attached'});
+            await p.setViewportSize({width:390,height:900});
+            await active.waitFor({state:'detached'});
+            await p.setViewportSize({width:1440,height:900});
+            await active.waitFor({state:'attached'});
+            await lifecycle.close();
+            console.log('Smooth-scroll lifecycle passed');
             for (const width of [320,360,390,768,1024,1280,1440]) {
               for (const theme of ['dark','light']) {
                 const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme, reducedMotion:'reduce'});
                 await context.addInitScript(t=>localStorage.setItem('portfolio-theme',t),theme);
                 const page=await context.newPage();
+                page.on('pageerror', e=>console.error('Page error:',e.message));
+                page.on('requestfailed', r=>console.error('Request failed:',r.url(),r.failure()?.errorText));
                 page.setDefaultTimeout(5000);
                 page.setDefaultNavigationTimeout(10000);
                 console.log('Viewport', width, theme);
@@ -69,13 +98,13 @@ jobs:
                         await page.locator('#mobile-navigation').waitFor({state:'hidden'});
                       }
                     }
-                  } catch(e){const message=width+' '+theme+' '+route+': '+e.message; console.error(message); failures.push(message);}
+                  } catch(e){const message=width+' '+theme+' '+route+': '+e.message; console.error(message); throw e;}
                 }
                 await context.close();
               }
             }
           } finally {await browser.close();}
-          assert.equal(failures.length,0,failures.join('\n'));
+
           JS
       - uses: actions/upload-artifact@v4
         if: always()
