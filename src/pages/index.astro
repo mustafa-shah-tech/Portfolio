@@ -39,9 +39,9 @@ const toolkit = coreSkills.slice(0, 8);
             <a class="button button-primary" href={`${base}projects/`}>View projects</a>
             <a class="button button-quiet" href={`${base}downloads/mustafa-shah-cv.pdf`} download>Download CV</a>
           </div>
-          <div class="home-inline-links hero-social" aria-label="Social profiles">
-            {socialLinks.map((social) => <a class="text-link" href={social.href} rel="me">{social.label}</a>)}
-          </div>
+          <nav class="hero-social" aria-label="Social profiles">
+            {socialLinks.map((social) => <a href={social.href} rel="me noopener noreferrer" target="_blank" aria-label={social.label} title={social.label}><social.Icon width="21" height="21" aria-hidden="true" focusable="false" /></a>)}
+          </nav>
         </div>
       </div>
     </section>
@@ -228,7 +228,9 @@ const toolkit = coreSkills.slice(0, 8);
 .home-portrait-frame::before { content: ''; position: absolute; z-index: -1; inset: 12% 0 4%; border-radius: 28px; background: #2166cf; transform: skewY(-12deg) rotate(5deg); }
 .home-portrait img { border-radius: 12px; }
 .home-portrait figcaption { text-align: center; }
-.hero-social { margin-top: 1.2rem; font-size: .875rem; }
+.hero-social { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.5rem; }
+.hero-social a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; color: var(--text); }
+.hero-social a:hover { color: var(--blue); border-color: var(--blue); }
 @media (max-width: 700px) {
   .home-hero { grid-template-columns: minmax(0,1fr); min-height: auto; gap: 1.25rem; }
   .home-identity { grid-area: 1 / 1; }
