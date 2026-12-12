@@ -57,8 +57,15 @@ jobs:
               const introContext=await browser.newContext({viewport:{width:1280,height:900},reducedMotion});
               await introContext.addInitScript(()=>{
                 window.introAnimated=false;
+                window.textRevealOrder=[];
                 new MutationObserver(records=>{
-                  for(const r of records) if(r.target instanceof HTMLElement && r.target.matches('.home-hero') && r.target.style.opacity) window.introAnimated=true;
+                  for(const r of records) {
+                    if(r.target instanceof HTMLElement && r.target.matches('.home-hero') && r.target.style.opacity) window.introAnimated=true;
+                    if(r.target instanceof HTMLElement && r.target.matches('.home-role, #home-name, .home-headline') && r.target.style.opacity) {
+                      const name=r.target.id||r.target.className;
+                      if(!window.textRevealOrder.includes(name)) window.textRevealOrder.push(name);
+                    }
+                  }
                 }).observe(document,{subtree:true,attributes:true,attributeFilter:['style']});
               });
               const intro=await introContext.newPage();
@@ -69,9 +76,12 @@ jobs:
               assert.equal(await intro.evaluate(()=>window.introAnimated),reducedMotion==='no-preference');
               assert.equal(await intro.evaluate(()=>sessionStorage.getItem('portfolio-intro-v1')),'1');
               assert.ok(await intro.locator('.home-hero').isVisible());
+              assert.deepEqual(await intro.evaluate(()=>window.textRevealOrder),reducedMotion==='no-preference'?['home-role','home-name','home-headline']:[]);
+              assert.ok(await intro.evaluate(()=>[...document.querySelectorAll('.home-role, #home-name, .home-headline')].every(el=>!el.style.opacity&&!el.style.transform)));
               await intro.reload({waitUntil:'domcontentloaded',timeout:10000});
               await intro.waitForTimeout(1200);
               assert.equal(await intro.evaluate(()=>window.introAnimated),false);
+              assert.deepEqual(await intro.evaluate(()=>window.textRevealOrder),[]);
               await introContext.close();
             }
             console.log('First-visit cinematic entrance passed');
