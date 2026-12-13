@@ -25,10 +25,8 @@ const toolkit = coreSkills.slice(0, 8);
         </div>
         <figure class="home-portrait">
           <div class="home-portrait-frame">
-            <img src={`${base}portrait-small.webp`}
-              srcset={`${base}portrait-small.webp 400w, ${base}portrait.webp 720w`}
-              sizes="(min-width: 901px) 480px, (min-width: 521px) 360px, 260px"
-              alt="Mustafa Shah" width="400" height="495" decoding="async" />
+            <img src={`${base}portrait-transparent.webp`}
+              alt="Mustafa Shah" width="1577" height="1718" decoding="async" />
           </div>
           <figcaption>{contact.location}</figcaption>
         </figure>
@@ -165,7 +163,7 @@ const toolkit = coreSkills.slice(0, 8);
 .home-inline-links a { min-height: 2.5rem; }
 .home-portrait { grid-area: 1 / 2 / span 2; margin: 0; width: clamp(12rem, 24vw, 19rem); }
 .home-portrait-frame { padding: .625rem; border: 1px solid var(--line); border-top: 2px solid var(--teal); background: var(--surface); }
-.home-portrait img { display: block; width: 100%; height: auto; aspect-ratio: 400 / 495; object-fit: cover; }
+.home-portrait img { display: block; width: 100%; height: auto; aspect-ratio: 1577 / 1718; object-fit: contain; }
 .home-portrait figcaption { margin-top: .75rem; color: var(--muted); font: .75rem/1.5 var(--mono); overflow-wrap: anywhere; }
 .home-band { padding-block: clamp(2.6rem, 6.5vw, 5.5rem); border-top: 1px solid var(--line); }
 .home-band h2 { margin: 0; font-size: clamp(1.7rem, 4.1vw, 2.8rem); line-height: 1.1; letter-spacing: -.055em; }
