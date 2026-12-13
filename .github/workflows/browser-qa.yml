@@ -58,12 +58,17 @@ jobs:
               await introContext.addInitScript(()=>{
                 window.introAnimated=false;
                 window.textRevealOrder=[];
+                window.actionReveal=[];
                 new MutationObserver(records=>{
                   for(const r of records) {
                     if(r.target instanceof HTMLElement && r.target.matches('.home-hero') && r.target.style.opacity) window.introAnimated=true;
                     if(r.target instanceof HTMLElement && r.target.matches('.home-role, #home-name, .home-headline') && r.target.style.opacity) {
                       const name=r.target.id||r.target.className;
                       if(!window.textRevealOrder.includes(name)) window.textRevealOrder.push(name);
+                    }
+                    if(r.target instanceof HTMLElement && r.target.matches('.home-lede, .home-introduction .home-actions a, .hero-social a') && r.target.style.opacity) {
+                      const index=[...document.querySelectorAll('.home-lede, .home-introduction .home-actions a, .hero-social a')].indexOf(r.target);
+                      if(!window.actionReveal.includes(index)) window.actionReveal.push(index);
                     }
                   }
                 }).observe(document,{subtree:true,attributes:true,attributeFilter:['style']});
@@ -78,10 +83,15 @@ jobs:
               assert.ok(await intro.locator('.home-hero').isVisible());
               assert.deepEqual(await intro.evaluate(()=>window.textRevealOrder),reducedMotion==='no-preference'?['home-role','home-name','home-headline']:[]);
               assert.ok(await intro.evaluate(()=>[...document.querySelectorAll('.home-role, #home-name, .home-headline')].every(el=>!el.style.opacity&&!el.style.transform)));
+              const actionCount=await intro.locator('.home-lede, .home-introduction .home-actions a, .hero-social a').count();
+              assert.ok(actionCount>3);
+              assert.deepEqual(await intro.evaluate(()=>window.actionReveal),reducedMotion==='no-preference'?Array.from({length:actionCount},(_,i)=>i):[]);
+              assert.ok(await intro.evaluate(()=>[...document.querySelectorAll('.home-lede, .home-introduction .home-actions a, .hero-social a')].every(el=>!el.style.opacity&&!el.style.transform)));
               await intro.reload({waitUntil:'domcontentloaded',timeout:10000});
               await intro.waitForTimeout(1200);
               assert.equal(await intro.evaluate(()=>window.introAnimated),false);
               assert.deepEqual(await intro.evaluate(()=>window.textRevealOrder),[]);
+              assert.deepEqual(await intro.evaluate(()=>window.actionReveal),[]);
               await introContext.close();
             }
             console.log('First-visit cinematic entrance passed');
