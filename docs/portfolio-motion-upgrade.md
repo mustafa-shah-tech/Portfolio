@@ -27,7 +27,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 11. Animated blue geometric backdrop
 - [x] 12. Cinematic portrait emergence
 - [x] 13. Smooth focus and depth reveal
-- [ ] 14. Interactive 3D cursor tracking
+- [x] 14. Interactive 3D cursor tracking
 - [ ] 15. Independent portrait and backdrop scroll parallax
 - [ ] 16. Shared portrait transition between Home and About
 - [ ] 17. Scroll-triggered section reveals
@@ -84,3 +84,5 @@ Task 11 verified: layered CSS geometric backdrop, reduced-motion and no-JavaScri
 Task 12 verified: cinematic portrait emergence, first-visit lifecycle, reduced motion and style cleanup. Commit 5427622336863c97796f85f18c64de1adc4e475f; Browser QA 49123207661 and deployment 49123207652 passed.
 
 Task 13 verified: focus reveal and filter cleanup, reduced motion and first-visit behavior. Commit 39c8388975764800df94f82692f2c6373bd4327e; Browser QA 49123728880 and deployment 49123728847 passed. Performance profiling remains Task 38.
+
+Task 14 verified: desktop cursor tilt, reset and reduced-motion cleanup. Commit ed0ecb36a4b4ddf1a4c346230516e8d51edc2d4e; Browser QA 49140771832 and deployment 49140771773 passed.
