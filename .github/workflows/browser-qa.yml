@@ -187,6 +187,24 @@ jobs:
                     assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
                     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Horizontal overflow');
                     if(route===base){
+                      const portrait=page.locator('.home-portrait img');
+                      await portrait.waitFor({state:'visible'});
+                      const info=await portrait.evaluate(async img=>{
+                        await img.decode();
+                        const canvas=document.createElement('canvas');
+                        canvas.width=img.naturalWidth; canvas.height=img.naturalHeight;
+                        const ctx=canvas.getContext('2d');
+                        ctx.drawImage(img,0,0);
+                        const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+                        let transparent=0,opaque=0;
+                        for(let i=3;i<pixels.length;i+=4){if(pixels[i]===0)transparent++;if(pixels[i]===255)opaque++;}
+                        return {url:img.currentSrc,width:img.naturalWidth,height:img.naturalHeight,transparent,opaque,fit:getComputedStyle(img).objectFit,alt:img.alt};
+                      });
+                      assert.ok(/portrait-transparent(?:-\d+)?\.webp$/.test(info.url));
+                      assert.ok(info.width>0&&info.height>0&&info.transparent>0&&info.opaque>0,'Portrait must decode with transparent and opaque pixels');
+                      assert.equal(info.fit,'contain');
+                      assert.equal(info.alt,'Mustafa Shah');
+                      console.log('Transparent portrait verified',width,theme,info.url);
                       await page.screenshot({path:'qa-screenshots/home-'+width+'-'+theme+'.png',fullPage:true,timeout:10000,animations:'disabled'});
                       if(width<=900){
                         await page.locator('#menu-toggle').click();
