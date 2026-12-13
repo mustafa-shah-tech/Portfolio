@@ -282,6 +282,8 @@ const toolkit = coreSkills.slice(0, 8);
         y: 12,
         clearProps: 'opacity,transform',
       });
+      const portrait = hero.querySelector('.home-portrait img');
+      if (portrait) timeline.from(portrait, { ...motionPresets.cinematic, duration: 1.1, opacity: 0.55, y: 16, scale: 0.97, clearProps: 'opacity,transform' }, 0.1);
       const text = hero.querySelectorAll('.home-role, #home-name, .home-headline');
       timeline.from(text, { ...motionPresets.reveal, opacity: 0.5, y: 8, stagger: motionPresets.stagger, clearProps: 'opacity,transform' }, 0.15);
       const description = hero.querySelector('.home-lede');
