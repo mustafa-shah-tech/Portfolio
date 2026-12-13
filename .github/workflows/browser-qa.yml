@@ -95,6 +95,22 @@ jobs:
               await introContext.close();
             }
             console.log('First-visit cinematic entrance passed');
+            for(const [width,dpr,expected] of [[390,1,400],[390,2,800],[1440,1,800],[1440,2,1200]]) {
+              const context=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:dpr,javaScriptEnabled:false});
+              const page=await context.newPage();
+              await page.goto(origin+base,{waitUntil:'load'});
+              const image=page.locator('.home-portrait img');
+              const info=await image.evaluate(async img=>{
+                await img.decode();
+                return {url:img.currentSrc,srcset:img.getAttribute('srcset'),sizes:img.sizes,width:img.naturalWidth};
+              });
+              assert.ok(info.url.endsWith('portrait-transparent-'+expected+'.webp'),JSON.stringify(info));
+              assert.ok(info.srcset.includes('400w')&&info.srcset.includes('800w')&&info.srcset.includes('1200w'));
+              assert.ok(info.sizes);
+              assert.ok(await image.isVisible());
+              await context.close();
+            }
+            console.log('Responsive portrait selection passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
