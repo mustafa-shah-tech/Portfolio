@@ -25,7 +25,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 09. Remove plain portrait background
 - [x] 10. Optimize transparent portrait assets
 - [x] 11. Animated blue geometric backdrop
-- [ ] 12. Cinematic portrait emergence
+- [x] 12. Cinematic portrait emergence
 - [ ] 13. Smooth focus and depth reveal
 - [ ] 14. Interactive 3D cursor tracking
 - [ ] 15. Independent portrait and backdrop scroll parallax
@@ -80,3 +80,5 @@ Task 09 verified: original portrait preserved in public; transparent portrait in
 Task 10 verified: responsive 400/800/1200 WebP variants, normalized filenames, preserved masters, no-JavaScript selection tests. Commit 575ea321b603ee08c1ba42f263d639cda9c07c86: Browser QA 49109583817 and deployment 49109583804 passed.
 
 Task 11 verified: layered CSS geometric backdrop, reduced-motion and no-JavaScript tests. Commit e0954570bce3feea1bff9c24a619d00fea507555; Browser QA 49118545943 and deployment 49118546017 passed.
+
+Task 12 verified: cinematic portrait emergence, first-visit lifecycle, reduced motion and style cleanup. Commit 5427622336863c97796f85f18c64de1adc4e475f; Browser QA 49123207661 and deployment 49123207652 passed.
