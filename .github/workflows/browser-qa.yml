@@ -111,6 +111,21 @@ jobs:
               await context.close();
             }
             console.log('Responsive portrait selection passed');
+            for (const reducedMotion of ['no-preference','reduce']) {
+              const context=await browser.newContext({viewport:{width:1280,height:900},reducedMotion,javaScriptEnabled:false});
+              const page=await context.newPage();
+              await page.goto(origin+base,{waitUntil:'domcontentloaded'});
+              const backdrop=page.locator('.portrait-backdrop');
+              assert.equal(await backdrop.getAttribute('aria-hidden'),'true');
+              const layers=await backdrop.locator('span').evaluateAll(elements=>elements.map(el=>({animation:getComputedStyle(el).animationName,transform:getComputedStyle(el).transform})));
+              assert.equal(layers.length,2);
+              assert.deepEqual(layers.map(l=>l.animation),reducedMotion==='reduce'?['none','none']:['backdrop-plane-enter','backdrop-outline-enter']);
+              await backdrop.evaluate(async el=>{await Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished));});
+              assert.ok(await backdrop.evaluate(el=>[...el.children].every(child=>getComputedStyle(child).transform!=='none'&&Number(getComputedStyle(child).opacity)>0)));
+              assert.ok(await page.locator('.home-portrait img').isVisible());
+              await context.close();
+            }
+            console.log('Geometric backdrop motion and static fallback passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
