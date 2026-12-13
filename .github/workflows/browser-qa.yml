@@ -157,6 +157,31 @@ jobs:
               } finally { await context.close(); }
             }
             console.log('Desktop portrait cursor tilt, reset and reduced motion passed');
+            for (const [width,reducedMotion] of [[1440,'no-preference'],[1440,'reduce'],[390,'no-preference']]) {
+              const context=await browser.newContext({viewport:{width,height:900},reducedMotion});
+              try {
+                const page=await context.newPage();
+                await page.goto(origin+base,{waitUntil:'load'});
+                await page.waitForTimeout(1500);
+                await page.evaluate(()=>window.scrollTo(0,300));
+                const offsets=()=>page.evaluate(()=>['.portrait-scroll-layer','.portrait-backdrop'].map(selector=>{
+                  const transform=getComputedStyle(document.querySelector(selector)).transform;
+                  return transform==='none'?0:new DOMMatrix(transform).m42;
+                }));
+                if(width>900&&reducedMotion==='no-preference'){
+                  await page.waitForFunction(()=>['.portrait-scroll-layer','.portrait-backdrop'].every(s=>getComputedStyle(document.querySelector(s)).transform!=='none'));
+                  await page.waitForTimeout(600);
+                  const [portrait,backdrop]=await offsets();
+                  assert.ok(portrait<0&&backdrop>0&&portrait>=-24.1&&backdrop<=36.1,JSON.stringify([portrait,backdrop]));
+                  await page.emulateMedia({reducedMotion:'reduce'});
+                  await page.waitForFunction(()=>['.portrait-scroll-layer','.portrait-backdrop'].every(s=>!document.querySelector(s).style.transform));
+                }else{
+                  await page.waitForTimeout(600);
+                  assert.deepEqual(await offsets(),[0,0]);
+                }
+              } finally { await context.close(); }
+            }
+            console.log('Independent scroll parallax and static fallbacks passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
