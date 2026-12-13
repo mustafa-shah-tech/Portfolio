@@ -23,7 +23,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 07. Staggered name and headline reveal
 - [x] 08. Animated description, buttons and social icons
 - [x] 09. Remove plain portrait background
-- [ ] 10. Optimize transparent portrait assets
+- [x] 10. Optimize transparent portrait assets
 - [ ] 11. Animated blue geometric backdrop
 - [ ] 12. Cinematic portrait emergence
 - [ ] 13. Smooth focus and depth reveal
@@ -76,3 +76,5 @@ Task 07 verified: Browser QA #80 and deployment #126 passed, as confirmed by Act
 Task 08 verified: implementation 629727c0be0489f78bb2c4e4705bd8eac15cee54; tests 47422e737160413388b2a20271c00c205b4f2053; both Browser QA jobs in 49065810272 and build/deploy jobs in 49065810389 passed. Next: Task 09.
 
 Task 09 verified: original portrait preserved in public; transparent portrait integrated in 016702438a5c3e8a5c8e27f88b0dc5a8058a20cf; dedicated rendering tests 5154083a5e95b77b5279c4876c5737e2f89f4b90; Browser QA 49069841419 and deployment 49069841392 passed. Next: Task 10.
+
+Task 10 verified: responsive 400/800/1200 WebP variants, normalized filenames, preserved masters, no-JavaScript selection tests. Commit 575ea321b603ee08c1ba42f263d639cda9c07c86: Browser QA 49109583817 and deployment 49109583804 passed.
