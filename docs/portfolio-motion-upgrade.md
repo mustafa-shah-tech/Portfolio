@@ -20,7 +20,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 04. Create reusable animation system
 - [x] 05. Animated MS monogram introduction
 - [x] 06. First-visit cinematic entrance
-- [ ] 07. Staggered name and headline reveal
+- [x] 07. Staggered name and headline reveal
 - [ ] 08. Animated description, buttons and social icons
 - [ ] 09. Remove plain portrait background
 - [ ] 10. Optimize transparent portrait assets
@@ -70,3 +70,5 @@ Task 04 verified: recursive class observer fixed in 20bbb6300ec666ec80b32d5659c3
 Task 05 verified: monogram implementation 12621b94a6546983a85da2a72e6bc0f4ee419c1d; dedicated tests 3860497c86c21e2d4c649c9e3997e9b1652083f0; Browser QA 48983657483 and deployment 48983657514 passed as confirmed by Actions screenshot. Next: Task 06.
 
 Task 06 verified: implementation 4f3f9666521ce64fe919c03cf699cdb9ce1ce70b; tests 69003752ed161be38e64d8a00249fc6d5666cde0; Browser QA #77 and deployment #123 passed as confirmed by Actions screenshot. Next: Task 07.
+
+Task 07 verified: Browser QA #80 and deployment #126 passed, as confirmed by Actions screenshot. Next: Task 08.
