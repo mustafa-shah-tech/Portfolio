@@ -21,7 +21,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 05. Animated MS monogram introduction
 - [x] 06. First-visit cinematic entrance
 - [x] 07. Staggered name and headline reveal
-- [ ] 08. Animated description, buttons and social icons
+- [x] 08. Animated description, buttons and social icons
 - [ ] 09. Remove plain portrait background
 - [ ] 10. Optimize transparent portrait assets
 - [ ] 11. Animated blue geometric backdrop
@@ -72,3 +72,5 @@ Task 05 verified: monogram implementation 12621b94a6546983a85da2a72e6bc0f4ee419c
 Task 06 verified: implementation 4f3f9666521ce64fe919c03cf699cdb9ce1ce70b; tests 69003752ed161be38e64d8a00249fc6d5666cde0; Browser QA #77 and deployment #123 passed as confirmed by Actions screenshot. Next: Task 07.
 
 Task 07 verified: Browser QA #80 and deployment #126 passed, as confirmed by Actions screenshot. Next: Task 08.
+
+Task 08 verified: implementation 629727c0be0489f78bb2c4e4705bd8eac15cee54; tests 47422e737160413388b2a20271c00c205b4f2053; both Browser QA jobs in 49065810272 and build/deploy jobs in 49065810389 passed. Next: Task 09.
