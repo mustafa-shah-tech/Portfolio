@@ -245,7 +245,7 @@ const toolkit = coreSkills.slice(0, 8);
   from { opacity: .15; transform: translateY(-8px) rotate(-3deg) scale(.96); }
   to { opacity: .55; transform: rotate(-9deg); }
 }
-.home-portrait img { border-radius: 12px; }
+.home-portrait img { border-radius: 12px; filter: drop-shadow(0 10px 14px rgb(8 22 48 / .24)); }
 .home-portrait figcaption { text-align: center; }
 .hero-social { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
 .hero-social a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; color: var(--text); }
@@ -283,7 +283,7 @@ const toolkit = coreSkills.slice(0, 8);
         clearProps: 'opacity,transform',
       });
       const portrait = hero.querySelector('.home-portrait img');
-      if (portrait) timeline.from(portrait, { ...motionPresets.cinematic, duration: 1.1, opacity: 0.55, y: 16, scale: 0.97, clearProps: 'opacity,transform' }, 0.1);
+      if (portrait) timeline.from(portrait, { ...motionPresets.cinematic, duration: 1.1, opacity: 0.55, y: 16, scale: 0.97, filter: 'blur(2px) drop-shadow(0 10px 14px rgb(8 22 48 / .24))', clearProps: 'opacity,transform,filter' }, 0.1);
       const text = hero.querySelectorAll('.home-role, #home-name, .home-headline');
       timeline.from(text, { ...motionPresets.reveal, opacity: 0.5, y: 8, stagger: motionPresets.stagger, clearProps: 'opacity,transform' }, 0.15);
       const description = hero.querySelector('.home-lede');
