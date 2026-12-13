@@ -29,10 +29,12 @@ const toolkit = coreSkills.slice(0, 8);
               <span class="portrait-backdrop-plane"></span>
               <span class="portrait-backdrop-outline"></span>
             </div>
+            <div class="portrait-scroll-layer">
             <img src={`${base}portrait-transparent-800.webp`}
               srcset={`${base}portrait-transparent-400.webp 400w, ${base}portrait-transparent-800.webp 800w, ${base}portrait-transparent-1200.webp 1200w`}
               sizes="(max-width: 900px) 252px, 432px"
               alt="Mustafa Shah" width="1577" height="1718" decoding="async" />
+            </div>
           </div>
           <figcaption>{contact.location}</figcaption>
         </figure>
@@ -326,6 +328,22 @@ const toolkit = coreSkills.slice(0, 8);
         rotateX.tween.kill();
         rotateY.tween.kill();
       };
+    });
+  }
+  const portraitLayer = frame?.querySelector<HTMLElement>('.portrait-scroll-layer');
+  const backdropLayer = frame?.querySelector<HTMLElement>('.portrait-backdrop');
+  if (hero && frame && portraitLayer && backdropLayer) {
+    mountMotion(portraitLayer, ({ gsap }) => {
+      const media = gsap.matchMedia();
+      media.add('(min-width: 901px) and (hover: hover) and (pointer: fine)', () => {
+        const timeline = gsap.timeline({
+          scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
+          defaults: { ease: 'none' },
+        });
+        timeline.to(portraitLayer, { y: -24 }, 0);
+        timeline.to(backdropLayer, { y: 36 }, 0);
+      });
+      return () => media.revert();
     });
   }
 </script>
