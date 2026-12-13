@@ -57,10 +57,12 @@ jobs:
               const introContext=await browser.newContext({viewport:{width:1280,height:900},reducedMotion});
               await introContext.addInitScript(()=>{
                 window.introAnimated=false;
+                window.portraitAnimated=false;
                 window.textRevealOrder=[];
                 window.actionReveal=[];
                 new MutationObserver(records=>{
                   for(const r of records) {
+                    if(r.target instanceof HTMLElement && r.target.matches('.home-portrait img') && r.target.style.transform) window.portraitAnimated=true;
                     if(r.target instanceof HTMLElement && r.target.matches('.home-hero') && r.target.style.opacity) window.introAnimated=true;
                     if(r.target instanceof HTMLElement && r.target.matches('.home-role, #home-name, .home-headline') && r.target.style.opacity) {
                       const name=r.target.id||r.target.className;
@@ -79,6 +81,8 @@ jobs:
               if(reducedMotion==='no-preference') await intro.waitForFunction(()=>window.introAnimated,{},{timeout:5000});
               await intro.waitForTimeout(1200);
               assert.equal(await intro.evaluate(()=>window.introAnimated),reducedMotion==='no-preference');
+              assert.equal(await intro.evaluate(()=>window.portraitAnimated),reducedMotion==='no-preference');
+              await intro.waitForFunction(()=>{const img=document.querySelector('.home-portrait img');return !img.style.transform&&!img.style.opacity;});
               assert.equal(await intro.evaluate(()=>sessionStorage.getItem('portfolio-intro-v1')),'1');
               assert.ok(await intro.locator('.home-hero').isVisible());
               assert.deepEqual(await intro.evaluate(()=>window.textRevealOrder),reducedMotion==='no-preference'?['home-role','home-name','home-headline']:[]);
@@ -90,6 +94,7 @@ jobs:
               await intro.reload({waitUntil:'domcontentloaded',timeout:10000});
               await intro.waitForTimeout(1200);
               assert.equal(await intro.evaluate(()=>window.introAnimated),false);
+              assert.equal(await intro.evaluate(()=>window.portraitAnimated),false);
               assert.deepEqual(await intro.evaluate(()=>window.textRevealOrder),[]);
               assert.deepEqual(await intro.evaluate(()=>window.actionReveal),[]);
               await introContext.close();
