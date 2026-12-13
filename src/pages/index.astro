@@ -265,6 +265,12 @@ const toolkit = coreSkills.slice(0, 8);
       });
       const text = hero.querySelectorAll('.home-role, #home-name, .home-headline');
       timeline.from(text, { ...motionPresets.reveal, opacity: 0.5, y: 8, stagger: motionPresets.stagger, clearProps: 'opacity,transform' }, 0.15);
+      const description = hero.querySelector('.home-lede');
+      const buttons = hero.querySelectorAll('.home-introduction .home-actions a');
+      const socials = hero.querySelectorAll('.hero-social a');
+      if (description) timeline.from(description, { ...motionPresets.reveal, opacity: 0.65, y: 6, clearProps: 'opacity,transform' }, 0.39);
+      timeline.from(buttons, { ...motionPresets.reveal, duration: 0.4, opacity: 0.65, y: 5, stagger: 0.08, clearProps: 'opacity,transform' }, 0.47);
+      timeline.from(socials, { ...motionPresets.reveal, duration: 0.35, opacity: 0.65, y: 4, stagger: 0.04, clearProps: 'opacity,transform' }, 0.55);
     });
   }
 </script>
