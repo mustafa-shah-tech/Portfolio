@@ -58,11 +58,13 @@ jobs:
               await introContext.addInitScript(()=>{
                 window.introAnimated=false;
                 window.portraitAnimated=false;
+                window.portraitFocusAnimated=false;
                 window.textRevealOrder=[];
                 window.actionReveal=[];
                 new MutationObserver(records=>{
                   for(const r of records) {
                     if(r.target instanceof HTMLElement && r.target.matches('.home-portrait img') && r.target.style.transform) window.portraitAnimated=true;
+                    if(r.target instanceof HTMLElement && r.target.matches('.home-portrait img') && /blur\([1-9]/.test(r.target.style.filter)) window.portraitFocusAnimated=true;
                     if(r.target instanceof HTMLElement && r.target.matches('.home-hero') && r.target.style.opacity) window.introAnimated=true;
                     if(r.target instanceof HTMLElement && r.target.matches('.home-role, #home-name, .home-headline') && r.target.style.opacity) {
                       const name=r.target.id||r.target.className;
@@ -82,7 +84,8 @@ jobs:
               await intro.waitForTimeout(1200);
               assert.equal(await intro.evaluate(()=>window.introAnimated),reducedMotion==='no-preference');
               assert.equal(await intro.evaluate(()=>window.portraitAnimated),reducedMotion==='no-preference');
-              await intro.waitForFunction(()=>{const img=document.querySelector('.home-portrait img');return !img.style.transform&&!img.style.opacity;});
+              assert.equal(await intro.evaluate(()=>window.portraitFocusAnimated),reducedMotion==='no-preference');
+              await intro.waitForFunction(()=>{const img=document.querySelector('.home-portrait img');return !img.style.transform&&!img.style.opacity&&!img.style.filter;});
               assert.equal(await intro.evaluate(()=>sessionStorage.getItem('portfolio-intro-v1')),'1');
               assert.ok(await intro.locator('.home-hero').isVisible());
               assert.deepEqual(await intro.evaluate(()=>window.textRevealOrder),reducedMotion==='no-preference'?['home-role','home-name','home-headline']:[]);
@@ -95,6 +98,8 @@ jobs:
               await intro.waitForTimeout(1200);
               assert.equal(await intro.evaluate(()=>window.introAnimated),false);
               assert.equal(await intro.evaluate(()=>window.portraitAnimated),false);
+              assert.equal(await intro.evaluate(()=>window.portraitFocusAnimated),false);
+              assert.ok(await intro.locator('.home-portrait img').evaluate(img=>getComputedStyle(img).filter.includes('drop-shadow')&&!getComputedStyle(img).filter.includes('blur')));
               assert.deepEqual(await intro.evaluate(()=>window.textRevealOrder),[]);
               assert.deepEqual(await intro.evaluate(()=>window.actionReveal),[]);
               await introContext.close();
