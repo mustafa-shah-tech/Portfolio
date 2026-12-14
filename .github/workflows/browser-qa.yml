@@ -519,7 +519,7 @@ jobs:
                 const page=await context.newPage();
                 await page.goto(origin+base,{waitUntil:'load'});
                 await page.locator('html.controls-ready').waitFor({state:'attached'});
-                const button=page.locator('.home-actions .button-primary');
+                const button=page.locator('.home-actions .button-primary[href$="/projects/"]');
                 await button.scrollIntoViewIfNeeded();
                 await page.waitForTimeout(1600);
                 const position=()=>button.evaluate(el=>parseFloat(getComputedStyle(el).translate)||0);
@@ -527,14 +527,14 @@ jobs:
                 assert.ok(bounds);
                 await page.mouse.move(bounds.x+bounds.width*.8,bounds.y+bounds.height*.7);
                 if(width>900&&reducedMotion==='no-preference'){
-                  await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.home-actions .button-primary')).translate)>1);
+                  await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.home-actions .button-primary[href$="/projects/"]')).translate)>1);
                   assert.ok(await position()<=8.1);
                   await page.mouse.move(0,0);
-                  await page.waitForFunction(()=>Math.abs(parseFloat(getComputedStyle(document.querySelector('.home-actions .button-primary')).translate)||0)<.2);
+                  await page.waitForFunction(()=>Math.abs(parseFloat(getComputedStyle(document.querySelector('.home-actions .button-primary[href$="/projects/"]')).translate)||0)<.2);
                   await page.mouse.move(bounds.x+bounds.width*.8,bounds.y+bounds.height*.7);
-                  await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.home-actions .button-primary')).translate)>1);
+                  await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.home-actions .button-primary[href$="/projects/"]')).translate)>1);
                   await page.emulateMedia({reducedMotion:'reduce'});
-                  await page.waitForFunction(()=>document.querySelector('.home-actions .button-primary').style.translate==='');
+                  await page.waitForFunction(()=>document.querySelector('.home-actions .button-primary[href$="/projects/"]').style.translate==='');
                 }else{
                   await page.waitForTimeout(400);
                   assert.equal(await position(),0);
