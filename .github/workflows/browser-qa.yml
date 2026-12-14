@@ -127,11 +127,11 @@ jobs:
               await page.goto(origin+base,{waitUntil:'domcontentloaded'});
               const backdrop=page.locator('.portrait-backdrop');
               assert.equal(await backdrop.getAttribute('aria-hidden'),'true');
-              const layers=await backdrop.locator('span').evaluateAll(elements=>elements.map(el=>({animation:getComputedStyle(el).animationName,transform:getComputedStyle(el).transform})));
+              const layers=await backdrop.locator('.portrait-backdrop-plane, .portrait-backdrop-outline').evaluateAll(elements=>elements.map(el=>({animation:getComputedStyle(el).animationName,transform:getComputedStyle(el).transform})));
               assert.equal(layers.length,2);
               assert.deepEqual(layers.map(l=>l.animation),reducedMotion==='reduce'?['none','none']:['backdrop-plane-enter','backdrop-outline-enter']);
               await backdrop.evaluate(async el=>{await Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished));});
-              assert.ok(await backdrop.evaluate(el=>[...el.children].every(child=>getComputedStyle(child).transform!=='none'&&Number(getComputedStyle(child).opacity)>0)));
+              assert.ok(await backdrop.evaluate(el=>[...el.querySelectorAll('.portrait-backdrop-plane, .portrait-backdrop-outline')].every(child=>getComputedStyle(child).transform!=='none'&&Number(getComputedStyle(child).opacity)>0)));
               assert.ok(await page.locator('.home-portrait img').isVisible());
               await context.close();
             }
@@ -182,6 +182,31 @@ jobs:
               } finally { await context.close(); }
             }
             console.log('Independent scroll parallax and static fallbacks passed');
+            for(const [width,reducedMotion] of [[1440,'no-preference'],[1440,'reduce'],[390,'no-preference']]){
+              const context=await browser.newContext({viewport:{width,height:900},reducedMotion});
+              try{
+                const page=await context.newPage();
+                await page.goto(origin+base,{waitUntil:'load'});
+                await page.waitForTimeout(1500);
+                await page.evaluate(()=>window.scrollTo(0,300));
+                const offsets=()=>page.evaluate(()=>['.portrait-depth-plane','.portrait-depth-outline'].map(s=>{
+                  const t=getComputedStyle(document.querySelector(s)).transform;
+                  return t==='none'?0:new DOMMatrix(t).m42;
+                }));
+                if(width>900&&reducedMotion==='no-preference'){
+                  await page.waitForFunction(()=>['.portrait-depth-plane','.portrait-depth-outline'].every(s=>document.querySelector(s).style.transform));
+                  await page.waitForTimeout(600);
+                  const [plane,outline]=await offsets();
+                  assert.ok(plane<0&&outline>0&&plane>=-10.1&&outline<=14.1);
+                  await page.emulateMedia({reducedMotion:'reduce'});
+                  await page.waitForFunction(()=>['.portrait-depth-plane','.portrait-depth-outline'].every(s=>!document.querySelector(s).style.transform));
+                }else{
+                  await page.waitForTimeout(600);
+                  assert.deepEqual(await offsets(),[0,0]);
+                }
+              }finally{await context.close();}
+            }
+            console.log('Independent geometric depth layers passed');
             for (const reducedMotion of ['no-preference','reduce']) {
               const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion});
               try {
