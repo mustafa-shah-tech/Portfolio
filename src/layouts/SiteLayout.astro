@@ -460,7 +460,8 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
             const desktop = matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine)');
             const original = button.style.translate;
             const offset = { x: 0, y: 0 };
-            const render = () => { button.style.translate = offset.x + 'px ' + offset.y + 'px'; };
+            let active = true;
+            const render = () => { if (active) button.style.translate = offset.x + 'px ' + offset.y + 'px'; };
             const x = gsap.quickTo(offset, 'x', { duration: .3, ease: 'power3.out', onUpdate: render });
             const y = gsap.quickTo(offset, 'y', { duration: .3, ease: 'power3.out', onUpdate: render });
             const reset = () => { x(0); y(0); };
@@ -477,6 +478,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
             desktop.addEventListener('change', reset);
             window.addEventListener('blur', reset);
             return () => {
+              active = false;
               button.removeEventListener('pointermove', move);
               button.removeEventListener('pointerleave', reset);
               button.removeEventListener('pointercancel', reset);
