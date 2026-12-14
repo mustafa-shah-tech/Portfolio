@@ -443,10 +443,16 @@ jobs:
                   const keyDebug=await gallery.evaluate(e=>({active:document.activeElement===e,left:e.scrollLeft,width:e.clientWidth,scrollWidth:e.scrollWidth,media:matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches,script:!!document.querySelector('script[type=module]')}));
                   console.log('Showcase keyboard diagnostic',width,reducedMotion,javaScriptEnabled,keyDebug);
                   assert.ok(keyDebug.left>2,'ArrowRight must scroll the focused showcase: '+JSON.stringify(keyDebug));
-                  await page.keyboard.press('End');
-                  await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft>2,null,{timeout:5000});
-                  await page.keyboard.press('Home');
-                  await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft<2,null,{timeout:5000});
+                  if(javaScriptEnabled){
+                    await page.keyboard.press('End');
+                    await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft>2,null,{timeout:5000});
+                    await page.keyboard.press('Home');
+                    await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft<2,null,{timeout:5000});
+                  }else{
+                    // Without JS, ArrowRight remains native; Home/End semantics
+                    // vary by browser, so reset scroll directly before the focus test.
+                    await gallery.evaluate(e=>e.scrollTo({left:0,behavior:'instant'}));
+                  }
                   const last=gallery.locator('.home-project-link').last();
                   await last.focus();
                   await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft>0);
