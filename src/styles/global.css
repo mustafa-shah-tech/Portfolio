@@ -283,3 +283,13 @@ main:focus { outline: none; }
     scale: .97;
   }
 }
+
+/* Task 37: preserve keyboard focus in high contrast and stop repeated motion. */
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid Highlight; outline-offset: 4px; }
+  .skip-link:focus { color: LinkText; background: Canvas; border: 2px solid Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-delay: 0ms !important; }
+  .ambient-background { display: none; }
+}
