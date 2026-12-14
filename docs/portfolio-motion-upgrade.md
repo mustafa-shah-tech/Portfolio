@@ -32,7 +32,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 16. Shared portrait transition between Home and About
 - [x] 17. Scroll-triggered section reveals
 - [x] 18. Staggered text animations
-- [ ] 19. Multi-layer 3D parallax
+- [x] 19. Multi-layer 3D parallax
 - [ ] 20. Scroll progress indicator
 - [ ] 21. Cinematic section transitions
 - [ ] 22. Interactive 3D project cards
@@ -94,3 +94,5 @@ Task 16 verified: native bidirectional shared portrait transitions and reduced-m
 Task 17 verified: homepage section reveals and static fallbacks. Commit a0f2c898dfa172e53774577af3b3b9dd54ba6da8; Browser QA 49217134457 and deployment 49217134492 passed.
 
 Task 18 verified: staggered section text order, cleanup and reduced motion. Commit 25806e2e5a141da43098e33dc4c6cb1ed2065b87; Browser QA 49247414278 and deployment 49247414189 passed.
+
+Task 19 verified: independent geometric depth layers and static fallbacks. Commit 8b442775d6ef989940fd32a37e442bf354535162; Browser QA 49248563646 and deployment 49248563509 passed.
