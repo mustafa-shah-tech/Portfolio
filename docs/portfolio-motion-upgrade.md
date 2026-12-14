@@ -44,7 +44,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 28. Button press and hover animations
 - [x] 29. Social media icon animations
 - [x] 30. Subtle interactive background
-- [ ] 31. Animated navigation indicator
+- [x] 31. Animated navigation indicator
 - [ ] 32. Seamless transitions between pages
 - [ ] 33. Animated mobile push drawer
 - [ ] 34. Smooth dark/light theme switching
@@ -116,3 +116,5 @@ Task 28 verified: hover elevation, button press scaling and accessible mobile, r
 Task 29 verified: social icon hover and reset, accessible links, mobile, reduced-motion and no-JS fallbacks. Commit ea668176356357f748b222f5d89f034494b0a558; Browser QA 49323176163 and deployment 49323176000 passed. Next: Task 30.
 
 Task 30 verified: bounded ambient pointer tracking, reduced-motion reset, touch and no-JS fallbacks, and navigation. Commit 87c1b02421933f4ba44e11bbe57ea6b31d573b7b; Browser QA 49324190856 and deployment 49324190778 passed. Next: Task 31.
+
+Task 31 verified: navigation indicator hover, focus, current route and static fallbacks. Commit 32e7f43f6191ad90acacac2dad8797d5685463c5; Browser QA 49327706855 and deployment 49327706792 passed. Next: Task 32.
