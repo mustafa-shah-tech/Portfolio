@@ -207,3 +207,16 @@ main:focus { outline: none; }
       color-mix(in srgb, var(--blue) 9%, transparent), transparent 100%);
   }
 }
+
+/* Task 31: progressive desktop navigation indicator; native underline remains the fallback. */
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .nav-links.indicator-ready { position: relative; }
+  .nav-links.indicator-ready a[aria-current] { text-decoration: none; }
+  .nav-links.indicator-ready::after {
+    content: ''; position: absolute; left: 0; bottom: 5px;
+    width: var(--nav-indicator-width, 0px); height: 2px;
+    background: var(--teal); border-radius: 2px; pointer-events: none;
+    transform: translateX(var(--nav-indicator-x, 0px));
+    transition: transform 260ms cubic-bezier(.2,.75,.25,1), width 260ms cubic-bezier(.2,.75,.25,1);
+  }
+}
