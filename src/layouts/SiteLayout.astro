@@ -201,6 +201,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
   <body>
     <div class="reading-progress" aria-hidden="true"><span></span></div>
     <div class="site-page">
+    <div class="ambient-background" aria-hidden="true"></div>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <nav class="nav-shell container" aria-label="Main navigation">
@@ -504,6 +505,38 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
           });
         }
       }).catch(() => { /* Buttons retain native interaction. */ });
+      const ambient = document.querySelector<HTMLElement>('.ambient-background');
+      if (ambient) {
+        const media = matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+        let frame = 0;
+        let x = 50, y = 30;
+        const reset = () => {
+          cancelAnimationFrame(frame);
+          frame = 0;
+          ambient.style.removeProperty('--ambient-x');
+          ambient.style.removeProperty('--ambient-y');
+        };
+        const move = (event: PointerEvent) => {
+          if (!media.matches || event.pointerType !== 'mouse') return;
+          x = Math.max(15, Math.min(85, event.clientX / Math.max(1, innerWidth) * 100));
+          y = Math.max(15, Math.min(85, event.clientY / Math.max(1, innerHeight) * 100));
+          if (!frame) frame = requestAnimationFrame(() => {
+            frame = 0;
+            ambient.style.setProperty('--ambient-x', x.toFixed(2) + '%');
+            ambient.style.setProperty('--ambient-y', y.toFixed(2) + '%');
+          });
+        };
+        const sync = () => {
+          window.removeEventListener('pointermove', move);
+          reset();
+          if (media.matches) window.addEventListener('pointermove', move, { passive: true });
+        };
+        media.addEventListener('change', sync);
+        document.documentElement.addEventListener('pointerleave', reset);
+        window.addEventListener('blur', reset);
+        window.addEventListener('pagehide', reset);
+        sync();
+      }
       root.classList.add('controls-ready');
       import('../lib/smooth-scroll').then(({ setupSmoothScroll }) => setupSmoothScroll()).catch(() => { /* Native scrolling remains available. */ });
 
