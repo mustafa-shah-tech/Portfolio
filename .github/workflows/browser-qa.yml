@@ -453,6 +453,57 @@ jobs:
               }finally{await context.close();}
             }
             console.log('Horizontal project showcase and accessible fallbacks passed');
+            for(const [reducedMotion,javaScriptEnabled] of [['no-preference',true],['reduce',true],['no-preference',false]]){
+              const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion,javaScriptEnabled});
+              try{
+                if(javaScriptEnabled) await context.addInitScript(()=>{
+                  window.caseTransition={ready:false,finished:false,failed:false,slug:null,name:null};
+                  addEventListener('pagereveal',event=>{
+                    if(!event.viewTransition)return;
+                    event.viewTransition.ready.then(()=>{
+                      const root=document.documentElement;
+                      const slug=root.dataset.projectTransition;
+                      window.caseTransition.ready=true;
+                      window.caseTransition.slug=slug||null;
+                      window.caseTransition.name=[...document.querySelectorAll('[data-project-art]')].find(el=>el.dataset.projectArt===slug)?.style.viewTransitionName||null;
+                    },()=>{window.caseTransition.failed=true;});
+                    event.viewTransition.finished.then(()=>{window.caseTransition.finished=true;},()=>{window.caseTransition.failed=true;});
+                  });
+                });
+                const page=await context.newPage();
+                for(const [route,selector] of [['','.home-project'],['projects/','.project-tile']]){
+                  await page.goto(origin+base+route,{waitUntil:'load'});
+                  const first=page.locator(selector).first();
+                  const slug=await first.locator('[data-project-art]').getAttribute('data-project-art');
+                  assert.ok(slug);
+                  const link=first.locator('h3 a').first();
+                  await Promise.all([page.waitForURL(origin+base+'projects/'+slug+'/'),link.click()]);
+                  assert.equal(await page.locator('.detail-art').getAttribute('data-project-art'),slug);
+                  if(javaScriptEnabled&&reducedMotion==='no-preference'){
+                    await page.waitForFunction(()=>window.caseTransition.ready||window.caseTransition.failed,null,{timeout:8000});
+                    assert.equal(await page.evaluate(()=>window.caseTransition.slug),slug);
+                    assert.equal(await page.evaluate(()=>window.caseTransition.name),'shared-project-art');
+                    await page.waitForFunction(()=>window.caseTransition.finished&&!document.documentElement.hasAttribute('data-project-transition'),null,{timeout:8000});
+                  }else{
+                    await page.waitForTimeout(550);
+                    assert.equal(await page.locator('html').getAttribute('data-project-transition'),null);
+                    if(javaScriptEnabled)assert.equal(await page.evaluate(()=>window.caseTransition.ready),false);
+                  }
+                  await page.goBack({waitUntil:'load'});
+                  assert.ok((await page.locator(selector).count())>0);
+                  if(javaScriptEnabled&&reducedMotion==='no-preference'){
+                    await page.waitForFunction(()=>window.caseTransition.ready||window.caseTransition.failed,null,{timeout:8000});
+                    assert.equal(await page.evaluate(()=>window.caseTransition.slug),slug);
+                    assert.equal(await page.evaluate(()=>window.caseTransition.name),'shared-project-art');
+                    await page.waitForFunction(()=>window.caseTransition.finished&&!document.documentElement.hasAttribute('data-project-transition'),null,{timeout:8000});
+                  }else{
+                    await page.waitForTimeout(550);
+                    assert.equal(await page.locator('html').getAttribute('data-project-transition'),null);
+                  }
+                }
+              }finally{await context.close();}
+            }
+            console.log('Project-to-case-study transitions, back navigation and static fallbacks passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
