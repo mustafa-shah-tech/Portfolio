@@ -762,6 +762,69 @@ jobs:
               }finally{await context.close();}
             }
             console.log('General page transitions, history navigation and static fallbacks passed');
+            for (const [width,reducedMotion] of [[390,'no-preference'],[390,'reduce'],[768,'no-preference'],[1440,'no-preference']]) {
+              const context=await browser.newContext({viewport:{width,height:850},reducedMotion});
+              try {
+                const page=await context.newPage();
+                await page.goto(origin+base,{waitUntil:'load'});
+                await page.locator('html.drawer-ready').waitFor();
+                const toggle=page.locator('#menu-toggle');
+                const drawer=page.locator('#mobile-navigation');
+                if(width>900) {
+                  assert.equal(await toggle.isVisible(),false);
+                  assert.equal(await drawer.evaluate(el=>el.open),false);
+                  continue;
+                }
+                const before=await page.locator('.site-page').boundingBox();
+                assert.ok(before);
+                await toggle.click();
+                await drawer.locator('[open]').count();
+                await page.locator('html.drawer-open').waitFor();
+                await page.waitForTimeout(reducedMotion==='reduce'?50:500);
+                assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+                assert.equal(await drawer.evaluate(el=>el.open),true);
+                assert.equal(await drawer.evaluate(el=>el.getAttribute('aria-modal')),null);
+                const after=await page.locator('.site-page').boundingBox();
+                assert.ok(after);
+                const push=before.x-after.x;
+                assert.ok(push>200 && push<=321,'Page moved left by drawer width: '+push);
+                const link=drawer.locator('.drawer-links a').first();
+                const reveal=await link.evaluate(el=>({opacity:Number(getComputedStyle(el).opacity),transform:getComputedStyle(el).transform}));
+                assert.ok(reveal.opacity>.98,'Drawer links are visible');
+                assert.equal(reveal.transform,'matrix(1, 0, 0, 1, 0, 0)');
+                const controls=drawer.locator('button:not([disabled]),a[href]');
+                assert.ok(await controls.count()>1);
+                await page.keyboard.press('Escape');
+                await page.locator('#mobile-navigation:not([open])').waitFor({timeout:4000});
+                await page.waitForTimeout(100);
+                assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+                assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('drawer-active')),false);
+                const restored=await page.locator('.site-page').boundingBox();
+                assert.ok(restored && Math.abs(restored.x-before.x)<2,'Page resets after Escape');
+                assert.equal(await toggle.evaluate(el=>el===document.activeElement),true,'Focus restored to toggle');
+                await toggle.click();
+                await page.locator('html.drawer-open').waitFor();
+                await page.waitForTimeout(80);
+                await drawer.locator('.drawer-close').click();
+                await page.locator('#mobile-navigation:not([open])').waitFor({timeout:4000});
+                await toggle.click();
+                await page.locator('html.drawer-open').waitFor();
+                const projects=drawer.locator('a[href$="/projects/"]').first();
+                await projects.click();
+                await page.waitForURL(origin+base+'projects/');
+                assert.equal(await page.locator('#mobile-navigation').evaluate(el=>el.open),false);
+              } finally { await context.close(); }
+            }
+            {
+              const context=await browser.newContext({viewport:{width:390,height:850},javaScriptEnabled:false});
+              try {
+                const page=await context.newPage();
+                await page.goto(origin+base);
+                assert.equal(await page.locator('#menu-toggle').isVisible(),false);
+                assert.ok(await page.locator('.nav-links a').first().isVisible());
+              } finally { await context.close(); }
+            }
+            console.log('Mobile push drawer: page shift, staged reveal, Escape, focus, navigation and accessible fallbacks passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
