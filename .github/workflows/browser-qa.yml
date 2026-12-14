@@ -84,6 +84,28 @@ jobs:
               }
             }
             console.log('Task 34 theme switching, persistence and reduced motion passed');
+            for (const [reducedMotion,javaScriptEnabled] of [['no-preference',true],['reduce',true],['no-preference',false]]) {
+              const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion,javaScriptEnabled});
+              try {
+                await context.addInitScript(()=>{
+                  window.interiorReveals=[];
+                  new MutationObserver(records=>{
+                    for(const r of records) if(r.target instanceof HTMLElement && r.target.matches('main section > h2, main section > h3, main header > h1, main header > div > h1') && r.target.style.transform && !window.interiorReveals.includes(r.target)) window.interiorReveals.push(r.target);
+                  }).observe(document,{subtree:true,attributes:true,attributeFilter:['style']});
+                });
+                const page=await context.newPage();
+                for(const route of ['about/','skills/','projects/','contact/','projects/khaata/']){
+                  await page.goto(origin+base+route,{waitUntil:'load'});
+                  if(javaScriptEnabled) await page.locator('html.controls-ready').waitFor({state:'attached'});
+                  if(javaScriptEnabled&&reducedMotion==='no-preference') await page.waitForFunction(()=>window.interiorReveals.length>0);
+                  await page.waitForTimeout(850);
+                  assert.ok(await page.locator('main h1').isVisible());
+                  assert.ok(await page.locator('main h1').evaluate(el=>!el.style.transform&&!el.style.opacity));
+                  if(javaScriptEnabled&&reducedMotion==='reduce') assert.equal(await page.evaluate(()=>window.interiorReveals.length),0);
+                }
+              } finally {await context.close();}
+            }
+            console.log('Task 35 interior motion and static fallbacks passed');
             for (const reducedMotion of ['no-preference','reduce']) {
               const introContext=await browser.newContext({viewport:{width:1280,height:900},reducedMotion});
               await introContext.addInitScript(()=>{
