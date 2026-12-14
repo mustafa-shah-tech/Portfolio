@@ -78,7 +78,7 @@ const schemaJson = JSON.stringify({ '@context': 'https://schema.org', '@graph': 
           {!repoUrl && !project.releaseUrl && <a class="button button-quiet" href={`${base}contact/`}>Discuss this project <span class="project-external-arrow" aria-hidden="true"></span></a>}
         </div>
       </div>
-      <div class="detail-art"><ProjectMark project={project} /></div>
+      <div class="detail-art" data-project-art={project.slug}><ProjectMark project={project} /></div>
     </header>
 
     <div class="case-body">
