@@ -194,3 +194,16 @@ main:focus { outline: none; }
   .social-links a:active svg { transform: translateY(0) rotate(0) scale(.94); }
   .social-links a:focus-visible svg { transform: translateY(-2px) scale(1.08); }
 }
+
+/* Task 30: a decorative, bounded ambient glow behind page content. */
+.site-page { isolation: isolate; }
+.ambient-background {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--blue) 6%, transparent), transparent 65%);
+}
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .ambient-background {
+    background: radial-gradient(ellipse 560px 420px at var(--ambient-x, 50%) var(--ambient-y, 30%),
+      color-mix(in srgb, var(--blue) 9%, transparent), transparent 100%);
+  }
+}
