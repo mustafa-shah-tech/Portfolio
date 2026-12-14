@@ -117,4 +117,15 @@ const logo = project.slug === 'khaata' ? 'khaata.svg' : undefined;
   [data-project-mark='madrasa-madinatul-ilm'] .project-mark__pattern span { inset: 12% 30% 16%; border-radius: 50% 50% 0 0; }
   [data-project-mark='madrasa-madinatul-ilm'] .project-mark__pattern span:nth-child(2) { inset: 20% 36% 16%; }
   [data-project-mark='madrasa-madinatul-ilm'] .project-mark__pattern span:nth-child(3) { inset: 16% 18%; border-inline: 0; }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (min-width: 901px) {
+    .project-mark__pattern, .project-mark__letters, img {
+      transition: transform 420ms cubic-bezier(.2,.75,.25,1);
+    }
+    :global(.home-project:hover) .project-mark__pattern,
+    :global(.project-tile:hover) .project-mark__pattern { transform: scale(1.12); }
+    :global(.home-project:hover) .project-mark__letters,
+    :global(.project-tile:hover) .project-mark__letters,
+    :global(.home-project:hover) img,
+    :global(.project-tile:hover) img { transform: translateY(-3px) scale(1.08); }
+  }
 </style>
