@@ -50,7 +50,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 34. Smooth dark/light theme switching
 - [x] 35. Consistent motion across remaining pages
 - [x] 36. Mobile and touch animation optimization
-- [ ] 37. Reduced-motion and accessibility support
+- [x] 37. Reduced-motion and accessibility support
 - [ ] 38. Performance, loading speed and SEO testing
 - [ ] 39. Automated and manual browser testing
 - [ ] 40. Production deployment and live verification
@@ -128,3 +128,5 @@ Task 34 verified: interpolated palette and animated toggle, desktop/mobile switc
 Task 35 verified: shared interior heading reveals, scoped motion and static fallbacks; dedicated About, Skills, Projects, Contact and Khaata browser coverage. Commit c8a0f63be9836ab61516ce1e49aea74d37c82d8c; Browser QA 49355402088 and deployment 49355402027 passed. Next: Task 36.
 
 Task 36 verified: native touch scrolling, bounded press feedback, coarse-pointer controls and reduced-motion browser coverage. Commit 6df035556e3d34c4d830fb9a43f333c915563bc6; deployment 49359219884 and Browser QA 49359219818 passed. Next: Task 37.
+
+Task 37 verified: keyboard skip focus, forced colors and live reduced-motion browser coverage. Commit 1456edf3982dbf875dd0827f23fe304d514b31e3; deployment 49360327938 and Browser QA 49360327940 passed. Manual screen-reader testing remains outstanding. Next: Task 38.
