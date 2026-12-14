@@ -454,6 +454,42 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
           }
         }).catch(() => { /* Cards remain usable without motion. */ });
       }
+      import('../lib/motion').then(({ mountMotion }) => {
+        for (const button of document.querySelectorAll<HTMLElement>('a.button-primary, a.button-quiet')) {
+          mountMotion(button, ({ gsap }) => {
+            const desktop = matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine)');
+            const original = button.style.translate;
+            const offset = { x: 0, y: 0 };
+            const render = () => { button.style.translate = offset.x + 'px ' + offset.y + 'px'; };
+            const x = gsap.quickTo(offset, 'x', { duration: .3, ease: 'power3.out', onUpdate: render });
+            const y = gsap.quickTo(offset, 'y', { duration: .3, ease: 'power3.out', onUpdate: render });
+            const reset = () => { x(0); y(0); };
+            const move = (event: PointerEvent) => {
+              if (!desktop.matches || event.pointerType !== 'mouse' || button.matches(':focus-visible')) return;
+              const rect = button.getBoundingClientRect();
+              x(gsap.utils.clamp(-8, 8, (event.clientX - rect.left - rect.width / 2 + offset.x) * .18));
+              y(gsap.utils.clamp(-5, 5, (event.clientY - rect.top - rect.height / 2 + offset.y) * .18));
+            };
+            button.addEventListener('pointermove', move);
+            button.addEventListener('pointerleave', reset);
+            button.addEventListener('pointercancel', reset);
+            button.addEventListener('focus', reset);
+            desktop.addEventListener('change', reset);
+            window.addEventListener('blur', reset);
+            return () => {
+              button.removeEventListener('pointermove', move);
+              button.removeEventListener('pointerleave', reset);
+              button.removeEventListener('pointercancel', reset);
+              button.removeEventListener('focus', reset);
+              desktop.removeEventListener('change', reset);
+              window.removeEventListener('blur', reset);
+              x.tween.kill();
+              y.tween.kill();
+              button.style.translate = original;
+            };
+          });
+        }
+      }).catch(() => { /* Buttons retain native interaction. */ });
       root.classList.add('controls-ready');
       import('../lib/smooth-scroll').then(({ setupSmoothScroll }) => setupSmoothScroll()).catch(() => { /* Native scrolling remains available. */ });
 
