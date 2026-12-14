@@ -63,7 +63,7 @@ const toolkit = coreSkills.slice(0, 8);
         <div class="home-gallery" role="region" aria-label="Featured project showcase" aria-describedby="gallery-hint" tabindex="0">
           {featured.map((project) => (
             <article class="home-project">
-              <div class="home-project-art"><ProjectMark project={project} /></div>
+              <div class="home-project-art" data-project-art={project.slug}><ProjectMark project={project} /></div>
               <div class="home-project-copy">
                 <p class="home-project-type">{project.category}</p>
                 <h3><a class="home-project-link" href={`${base}projects/${project.slug}/`}>{project.name}</a></h3>
