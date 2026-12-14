@@ -1130,3 +1130,80 @@ jobs:
         with:
           name: browser-qa-screenshots-${{ matrix.host }}
           path: qa-screenshots/
+
+  cross-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+        host: [github, cloudflare]
+    env:
+      PORTFOLIO_HOST: ${{ matrix.host }}
+      QA_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --prefix /tmp/portfolio-qa --no-save --package-lock=false playwright@1.56.1
+      - run: /tmp/portfolio-qa/node_modules/.bin/playwright install --with-deps "$QA_ENGINE"
+      - name: Cross-browser responsive and interaction smoke tests
+        run: |
+          npm run preview -- --host 127.0.0.1 &
+          node --input-type=module <<'JS'
+          import * as pw from '/tmp/portfolio-qa/node_modules/playwright/index.mjs';
+          import assert from 'node:assert/strict';
+          import {mkdir,readdir} from 'node:fs/promises';
+          const origin='http://127.0.0.1:4321';
+          const base=process.env.PORTFOLIO_HOST==='cloudflare'?'/':'/Portfolio/';
+          const engine=process.env.QA_ENGINE;
+          let ready=false;
+          for(let i=0;i<60;i++){try{if((await fetch(origin+base)).ok){ready=true;break;}}catch{} await new Promise(r=>setTimeout(r,1000));}
+          assert.ok(ready);
+          const routes=(await readdir('dist',{recursive:true})).filter(f=>f==='index.html'||f.endsWith('/index.html')).map(f=>base+f.slice(0,-10));
+          await mkdir('cross-browser-screenshots',{recursive:true});
+          const browser=await pw[engine].launch();
+          try{
+            for(const width of [390,768,1440]){
+              for(const theme of ['dark','light']){
+                const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme,reducedMotion:'reduce'});
+                try{
+                  const page=await context.newPage();
+                  const errors=[];
+                  page.on('pageerror',e=>errors.push(e.message));
+                  for(const route of routes){
+                    assert.ok((await page.goto(origin+route,{waitUntil:'load'})).ok(),route);
+                    await page.locator('html.controls-ready').waitFor({state:'attached'});
+                    await page.locator('main').waitFor();
+                    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),engine+' overflow '+route);
+                    assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+                  }
+                  await page.goto(origin+base,{waitUntil:'load'});
+                  await page.locator('html.controls-ready').waitFor({state:'attached'});
+                  await page.locator('#theme-toggle').click();
+                  assert.notEqual(await page.locator('html').getAttribute('data-theme'),theme);
+                  await page.locator('#theme-toggle').click();
+                  if(width<=900){
+                    await page.locator('#menu-toggle').click();
+                    await page.locator('#mobile-navigation[open]').waitFor();
+                    await page.keyboard.press('Escape');
+                    await page.locator('#mobile-navigation').waitFor({state:'hidden'});
+                  }
+                  await page.screenshot({path:'cross-browser-screenshots/'+width+'-'+theme+'.png',animations:'disabled'});
+                  assert.deepEqual(errors,[]);
+                  console.log('TASK39_PASS',engine,width,theme,routes.length);
+                }finally{await context.close();}
+              }
+            }
+          }finally{await browser.close();}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-browser-${{ matrix.host }}-${{ matrix.engine }}
+          path: cross-browser-screenshots/
