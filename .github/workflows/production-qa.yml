@@ -1,0 +1,109 @@
+name: Production QA
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Build and deploy portfolio"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  live:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - host: github
+            url: https://mustafa-shah-tech.github.io/Portfolio/
+          - host: cloudflare
+            url: https://portfolio.musstafashah.workers.dev/
+    env:
+      SITE_URL: ${{ matrix.url }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --prefix /tmp/portfolio-live --no-save --package-lock=false playwright@1.56.1
+      - run: /tmp/portfolio-live/node_modules/.bin/playwright install --with-deps chromium
+      - name: Live HTTP, sitemap, assets and browser checks
+        run: |
+          mkdir -p production-reports
+          node --input-type=module <<'JS'
+          import {chromium} from '/tmp/portfolio-live/node_modules/playwright/index.mjs';
+          import assert from 'node:assert/strict';
+          import {writeFile} from 'node:fs/promises';
+          const site=new URL(process.env.SITE_URL);
+          const get=async url=>{
+            const start=performance.now();
+            const r=await fetch(url,{signal:AbortSignal.timeout(30000)});
+            assert.ok(r.ok,url+' HTTP '+r.status);
+            assert.equal(new URL(r.url).protocol,'https:');
+            console.log('TASK40_HTTP',JSON.stringify({url,status:r.status,ms:Math.round(performance.now()-start)}));
+            return r.text();
+          };
+          const locs=xml=>[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+          const robots=await get(new URL('robots.txt',site));
+          const index=new URL('sitemap-index.xml',site);
+          assert.ok(robots.includes('Sitemap: '+index.href));
+          const children=locs(await get(index));
+          assert.ok(children.length);
+          const urls=[];
+          for(const child of children){
+            assert.equal(new URL(child).origin,site.origin);
+            urls.push(...locs(await get(child)));
+          }
+          for(const route of ['', 'about/', 'projects/', 'skills/', 'contact/']) assert.ok(urls.includes(new URL(route,site).href));
+          const browser=await chromium.launch();
+          const report=[];
+          try{
+            for(const width of [390,1440]){
+              const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+              try{
+                const page=await context.newPage();
+                const errors=[];
+                page.on('pageerror',e=>errors.push(e.message));
+                page.on('response',r=>{if(r.status()>=400&&new URL(r.url()).origin===site.origin) errors.push(r.status()+' '+r.url());});
+                for(const url of urls){
+                  assert.equal(new URL(url).origin,site.origin);
+                  assert.ok(new URL(url).pathname.startsWith(site.pathname));
+                  assert.ok((await page.goto(url,{waitUntil:'load'})).ok());
+                  await page.locator('html.controls-ready').waitFor({state:'attached'});
+                  assert.ok(await page.locator('main').isVisible());
+                  assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),url);
+                  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+                  const metrics=await page.evaluate(()=>({title:document.title,description:document.querySelector('meta[name=description]')?.content,load:performance.getEntriesByType('navigation')[0].loadEventEnd,fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime??null}));
+                  assert.ok(metrics.title&&metrics.description);
+                  report.push({url,width,...metrics});
+                }
+                await page.goto(site.href,{waitUntil:'load'});
+                await page.locator('html.controls-ready').waitFor({state:'attached'});
+                const theme=await page.locator('html').getAttribute('data-theme');
+                await page.locator('#theme-toggle').click();
+                assert.notEqual(await page.locator('html').getAttribute('data-theme'),theme);
+                if(width===390){
+                  await page.locator('#menu-toggle').click();
+                  await page.locator('#mobile-navigation[open]').waitFor();
+                  await page.keyboard.press('Escape');
+                  await page.locator('#mobile-navigation').waitFor({state:'hidden'});
+                }
+                await page.screenshot({path:'production-reports/home-'+width+'.png',animations:'disabled'});
+                assert.deepEqual(errors,[]);
+                console.log('TASK40_PASS',width,urls.length);
+              }finally{await context.close();}
+            }
+          }finally{await browser.close();await writeFile('production-reports/metrics.json',JSON.stringify(report,null,2));}
+          JS
+      - name: Live Lighthouse audits
+        run: |
+          export CHROME_PATH="$(node --input-type=module -e "import { chromium } from '/tmp/portfolio-live/node_modules/playwright/index.mjs'; console.log(chromium.executablePath())")"
+          npx --yes lighthouse@12.8.2 "$SITE_URL" --chrome-flags="--headless --no-sandbox" --output=json --output-path=production-reports/mobile.json --quiet
+          npx --yes lighthouse@12.8.2 "$SITE_URL" --preset=desktop --chrome-flags="--headless --no-sandbox" --output=json --output-path=production-reports/desktop.json --quiet
+          node --input-type=module -e "import fs from 'node:fs'; for(const d of ['mobile','desktop']){const r=JSON.parse(fs.readFileSync('production-reports/'+d+'.json')); if(r.runtimeError) throw Error(r.runtimeError.message); console.log('TASK40_LIGHTHOUSE',d,JSON.stringify(Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score])))); if(r.categories.seo.score<0.9) throw Error('SEO below 90');}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-${{ matrix.host }}
+          path: production-reports/
