@@ -42,7 +42,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 26. Smooth project-to-case-study transitions
 - [x] 27. Magnetic buttons
 - [x] 28. Button press and hover animations
-- [ ] 29. Social media icon animations
+- [x] 29. Social media icon animations
 - [ ] 30. Subtle interactive background
 - [ ] 31. Animated navigation indicator
 - [ ] 32. Seamless transitions between pages
@@ -112,3 +112,5 @@ Task 26 verified: matched project artwork transitions from homepage and director
 
 Task 27 verified: bounded desktop magnetic CTA attraction, pointer reset, keyboard interaction and reduced-motion cleanup. Final verified commit 9746080c977929b564a7fba7ae83e087287c89c6, Browser QA 49322343671 and deployment 49322343609 passed on both host configurations.
 Task 28 verified: hover elevation, button press scaling and accessible mobile, reduced-motion and JavaScript-disabled fallbacks. Final verified commit 9746080c977929b564a7fba7ae83e087287c89c6, Browser QA 49322343671 and deployment 49322343609 passed. Next: Task 29.
+
+Task 29 verified: social icon hover and reset, accessible links, mobile, reduced-motion and no-JS fallbacks. Commit ea668176356357f748b222f5d89f034494b0a558; Browser QA 49323176163 and deployment 49323176000 passed. Next: Task 30.
