@@ -579,8 +579,9 @@ jobs:
                   await page.waitForTimeout(180);
                   const pressed = await measure();
                   assert.ok(pressed.scale<.98,'Press scale '+pressed.scale);
-                  await page.mouse.up();
+                  // Release away from the link so the click cannot navigate during the reset check.
                   await page.mouse.move(0,0);
+                  await page.mouse.up();
                   await page.waitForTimeout(500);
                   assert.ok(Math.abs((await measure()).scale-1)<.01,'Scale resets');
                 } else {
