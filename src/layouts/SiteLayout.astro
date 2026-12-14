@@ -127,38 +127,64 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
       .reading-progress { position: fixed; inset: 0 0 auto; height: 3px; z-index: 100; pointer-events: none; }
       .reading-progress span { display: block; width: 100%; height: 100%; background: var(--blue, #3984ed); transform: scaleX(0); transform-origin: left center; }
     </style>
-    {(Astro.url.pathname === base || Astro.url.pathname === base + 'about/') && <style is:inline>
+    {(Astro.url.pathname === base || Astro.url.pathname === base + 'about/' || Astro.url.pathname.startsWith(base + 'projects/')) && <style is:inline>
       @view-transition { navigation: auto; }
       @media (prefers-reduced-motion: no-preference) {
         html[data-portrait-transition] [data-shared-portrait] { view-transition-name: shared-portrait; }
         ::view-transition-group(shared-portrait) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2,.75,.25,1); }
+        ::view-transition-group(shared-project-art) { animation-duration: .5s; animation-timing-function: cubic-bezier(.2,.75,.25,1); }
         ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+        html[data-project-transition]::view-transition-new(root) { animation: project-case-reveal .48s ease-out both; }
+        @keyframes project-case-reveal { from { opacity: .72; } to { opacity: 1; } }
       }
       @media (prefers-reduced-motion: reduce) {
         ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0s !important; }
       }
     </style>}
-    {(Astro.url.pathname === base || Astro.url.pathname === base + 'about/') && <script is:inline define:vars={{ base }}>
+    {(Astro.url.pathname === base || Astro.url.pathname === base + 'about/' || Astro.url.pathname.startsWith(base + 'projects/')) && <script is:inline define:vars={{ base }}>
       (() => {
-        const pair = (other) => {
-          try {
-            const url = new URL(other);
-            const paths = [base, base + 'about/'];
-            return url.origin === location.origin && paths.includes(url.pathname) && paths.includes(location.pathname) && url.pathname !== location.pathname && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-          } catch { return false; }
+        const home = base;
+        const about = base + 'about/';
+        const directory = base + 'projects/';
+        const listing = path => path === home || path === directory;
+        const detailSlug = path => {
+          if (!path.startsWith(directory)) return null;
+          const suffix = path.slice(directory.length);
+          return /^[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(suffix) ? suffix.slice(0, -1) : null;
         };
-        addEventListener('pageswap', event => {
+        const match = other => {
+          try {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+            const url = new URL(other);
+            if (url.origin !== location.origin || url.pathname === location.pathname) return null;
+            const current = location.pathname;
+            const target = url.pathname;
+            if ([home, about].includes(current) && [home, about].includes(target)) return { type: 'portrait' };
+            const slug = listing(current) ? detailSlug(target) : listing(target) ? detailSlug(current) : null;
+            return slug ? { type: 'project', slug } : null;
+          } catch { return null; }
+        };
+        const activate = (event, other) => {
           if (!event.viewTransition) return;
-          if (!pair(event.activation?.entry?.url)) { event.viewTransition.skipTransition(); return; }
-          document.documentElement.dataset.portraitTransition = '';
-          event.viewTransition.finished.finally(() => delete document.documentElement.dataset.portraitTransition).catch(() => {});
-        });
-        addEventListener('pagereveal', event => {
-          if (!event.viewTransition) return;
-          if (!pair(window.navigation?.activation?.from?.url)) { event.viewTransition.skipTransition(); return; }
-          document.documentElement.dataset.portraitTransition = '';
-          event.viewTransition.finished.finally(() => delete document.documentElement.dataset.portraitTransition).catch(() => {});
-        });
+          const route = match(other);
+          if (!route) { event.viewTransition.skipTransition(); return; }
+          const root = document.documentElement;
+          let image;
+          if (route.type === 'portrait') root.dataset.portraitTransition = '';
+          else {
+            image = [...document.querySelectorAll('[data-project-art]')].find(node => node.dataset.projectArt === route.slug);
+            if (!image) { event.viewTransition.skipTransition(); return; }
+            image.style.viewTransitionName = 'shared-project-art';
+            root.dataset.projectTransition = route.slug;
+          }
+          event.viewTransition.finished.finally(() => {
+            delete root.dataset.portraitTransition;
+            delete root.dataset.projectTransition;
+            if (image) image.style.removeProperty('view-transition-name');
+          }).catch(() => {});
+        };
+        addEventListener('pageswap', event => activate(event, event.activation?.entry?.url));
+        addEventListener('pagereveal', event => activate(event, window.navigation?.activation?.from?.url));
       })();
     </script>}
     <script is:inline>
