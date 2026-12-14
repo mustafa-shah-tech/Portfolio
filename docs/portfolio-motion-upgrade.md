@@ -38,8 +38,8 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 22. Interactive 3D project cards
 - [x] 23. Animated project thumbnails
 - [x] 24. Layered card hover effects
-- [ ] 25. Horizontal scrolling project showcase
-- [ ] 26. Smooth project-to-case-study transitions
+- [x] 25. Horizontal scrolling project showcase
+- [x] 26. Smooth project-to-case-study transitions
 - [ ] 27. Magnetic buttons
 - [ ] 28. Button press and hover animations
 - [ ] 29. Social media icon animations
@@ -106,3 +106,6 @@ Task 22 verified: interactive project card tilt, reset and reduced-motion cleanu
 Task 23 verified: thumbnail zoom, reset and static fallbacks; commit 9a3b679e1e2e70af417e2507479b83d026ad8fc1, Browser QA 49274427588 and deployment 49274427824 passed.
 
 Task 24 verified: layered shadows, content lift, reset and static fallbacks; commit 480b80345f5c145e10b15304b2f84b469200b13b, Browser QA 49300037782 and deployment 49300037744 passed.
+
+Task 25 verified: horizontal showcase, keyboard navigation, mobile and reduced-motion fallback and JavaScript-off native browsing; latest fix 69f4e21167f8ca5e76b89a7e5e881249209074e6. Browser QA 49303254665 and deployment 49303254608 passed.
+Task 26 verified: matched project artwork transitions from homepage and directory, browser history/back, reduced-motion and JavaScript-off fallback; latest fix 69f4e21167f8ca5e76b89a7e5e881249209074e6. Browser QA 49303254665 and deployment 49303254608 passed.
