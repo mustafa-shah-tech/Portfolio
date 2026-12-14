@@ -267,6 +267,14 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
       </div>
     </dialog>
     <script>
+      // Task 37: skip navigation must move keyboard focus, not only scroll.
+      const skipLink = document.querySelector<HTMLAnchorElement>('.skip-link');
+      skipLink?.addEventListener('click', () => {
+        const main = document.getElementById('main');
+        if (!main) return;
+        if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+        main.focus({ preventScroll: true });
+      });
       // Task 35: shared interior heading reveals, independent of card and artwork motion.
       const pageMain = document.querySelector<HTMLElement>('main');
       if (pageMain && !pageMain.querySelector('.home-hero')) {
