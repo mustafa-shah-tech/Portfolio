@@ -537,6 +537,39 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
         window.addEventListener('pagehide', reset);
         sync();
       }
+      const nav = document.querySelector<HTMLElement>('.nav-links');
+      if (nav) {
+        const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a'));
+        const current = nav.querySelector<HTMLAnchorElement>('a[aria-current]');
+        const media = matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+        let hovered: HTMLAnchorElement | null = null;
+        let focused: HTMLAnchorElement | null = null;
+        const render = () => {
+          const target = hovered || focused || current;
+          if (!media.matches || !target) {
+            nav.classList.remove('indicator-ready');
+            nav.style.removeProperty('--nav-indicator-x');
+            nav.style.removeProperty('--nav-indicator-width');
+            return;
+          }
+          const bounds = target.getBoundingClientRect();
+          const parent = nav.getBoundingClientRect();
+          nav.style.setProperty('--nav-indicator-x', (bounds.left - parent.left) + 'px');
+          nav.style.setProperty('--nav-indicator-width', bounds.width + 'px');
+          nav.classList.add('indicator-ready');
+        };
+        for (const link of links) {
+          link.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') { hovered = link; render(); } });
+          link.addEventListener('focus', () => { focused = link; render(); });
+          link.addEventListener('blur', () => { focused = null; render(); });
+        }
+        nav.addEventListener('pointerleave', () => { hovered = null; render(); });
+        media.addEventListener('change', () => { hovered = null; focused = null; render(); });
+        window.addEventListener('resize', render);
+        window.addEventListener('pageshow', () => { hovered = null; focused = null; render(); });
+        document.fonts.ready.then(render);
+        render();
+      }
       root.classList.add('controls-ready');
       import('../lib/smooth-scroll').then(({ setupSmoothScroll }) => setupSmoothScroll()).catch(() => { /* Native scrolling remains available. */ });
 
