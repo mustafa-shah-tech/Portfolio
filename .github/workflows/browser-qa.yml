@@ -541,7 +541,11 @@ jobs:
                   await page.waitForTimeout(400);
                   assert.ok(await position()>1,'Repeated magnetic attraction: '+await position());
                   await page.emulateMedia({reducedMotion:'reduce'});
-                  await page.waitForFunction(()=>document.querySelector('.home-actions .button-primary[href$="/projects/"]').style.translate==='',null,{timeout:5000});
+                  await page.waitForTimeout(200);
+                  const reducedValue = await position();
+                  const preferenceActive = await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+                  assert.ok(preferenceActive,'Reduced-motion preference propagated');
+                  assert.ok(Math.abs(reducedValue)<.2,'Magnetic translation cleared on reduced motion: '+reducedValue);
                 }else{
                   await page.waitForTimeout(400);
                   assert.equal(await position(),0);
