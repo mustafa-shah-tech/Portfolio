@@ -36,7 +36,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 20. Scroll progress indicator
 - [x] 21. Cinematic section transitions
 - [x] 22. Interactive 3D project cards
-- [ ] 23. Animated project thumbnails
+- [x] 23. Animated project thumbnails
 - [ ] 24. Layered card hover effects
 - [ ] 25. Horizontal scrolling project showcase
 - [ ] 26. Smooth project-to-case-study transitions
@@ -102,3 +102,5 @@ Task 20 verified: global scroll progress on mobile and desktop. Commit 19772bd75
 Task 21 verified: cinematic section accents, cleanup and reduced motion. Commit a755fad119d2f28967517ff8cf8dd57f2c9e478b; Browser QA 49253228231 and deployment 49253228226 passed.
 
 Task 22 verified: interactive project card tilt, reset and reduced-motion cleanup. Fix 6e95374e33a200667ebcf6dc239af15ba6c2af71; Browser QA 49270643437 and deployment 49270643404 passed.
+
+Task 23 verified: thumbnail zoom, reset and static fallbacks; commit 9a3b679e1e2e70af417e2507479b83d026ad8fc1, Browser QA 49274427588 and deployment 49274427824 passed.
