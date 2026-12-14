@@ -207,6 +207,28 @@ jobs:
               }finally{await context.close();}
             }
             console.log('Independent geometric depth layers passed');
+            for(const width of [390,1440]){
+              const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+              try{
+                const page=await context.newPage();
+                for(const route of ['', 'about/']){
+                  await page.goto(origin+base+route,{waitUntil:'load'});
+                  await page.locator('html.controls-ready').waitFor({state:'attached'});
+                  const bar=page.locator('.reading-progress span');
+                  assert.equal(await page.locator('.reading-progress').getAttribute('aria-hidden'),'true');
+                  for(const fraction of [0,.5,1,0]){
+                    await page.evaluate(f=>window.scrollTo(0,(document.documentElement.scrollHeight-document.documentElement.clientHeight)*f),fraction);
+                    await page.waitForFunction(f=>{
+                      const root=document.documentElement;
+                      const expected=root.scrollHeight>root.clientHeight?f:0;
+                      return Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('.reading-progress span')).transform).a-expected)<.015;
+                    },fraction);
+                  }
+                  assert.equal(await bar.count(),1);
+                }
+              }finally{await context.close();}
+            }
+            console.log('Global scroll progress indicator passed');
             for (const reducedMotion of ['no-preference','reduce']) {
               const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion});
               try {
