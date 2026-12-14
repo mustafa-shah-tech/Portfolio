@@ -70,9 +70,9 @@ const groups = [
                 <div class="project-visual" data-project-art={project.slug}><ProjectMark project={project} /></div>
                 <div class="project-copy">
                   <p class="project-category">{project.category}</p>
-                  <h3><a href={`${base}projects/${project.slug}/`}>{project.name}</a></h3>
+                  <h3><a href={`${base}/projects/${project.slug}/`}>{project.name}</a></h3>
                   <p class="project-summary">{project.description}</p>
-                  <p class="project-status">{project.status}{project.demo && <a href={`${base}projects/${project.slug}/#project-demo`} aria-label={`Try demo for ${project.name}`}>Try demo <span class="project-external-arrow" aria-hidden="true"></span></a>}</p>
+                  <p class="project-status">{project.status}{project.demo && <a href={`${base}/projects/${project.slug}/#project-demo`} aria-label={`Try demo for ${project.name}`}>Try demo <span class="project-external-arrow" aria-hidden="true"></span></a>}</p>
                   {<ul class="project-tags" role="list" aria-label="Technologies">
                     {project.stack.slice(0, 4).map((technology) => <li>{technology}</li>)}
                   </ul>}
