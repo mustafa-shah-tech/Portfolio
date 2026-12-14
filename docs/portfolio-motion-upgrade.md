@@ -45,7 +45,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 29. Social media icon animations
 - [x] 30. Subtle interactive background
 - [x] 31. Animated navigation indicator
-- [ ] 32. Seamless transitions between pages
+- [x] 32. Seamless transitions between pages
 - [ ] 33. Animated mobile push drawer
 - [ ] 34. Smooth dark/light theme switching
 - [ ] 35. Consistent motion across remaining pages
@@ -118,3 +118,5 @@ Task 29 verified: social icon hover and reset, accessible links, mobile, reduced
 Task 30 verified: bounded ambient pointer tracking, reduced-motion reset, touch and no-JS fallbacks, and navigation. Commit 87c1b02421933f4ba44e11bbe57ea6b31d573b7b; Browser QA 49324190856 and deployment 49324190778 passed. Next: Task 31.
 
 Task 31 verified: navigation indicator hover, focus, current route and static fallbacks. Commit 32e7f43f6191ad90acacac2dad8797d5685463c5; Browser QA 49327706855 and deployment 49327706792 passed. Next: Task 32.
+
+Task 32 verified: general page-to-page crossfades and browser history with native reduced-motion and JavaScript-off fallbacks; existing portrait and project artwork transitions preserved. Commit 21f95f9ad3d3afe4fcecf67411871bc3b813873b; Browser QA 49329093244 and deployment 49329093345 passed. Next: Task 33.
