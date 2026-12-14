@@ -649,6 +649,42 @@ jobs:
               } finally { await context.close(); }
             }
             console.log('Social icon hover, reset, accessibility, mobile, reduced-motion and no-JS fallbacks passed');
+            for(const [width,reducedMotion,hasTouch,javaScriptEnabled] of [[1440,'no-preference',false,true],[1440,'reduce',false,true],[390,'no-preference',true,true],[1440,'no-preference',false,false]]) {
+              const context=await browser.newContext({viewport:{width,height:900},reducedMotion,hasTouch,isMobile:hasTouch,javaScriptEnabled});
+              try {
+                const page=await context.newPage();
+                await page.goto(origin+base,{waitUntil:'load'});
+                const layer=page.locator('.ambient-background');
+                assert.equal(await layer.count(),1);
+                assert.equal(await layer.getAttribute('aria-hidden'),'true');
+                const state=()=>layer.evaluate(el=>({x:el.style.getPropertyValue('--ambient-x'),y:el.style.getPropertyValue('--ambient-y'),pointer:getComputedStyle(el).pointerEvents,background:getComputedStyle(el).backgroundImage}));
+                const initial=await state();
+                assert.equal(initial.pointer,'none');
+                assert.ok(initial.background.includes('radial-gradient'));
+                await page.mouse.move(width*.75,600,{steps:5});
+                await page.waitForTimeout(200);
+                const moved=await state();
+                if(width>900&&reducedMotion==='no-preference'&&javaScriptEnabled){
+                  assert.ok(parseFloat(moved.x)>65&&parseFloat(moved.x)<=85,'Ambient pointer x '+moved.x);
+                  assert.ok(parseFloat(moved.y)>55&&parseFloat(moved.y)<=85,'Ambient pointer y '+moved.y);
+                  await page.mouse.move(2,2);
+                  await page.waitForTimeout(100);
+                  assert.equal(parseFloat((await state()).x),15);
+                  await page.emulateMedia({reducedMotion:'reduce'});
+                  await page.waitForTimeout(200);
+                  assert.equal((await state()).x,'');
+                  await page.mouse.move(width*.8,700);
+                  await page.waitForTimeout(100);
+                  assert.equal((await state()).x,'');
+                }else{
+                  assert.equal(moved.x,'');
+                  assert.equal(moved.y,'');
+                }
+                await page.locator('.home-actions .button-primary[href$="/projects/"]').click();
+                await page.waitForURL(origin+base+'projects/');
+              }finally{await context.close();}
+            }
+            console.log('Ambient background pointer bounds, reduced-motion reset, touch, no-JS and navigation passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
