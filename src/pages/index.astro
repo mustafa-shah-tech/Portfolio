@@ -26,8 +26,8 @@ const toolkit = coreSkills.slice(0, 8);
         <figure class="home-portrait">
           <div class="home-portrait-frame">
             <div class="portrait-backdrop" aria-hidden="true">
-              <span class="portrait-backdrop-plane"></span>
-              <span class="portrait-backdrop-outline"></span>
+              <span class="portrait-depth-plane"><span class="portrait-backdrop-plane"></span></span>
+              <span class="portrait-depth-outline"><span class="portrait-backdrop-outline"></span></span>
             </div>
             <div class="portrait-scroll-layer">
             <img data-shared-portrait src={`${base}portrait-transparent-800.webp`}
@@ -232,6 +232,7 @@ const toolkit = coreSkills.slice(0, 8);
 .home-portrait { width: 100%; max-width: 480px; justify-self: center; }
 .home-portrait-frame { position: relative; isolation: isolate; border: 0; background: none; padding: 1.5rem; }
 .portrait-backdrop { position: absolute; z-index: -1; inset: 12% 0 4%; pointer-events: none; }
+.portrait-depth-plane, .portrait-depth-outline { position: absolute; inset: 0; }
 .portrait-backdrop-plane, .portrait-backdrop-outline { position: absolute; inset: 0; border-radius: 28px; }
 .portrait-backdrop-plane { background: linear-gradient(145deg, #3984ed, #2166cf 55%, #17469c); transform: skewY(-12deg) rotate(5deg); }
 .portrait-backdrop-outline { inset: 5% 4%; border: 1px solid #75b5ff; opacity: .55; transform: rotate(-9deg); }
@@ -342,6 +343,10 @@ const toolkit = coreSkills.slice(0, 8);
         });
         timeline.to(portraitLayer, { y: -24 }, 0);
         timeline.to(backdropLayer, { y: 36 }, 0);
+        const plane = backdropLayer.querySelector('.portrait-depth-plane');
+        const outline = backdropLayer.querySelector('.portrait-depth-outline');
+        if (plane) timeline.to(plane, { y: -10, scale: 1.025 }, 0);
+        if (outline) timeline.to(outline, { y: 14, scale: 0.98 }, 0);
       });
       return () => media.revert();
     });
