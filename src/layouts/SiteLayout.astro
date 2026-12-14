@@ -394,6 +394,8 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
               const desktop = matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine)');
               const x = gsap.quickTo(card, 'rotationX', { duration: .35, ease: 'power3.out' });
               const y = gsap.quickTo(card, 'rotationY', { duration: .35, ease: 'power3.out' });
+              const originalTransform = card.style.transform;
+              const originalOrigin = card.style.transformOrigin;
               const reset = () => { x(0); y(0); };
               const move = (event: PointerEvent) => {
                 if (!desktop.matches || event.pointerType !== 'mouse') return;
@@ -418,6 +420,9 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
                 window.removeEventListener('blur', reset);
                 x.tween.kill();
                 y.tween.kill();
+                gsap.set(card, { clearProps: 'transform' });
+                card.style.transform = originalTransform;
+                card.style.transformOrigin = originalOrigin;
               };
             });
           }
