@@ -48,7 +48,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 32. Seamless transitions between pages
 - [x] 33. Animated mobile push drawer
 - [x] 34. Smooth dark/light theme switching
-- [ ] 35. Consistent motion across remaining pages
+- [x] 35. Consistent motion across remaining pages
 - [ ] 36. Mobile and touch animation optimization
 - [ ] 37. Reduced-motion and accessibility support
 - [ ] 38. Performance, loading speed and SEO testing
@@ -124,3 +124,5 @@ Task 32 verified: general page-to-page crossfades and browser history with nativ
 Task 33 verified: preserved push-aside page translation and native modal accessibility, added staggered mobile drawer links and footer entrances, tested Escape/close, focus return, route navigation, reduced motion, desktop and no-JavaScript fallbacks on both host configurations. Final fix 1b325a831e82ba5b5e28717bf06ade833ba97bd8; Browser QA 49336161622 and deployment 49336161360 passed. Next: Task 34.
 
 Task 34 verified: interpolated palette and animated toggle, desktop/mobile switching, persistence, navigation and reduced-motion tests. Commit 8a4aaddaa4e5c52cc13bf273d2d4a8ff18c57eac; Browser QA 49342799735 and deployment 49342799638 passed. Next: Task 35.
+
+Task 35 verified: shared interior heading reveals, scoped motion and static fallbacks; dedicated About, Skills, Projects, Contact and Khaata browser coverage. Commit c8a0f63be9836ab61516ce1e49aea74d37c82d8c; Browser QA 49355402088 and deployment 49355402027 passed. Next: Task 36.
