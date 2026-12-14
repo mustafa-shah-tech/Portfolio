@@ -182,6 +182,45 @@ jobs:
               } finally { await context.close(); }
             }
             console.log('Independent scroll parallax and static fallbacks passed');
+            for (const reducedMotion of ['no-preference','reduce']) {
+              const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion});
+              try {
+                await context.addInitScript(()=>{
+                  window.sharedTransition={ready:false,finished:false,failed:false};
+                  addEventListener('pagereveal',event=>{
+                    if(!event.viewTransition)return;
+                    event.viewTransition.ready.then(()=>{
+                      const portrait=document.querySelector('[data-shared-portrait]');
+                      window.sharedTransition.ready=getComputedStyle(portrait).viewTransitionName==='shared-portrait';
+                    },()=>{window.sharedTransition.failed=true;});
+                    event.viewTransition.finished.then(()=>{window.sharedTransition.finished=true;},()=>{window.sharedTransition.failed=true;});
+                  });
+                });
+                const page=await context.newPage();
+                await page.goto(origin+base,{waitUntil:'load'});
+                assert.ok(await page.evaluate(()=>('onpagereveal' in window)&&('onpageswap' in window)),'Chromium must support cross-document transitions');
+                for(const target of ['about/','']) {
+                  await page.locator('html.controls-ready').waitFor({state:'attached'});
+                  await page.waitForTimeout(1400);
+                  await Promise.all([page.waitForURL(origin+base+target),page.locator('.nav-links a').filter({hasText:target?'About':'Home'}).click()]);
+                  const portrait=page.locator('[data-shared-portrait]');
+                  assert.equal(await portrait.count(),1);
+                  await portrait.evaluate(img=>img.decode());
+                  assert.ok(await portrait.isVisible());
+                  assert.ok(await portrait.evaluate(img=>img.currentSrc.includes('portrait-transparent-')));
+                  if(reducedMotion==='no-preference'){
+                    await page.waitForFunction(()=>window.sharedTransition.ready||window.sharedTransition.failed);
+                    assert.equal(await page.evaluate(()=>window.sharedTransition.ready),true);
+                    await page.waitForFunction(()=>window.sharedTransition.finished&&!document.documentElement.hasAttribute('data-portrait-transition'));
+                  }else{
+                    await page.waitForTimeout(600);
+                    assert.equal(await page.evaluate(()=>window.sharedTransition.ready),false);
+                    assert.equal(await page.locator('html').getAttribute('data-portrait-transition'),null);
+                  }
+                }
+              } finally {await context.close();}
+            }
+            console.log('Bidirectional shared portrait transitions passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
