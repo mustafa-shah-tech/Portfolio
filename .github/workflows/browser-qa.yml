@@ -130,6 +130,26 @@ jobs:
               } finally {await context.close();}
             }
             console.log('Task 36 coarse pointer native scrolling and touch controls passed');
+            for(const width of [390,1440]){
+              const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',forcedColors:'active'});
+              try {
+                const page=await context.newPage();
+                await page.goto(origin+base+'about/',{waitUntil:'load'});
+                await page.locator('html.controls-ready').waitFor({state:'attached'});
+                await page.keyboard.press('Tab');
+                assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('skip-link')),true);
+                assert.equal(await page.locator('.skip-link').evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+                await page.keyboard.press('Enter');
+                assert.equal(await page.evaluate(()=>document.activeElement.id),'main');
+                assert.equal(await page.locator('.ambient-background').evaluate(el=>getComputedStyle(el).display),'none');
+                assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).scrollBehavior),'auto');
+                await page.emulateMedia({reducedMotion:'no-preference'});
+                await page.waitForFunction(()=>getComputedStyle(document.querySelector('.ambient-background')).display!=='none');
+                await page.emulateMedia({reducedMotion:'reduce'});
+                await page.waitForFunction(()=>getComputedStyle(document.querySelector('.ambient-background')).display==='none');
+              } finally {await context.close();}
+            }
+            console.log('Task 37 keyboard skip focus, forced colors and live motion preferences passed');
             for (const reducedMotion of ['no-preference','reduce']) {
               const introContext=await browser.newContext({viewport:{width:1280,height:900},reducedMotion});
               await introContext.addInitScript(()=>{
