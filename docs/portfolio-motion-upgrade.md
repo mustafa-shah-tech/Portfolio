@@ -33,7 +33,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 17. Scroll-triggered section reveals
 - [x] 18. Staggered text animations
 - [x] 19. Multi-layer 3D parallax
-- [ ] 20. Scroll progress indicator
+- [x] 20. Scroll progress indicator
 - [ ] 21. Cinematic section transitions
 - [ ] 22. Interactive 3D project cards
 - [ ] 23. Animated project thumbnails
@@ -96,3 +96,5 @@ Task 17 verified: homepage section reveals and static fallbacks. Commit a0f2c898
 Task 18 verified: staggered section text order, cleanup and reduced motion. Commit 25806e2e5a141da43098e33dc4c6cb1ed2065b87; Browser QA 49247414278 and deployment 49247414189 passed.
 
 Task 19 verified: independent geometric depth layers and static fallbacks. Commit 8b442775d6ef989940fd32a37e442bf354535162; Browser QA 49248563646 and deployment 49248563509 passed.
+
+Task 20 verified: global scroll progress on mobile and desktop. Commit 19772bd75c73c74d9cc489fd3125f51455b22d53; Browser QA 49250721140 and deployment 49250721130 passed.
