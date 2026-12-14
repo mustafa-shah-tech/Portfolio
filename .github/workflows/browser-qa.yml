@@ -425,6 +425,32 @@ jobs:
               }finally{await context.close();}
             }
             console.log('Layered card hover depth and static fallbacks passed');
+            for(const [width,reducedMotion,javaScriptEnabled] of [[1440,'no-preference',true],[1440,'reduce',true],[390,'no-preference',true],[1440,'no-preference',false]]){
+              const context=await browser.newContext({viewport:{width,height:900},reducedMotion,javaScriptEnabled,hasTouch:width===390});
+              try{
+                const page=await context.newPage();
+                await page.goto(origin+base,{waitUntil:'load'});
+                const gallery=page.locator('.home-gallery');
+                const horizontal=width>900&&reducedMotion==='no-preference';
+                const metrics=()=>gallery.evaluate(e=>({width:e.clientWidth,scrollWidth:e.scrollWidth,left:e.scrollLeft,display:getComputedStyle(e).display}));
+                const initial=await metrics();
+                assert.equal(initial.display,horizontal?'flex':'grid');
+                assert.equal(initial.scrollWidth>initial.width+2,horizontal);
+                if(horizontal){
+                  await gallery.focus();
+                  await page.keyboard.press('End');
+                  await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft>0);
+                  await page.keyboard.press('Home');
+                  await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft<2);
+                  const last=gallery.locator('.home-project-link').last();
+                  await last.focus();
+                  await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft>0);
+                  assert.ok(await last.isVisible());
+                }
+                assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+              }finally{await context.close();}
+            }
+            console.log('Horizontal project showcase and accessible fallbacks passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
