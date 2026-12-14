@@ -318,6 +318,29 @@ jobs:
               } finally {await context.close();}
             }
             console.log('Staggered section text order and cleanup passed');
+            for(const reducedMotion of ['no-preference','reduce']){
+              const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion});
+              try{
+                await context.addInitScript(()=>{
+                  window.accentAnimated=false;
+                  new MutationObserver(records=>{
+                    for(const r of records) if(r.target instanceof HTMLElement&&r.target.matches('#contact .section-transition-accent')&&Number(r.target.style.opacity)>0) window.accentAnimated=true;
+                  }).observe(document,{subtree:true,attributes:true,attributeFilter:['style']});
+                });
+                const page=await context.newPage();
+                await page.goto(origin+base,{waitUntil:'load'});
+                await page.waitForTimeout(1500);
+                assert.equal(await page.locator('.section-transition-accent').count(),4);
+                const accent=page.locator('#contact .section-transition-accent');
+                assert.equal(await accent.getAttribute('aria-hidden'),'true');
+                await page.locator('#contact').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+                if(reducedMotion==='no-preference') await page.waitForFunction(()=>window.accentAnimated);
+                await page.waitForTimeout(1300);
+                assert.equal(await page.evaluate(()=>window.accentAnimated),reducedMotion==='no-preference');
+                assert.ok(await accent.evaluate(el=>getComputedStyle(el).opacity==='0'&&!el.style.transform&&!el.style.opacity));
+              }finally{await context.close();}
+            }
+            console.log('Cinematic section accents and cleanup passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
