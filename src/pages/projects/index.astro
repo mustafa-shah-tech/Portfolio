@@ -67,7 +67,7 @@ const groups = [
                   project.name, project.description, project.status, project.category, ...project.stack, ...project.features,
                 ].join(' ').toLowerCase()}
               >
-                <div class="project-visual"><ProjectMark project={project} /></div>
+                <div class="project-visual" data-project-art={project.slug}><ProjectMark project={project} /></div>
                 <div class="project-copy">
                   <p class="project-category">{project.category}</p>
                   <h3><a href={`${base}/projects/${project.slug}/`}>{project.name}</a></h3>
