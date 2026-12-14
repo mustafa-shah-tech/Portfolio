@@ -343,10 +343,14 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
         menuButton.addEventListener('click', () => {
           if (!mobileViewport.matches || drawer.open) return;
           savedScrollY = window.scrollY;
-          root.classList.add('drawer-active', 'drawer-open');
+          // Enter the modal first, then animate the page and drawer in the next frame.
+          root.classList.add('drawer-active');
           menuButton.setAttribute('aria-expanded', 'true');
           menuButton.setAttribute('aria-label', 'Close navigation');
           drawer.showModal();
+          requestAnimationFrame(() => {
+            if (drawer.open && mobileViewport.matches) root.classList.add('drawer-open');
+          });
         });
         drawerClose.addEventListener('click', () => closeDrawer());
         drawer.addEventListener('cancel', (event) => {
