@@ -31,7 +31,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 15. Independent portrait and backdrop scroll parallax
 - [x] 16. Shared portrait transition between Home and About
 - [x] 17. Scroll-triggered section reveals
-- [ ] 18. Staggered text animations
+- [x] 18. Staggered text animations
 - [ ] 19. Multi-layer 3D parallax
 - [ ] 20. Scroll progress indicator
 - [ ] 21. Cinematic section transitions
@@ -92,3 +92,5 @@ Task 15 verified: independent scroll layers and static fallbacks. Commit 322a1e4
 Task 16 verified: native bidirectional shared portrait transitions and reduced-motion fallback. Commit 2a58fd338c7a139387ef5a038d47317a8cb789f3; Browser QA 49196476670 and deployment 49196476783 passed.
 
 Task 17 verified: homepage section reveals and static fallbacks. Commit a0f2c898dfa172e53774577af3b3b9dd54ba6da8; Browser QA 49217134457 and deployment 49217134492 passed.
+
+Task 18 verified: staggered section text order, cleanup and reduced motion. Commit 25806e2e5a141da43098e33dc4c6cb1ed2065b87; Browser QA 49247414278 and deployment 49247414189 passed.
