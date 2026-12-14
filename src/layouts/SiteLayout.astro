@@ -477,7 +477,14 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
             button.addEventListener('pointercancel', reset);
             button.addEventListener('focus', reset);
             const preference = matchMedia('(prefers-reduced-motion: reduce)');
-            const reduce = () => { if (preference.matches) { active = false; x.tween.kill(); y.tween.kill(); button.style.translate = original; } };
+            const reduce = () => {
+              if (!preference.matches) return;
+              active = false;
+              x.tween.kill();
+              y.tween.kill();
+              button.style.removeProperty('translate');
+              if (original) button.style.translate = original;
+            };
             desktop.addEventListener('change', reset);
             preference.addEventListener('change', reduce);
             window.addEventListener('blur', reset);
