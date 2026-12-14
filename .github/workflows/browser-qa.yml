@@ -393,6 +393,38 @@ jobs:
               }finally{await context.close();}
             }
             console.log('Animated project thumbnails and static fallbacks passed');
+            for(const [width,reducedMotion] of [[1440,'no-preference'],[1440,'reduce'],[390,'no-preference']]){
+              const context=await browser.newContext({viewport:{width,height:900},reducedMotion,hasTouch:width===390});
+              try{
+                const page=await context.newPage();
+                for(const [route,selector,copySelector] of [['','.home-project','.home-project-copy'],['projects/','.project-tile','.project-copy']]){
+                  await page.goto(origin+base+route,{waitUntil:'load'});
+                  const card=page.locator(selector).first();
+                  await card.scrollIntoViewIfNeeded();
+                  await page.mouse.move(0,0);
+                  const copy=card.locator(copySelector);
+                  const shadow=()=>card.evaluate(e=>getComputedStyle(e).boxShadow);
+                  const lift=()=>copy.evaluate(e=>getComputedStyle(e).translate);
+                  const initial=await shadow();
+                  const initialLift=await lift();
+                  const bounds=await card.boundingBox();
+                  assert.ok(bounds);
+                  await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+                  const active=width>900&&reducedMotion==='no-preference';
+                  if(active){
+                    await page.waitForFunction(s=>getComputedStyle(document.querySelector(s)).translate==='0px -3px',copySelector);
+                    assert.notEqual(await shadow(),initial);
+                  }else{
+                    await page.waitForTimeout(350);
+                    assert.equal(await shadow(),initial);
+                    assert.equal(await lift(),initialLift);
+                  }
+                  await page.mouse.move(0,0);
+                  await page.waitForFunction(({s,initial,copySelector,initialLift})=>getComputedStyle(document.querySelector(s)).boxShadow===initial&&getComputedStyle(document.querySelector(copySelector)).translate===initialLift,{s:selector,initial,copySelector,initialLift});
+                }
+              }finally{await context.close();}
+            }
+            console.log('Layered card hover depth and static fallbacks passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
