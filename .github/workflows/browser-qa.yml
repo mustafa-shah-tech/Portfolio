@@ -438,10 +438,12 @@ jobs:
                 assert.equal(initial.scrollWidth>initial.width+2,horizontal);
                 if(horizontal){
                   await gallery.focus();
+                  await page.keyboard.press('ArrowRight');
+                  await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft>2,null,{timeout:5000});
                   await page.keyboard.press('End');
-                  await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft>0);
+                  await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft>2,null,{timeout:5000});
                   await page.keyboard.press('Home');
-                  await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft<2);
+                  await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft<2,null,{timeout:5000});
                   const last=gallery.locator('.home-project-link').last();
                   await last.focus();
                   await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft>0);
