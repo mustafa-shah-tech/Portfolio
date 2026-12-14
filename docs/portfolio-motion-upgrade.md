@@ -28,7 +28,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 12. Cinematic portrait emergence
 - [x] 13. Smooth focus and depth reveal
 - [x] 14. Interactive 3D cursor tracking
-- [ ] 15. Independent portrait and backdrop scroll parallax
+- [x] 15. Independent portrait and backdrop scroll parallax
 - [ ] 16. Shared portrait transition between Home and About
 - [ ] 17. Scroll-triggered section reveals
 - [ ] 18. Staggered text animations
@@ -86,3 +86,5 @@ Task 12 verified: cinematic portrait emergence, first-visit lifecycle, reduced m
 Task 13 verified: focus reveal and filter cleanup, reduced motion and first-visit behavior. Commit 39c8388975764800df94f82692f2c6373bd4327e; Browser QA 49123728880 and deployment 49123728847 passed. Performance profiling remains Task 38.
 
 Task 14 verified: desktop cursor tilt, reset and reduced-motion cleanup. Commit ed0ecb36a4b4ddf1a4c346230516e8d51edc2d4e; Browser QA 49140771832 and deployment 49140771773 passed.
+
+Task 15 verified: independent scroll layers and static fallbacks. Commit 322a1e4442b2509251c59c4e26bf374d645e91b4; Browser QA 49145983076 and deployment 49145983112 passed.
