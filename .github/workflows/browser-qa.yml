@@ -554,6 +554,52 @@ jobs:
               }finally{await context.close();}
             }
             console.log('Magnetic CTA attraction, reset and accessible fallbacks passed');
+            for (const [width, reducedMotion, hasTouch] of [[1440,'no-preference',false],[1440,'reduce',false],[390,'no-preference',true]]) {
+              const context = await browser.newContext({viewport:{width,height:850},reducedMotion,hasTouch,isMobile:hasTouch});
+              try {
+                const page = await context.newPage();
+                await page.goto(origin+base,{waitUntil:'load'});
+                const button = page.locator('.home-actions .button-primary[href$="/projects/"]');
+                await button.scrollIntoViewIfNeeded();
+                const measure = () => button.evaluate(el=>({scale:parseFloat(getComputedStyle(el).scale)||1,shadow:getComputedStyle(el).boxShadow,translate:getComputedStyle(el).translate}));
+                const before = await measure();
+                const bounds = await button.boundingBox();
+                assert.ok(bounds);
+                await page.mouse.move(bounds.x+bounds.width*.5,bounds.y+bounds.height*.5,{steps:5});
+                await page.waitForTimeout(450);
+                const hovered = await measure();
+                if(width>900&&reducedMotion==='no-preference') {
+                  assert.ok(hovered.scale>1.02 && hovered.scale<1.05,'Hover scale '+hovered.scale);
+                  assert.notEqual(hovered.shadow,before.shadow,'Hover shadow changes');
+                  await page.mouse.down();
+                  await page.waitForTimeout(180);
+                  const pressed = await measure();
+                  assert.ok(pressed.scale<.98,'Press scale '+pressed.scale);
+                  await page.mouse.up();
+                  await page.mouse.move(0,0);
+                  await page.waitForTimeout(500);
+                  assert.ok(Math.abs((await measure()).scale-1)<.01,'Scale resets');
+                } else {
+                  assert.equal(hovered.scale,1,'Static hover fallback');
+                }
+                await button.focus();
+                assert.ok(await button.evaluate(el=>el.matches(':focus')));
+                await page.keyboard.press('Enter');
+                await page.waitForURL(origin+base+'projects/');
+              } finally { await context.close(); }
+            }
+            {
+              const context = await browser.newContext({javaScriptEnabled:false,viewport:{width:1440,height:900}});
+              try {
+                const page=await context.newPage();
+                await page.goto(origin+base);
+                const button=page.locator('.home-actions .button-primary[href$="/projects/"]');
+                assert.ok(await button.isVisible());
+                await button.click();
+                await page.waitForURL(origin+base+'projects/');
+              } finally { await context.close(); }
+            }
+            console.log('Button hover elevation, press feedback, keyboard, touch, reduced-motion and no-JS fallbacks passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
