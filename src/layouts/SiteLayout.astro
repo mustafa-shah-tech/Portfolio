@@ -460,6 +460,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
             const desktop = matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine)');
             const original = button.style.translate;
             const offset = { x: 0, y: 0 };
+            // Reset independently of GSAP lifecycle when accessibility preferences change.
             let active = true;
             const render = () => { if (active) button.style.translate = offset.x + 'px ' + offset.y + 'px'; };
             const x = gsap.quickTo(offset, 'x', { duration: .3, ease: 'power3.out', onUpdate: render });
@@ -475,7 +476,10 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
             button.addEventListener('pointerleave', reset);
             button.addEventListener('pointercancel', reset);
             button.addEventListener('focus', reset);
+            const preference = matchMedia('(prefers-reduced-motion: reduce)');
+            const reduce = () => { if (preference.matches) { active = false; x.tween.kill(); y.tween.kill(); button.style.translate = original; } };
             desktop.addEventListener('change', reset);
+            preference.addEventListener('change', reduce);
             window.addEventListener('blur', reset);
             return () => {
               active = false;
@@ -484,6 +488,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
               button.removeEventListener('pointercancel', reset);
               button.removeEventListener('focus', reset);
               desktop.removeEventListener('change', reset);
+              preference.removeEventListener('change', reduce);
               window.removeEventListener('blur', reset);
               x.tween.kill();
               y.tween.kill();
