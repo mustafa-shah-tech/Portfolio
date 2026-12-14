@@ -175,3 +175,22 @@ main:focus { outline: none; }
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--teal) 15%, transparent);
   }
 }
+
+/* Task 29: social icons respond independently of link layout and remain static for reduced motion. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .social-links a {
+    transition: color 220ms ease, border-color 220ms ease,
+      background-color 220ms ease, box-shadow 260ms ease;
+  }
+  .social-links a svg {
+    transition: transform 300ms cubic-bezier(.2,.75,.25,1);
+    transform-origin: center;
+  }
+  .social-links a:hover {
+    background-color: var(--surface-raised);
+    box-shadow: 0 5px 14px rgba(0,0,0,.14);
+  }
+  .social-links a:hover svg { transform: translateY(-3px) rotate(-6deg) scale(1.12); }
+  .social-links a:active svg { transform: translateY(0) rotate(0) scale(.94); }
+  .social-links a:focus-visible svg { transform: translateY(-2px) scale(1.08); }
+}
