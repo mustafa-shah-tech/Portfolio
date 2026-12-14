@@ -40,8 +40,8 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 24. Layered card hover effects
 - [x] 25. Horizontal scrolling project showcase
 - [x] 26. Smooth project-to-case-study transitions
-- [ ] 27. Magnetic buttons
-- [ ] 28. Button press and hover animations
+- [x] 27. Magnetic buttons
+- [x] 28. Button press and hover animations
 - [ ] 29. Social media icon animations
 - [ ] 30. Subtle interactive background
 - [ ] 31. Animated navigation indicator
@@ -109,3 +109,6 @@ Task 24 verified: layered shadows, content lift, reset and static fallbacks; com
 
 Task 25 verified: horizontal showcase, keyboard navigation, mobile and reduced-motion fallback and JavaScript-off native browsing; latest fix 69f4e21167f8ca5e76b89a7e5e881249209074e6. Browser QA 49303254665 and deployment 49303254608 passed.
 Task 26 verified: matched project artwork transitions from homepage and directory, browser history/back, reduced-motion and JavaScript-off fallback; latest fix 69f4e21167f8ca5e76b89a7e5e881249209074e6. Browser QA 49303254665 and deployment 49303254608 passed.
+
+Task 27 verified: bounded desktop magnetic CTA attraction, pointer reset, keyboard interaction and reduced-motion cleanup. Final verified commit 9746080c977929b564a7fba7ae83e087287c89c6, Browser QA 49322343671 and deployment 49322343609 passed on both host configurations.
+Task 28 verified: hover elevation, button press scaling and accessible mobile, reduced-motion and JavaScript-disabled fallbacks. Final verified commit 9746080c977929b564a7fba7ae83e087287c89c6, Browser QA 49322343671 and deployment 49322343609 passed. Next: Task 29.
