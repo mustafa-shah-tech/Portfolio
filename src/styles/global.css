@@ -105,8 +105,12 @@ main:focus { outline: none; }
   .drawer-open .site-page { transform: translateX(calc(-1 * var(--drawer-width))); }
 }
 
-.theme-toggle .moon-icon, [data-theme='light'] .theme-toggle .sun-icon { display: none; }
-[data-theme='light'] .theme-toggle .moon-icon { display: block; }
+.theme-toggle svg { grid-area: 1 / 1; }
+.theme-toggle .moon-icon, [data-theme='light'] .theme-toggle .sun-icon { opacity: 0; transform: rotate(-45deg) scale(.75); }
+[data-theme='light'] .theme-toggle .moon-icon { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .controls-ready .theme-toggle svg { transition: opacity 280ms ease, transform 280ms ease; }
+}
 .theme-toggle:hover, .menu-toggle:hover { color: var(--teal); border-color: var(--teal); }
 .eyebrow { margin: 0 0 1rem; color: var(--teal); font: 500 .78rem var(--mono); letter-spacing: .06em; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: .75rem; min-height: 52px; padding: .75rem 1.25rem; border: 1px solid var(--line); border-radius: 10px; font: 600 1rem/1.35 var(--sans); cursor: pointer; transition: background-color .15s, border-color .15s; }
@@ -242,4 +246,19 @@ main:focus { outline: none; }
   .drawer-open .drawer-links a:nth-child(4) { transition-delay: 180ms; }
   .drawer-open .drawer-links a:nth-child(n + 5) { transition-delay: 200ms; }
   .drawer-open .drawer-footer { transition-delay: 210ms; }
+}
+
+/* Task 34: interpolate shared palette tokens without overriding component motion. */
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #0d1623; }
+@property --surface { syntax: '<color>'; inherits: true; initial-value: #121e30; }
+@property --surface-raised { syntax: '<color>'; inherits: true; initial-value: #111d31; }
+@property --text { syntax: '<color>'; inherits: true; initial-value: #edf3ff; }
+@property --muted { syntax: '<color>'; inherits: true; initial-value: #9aa9bf; }
+@property --subtle { syntax: '<color>'; inherits: true; initial-value: #7f90aa; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: rgba(153, 178, 214, .14); }
+@property --blue { syntax: '<color>'; inherits: true; initial-value: #70aaff; }
+@property --teal { syntax: '<color>'; inherits: true; initial-value: #70aaff; }
+@property --violet { syntax: '<color>'; inherits: true; initial-value: #8b5cf6; }
+@media (prefers-reduced-motion: no-preference) {
+  :root.controls-ready { transition: --bg 280ms ease, --surface 280ms ease, --surface-raised 280ms ease, --text 280ms ease, --muted 280ms ease, --subtle 280ms ease, --line 280ms ease, --blue 280ms ease, --teal 280ms ease, --violet 280ms ease; }
 }
