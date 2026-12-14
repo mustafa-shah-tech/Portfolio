@@ -248,6 +248,29 @@ jobs:
               } finally {await context.close();}
             }
             console.log('Section reveal and accessible fallbacks passed');
+            for (const reducedMotion of ['no-preference','reduce']) {
+              const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion});
+              try {
+                await context.addInitScript(()=>{
+                  window.staggerOrder=[];
+                  new MutationObserver(records=>{
+                    for(const r of records) {
+                      const el=r.target;
+                      if(el instanceof HTMLElement&&el.matches('#home-contact-title, .home-contact p')&&el.style.opacity&&!window.staggerOrder.includes(el.tagName)) window.staggerOrder.push(el.tagName);
+                    }
+                  }).observe(document,{subtree:true,attributes:true,attributeFilter:['style']});
+                });
+                const page=await context.newPage();
+                await page.goto(origin+base,{waitUntil:'load'});
+                await page.waitForTimeout(1500);
+                await page.locator('#contact').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+                if(reducedMotion==='no-preference') await page.waitForFunction(()=>window.staggerOrder.length===2);
+                await page.waitForTimeout(900);
+                assert.deepEqual(await page.evaluate(()=>window.staggerOrder),reducedMotion==='no-preference'?['H2','P']:[]);
+                assert.ok(await page.locator('#home-contact-title, .home-contact p').evaluateAll(els=>els.every(el=>!el.style.opacity&&!el.style.transform)));
+              } finally {await context.close();}
+            }
+            console.log('Staggered section text order and cleanup passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
