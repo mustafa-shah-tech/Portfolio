@@ -795,7 +795,7 @@ jobs:
                 const controls=drawer.locator('button:not([disabled]),a[href]');
                 assert.ok(await controls.count()>1);
                 await page.keyboard.press('Escape');
-                await page.locator('#mobile-navigation:not([open])').waitFor({timeout:4000});
+                await page.locator('#mobile-navigation').waitFor({state:'hidden',timeout:4000});
                 await page.waitForTimeout(100);
                 assert.equal(await toggle.getAttribute('aria-expanded'),'false');
                 assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('drawer-active')),false);
@@ -806,7 +806,7 @@ jobs:
                 await page.locator('html.drawer-open').waitFor();
                 await page.waitForTimeout(80);
                 await drawer.locator('.drawer-close').click();
-                await page.locator('#mobile-navigation:not([open])').waitFor({timeout:4000});
+                await page.locator('#mobile-navigation').waitFor({state:'hidden',timeout:4000});
                 await toggle.click();
                 await page.locator('html.drawer-open').waitFor();
                 const projects=drawer.locator('a[href$="/projects/"]').first();
