@@ -387,6 +387,42 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
         window.addEventListener('pageshow', start);
         start();
       }
+      if (document.querySelector('.home-project, .project-tile')) {
+        import('../lib/motion').then(({ mountMotion }) => {
+          for (const card of document.querySelectorAll<HTMLElement>('.home-project, .project-tile')) {
+            mountMotion(card, ({ gsap }) => {
+              const desktop = matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine)');
+              const x = gsap.quickTo(card, 'rotationX', { duration: .35, ease: 'power3.out' });
+              const y = gsap.quickTo(card, 'rotationY', { duration: .35, ease: 'power3.out' });
+              const reset = () => { x(0); y(0); };
+              const move = (event: PointerEvent) => {
+                if (!desktop.matches || event.pointerType !== 'mouse') return;
+                const bounds = card.getBoundingClientRect();
+                if (!bounds.width || !bounds.height) return;
+                gsap.set(card, { transformPerspective: 1000 });
+                x(-gsap.utils.clamp(-1, 1, (event.clientY - bounds.top) / bounds.height * 2 - 1) * 4);
+                y(gsap.utils.clamp(-1, 1, (event.clientX - bounds.left) / bounds.width * 2 - 1) * 6);
+              };
+              card.addEventListener('pointermove', move);
+              card.addEventListener('pointerleave', reset);
+              card.addEventListener('pointercancel', reset);
+              card.addEventListener('focusin', reset);
+              desktop.addEventListener('change', reset);
+              window.addEventListener('blur', reset);
+              return () => {
+                card.removeEventListener('pointermove', move);
+                card.removeEventListener('pointerleave', reset);
+                card.removeEventListener('pointercancel', reset);
+                card.removeEventListener('focusin', reset);
+                desktop.removeEventListener('change', reset);
+                window.removeEventListener('blur', reset);
+                x.tween.kill();
+                y.tween.kill();
+              };
+            });
+          }
+        }).catch(() => { /* Cards remain usable without motion. */ });
+      }
       root.classList.add('controls-ready');
       import('../lib/smooth-scroll').then(({ setupSmoothScroll }) => setupSmoothScroll()).catch(() => { /* Native scrolling remains available. */ });
 
