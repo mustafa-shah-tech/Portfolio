@@ -605,6 +605,50 @@ jobs:
               } finally { await context.close(); }
             }
             console.log('Button hover elevation, press feedback, keyboard, touch, reduced-motion and no-JS fallbacks passed');
+            for (const [width,reducedMotion,hasTouch] of [[1440,'no-preference',false],[1440,'reduce',false],[390,'no-preference',true]]) {
+              const context = await browser.newContext({viewport:{width,height:900},reducedMotion,hasTouch,isMobile:hasTouch});
+              try {
+                const page = await context.newPage();
+                await page.goto(origin+base,{waitUntil:'load'});
+                const links = page.locator('.social-links a');
+                assert.equal(await links.count(),6,'Six social profile links');
+                const link = links.first();
+                await link.scrollIntoViewIfNeeded();
+                assert.ok(await link.getAttribute('aria-label'),'Social link has accessible name');
+                assert.equal(await link.getAttribute('target'),'_blank');
+                const icon = link.locator('svg');
+                const before = await icon.evaluate(el=>getComputedStyle(el).transform);
+                const bounds = await link.boundingBox();
+                assert.ok(bounds);
+                await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2,{steps:5});
+                await page.waitForTimeout(450);
+                const hovered = await icon.evaluate(el=>getComputedStyle(el).transform);
+                if(width>900 && reducedMotion==='no-preference') {
+                  assert.notEqual(hovered,before,'Social icon animates on desktop hover');
+                  const matrix = await icon.evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).a);
+                  assert.ok(matrix>1.06,'Icon hover grows '+matrix);
+                  await page.mouse.move(0,0);
+                  await page.waitForTimeout(450);
+                  const reset = await icon.evaluate(el=>getComputedStyle(el).transform);
+                  assert.ok(reset==='none'||Math.abs(new DOMMatrix(reset).a-1)<.01,'Social icon resets');
+                } else {
+                  assert.equal(hovered,before,'Social icon remains static for touch or reduced motion');
+                }
+                await link.focus();
+                assert.ok(await link.evaluate(el=>el.matches(':focus')),'Social link keyboard-focusable');
+                assert.ok((await link.getAttribute('href')).startsWith('https://'),'Valid external social link');
+              } finally { await context.close(); }
+            }
+            {
+              const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:1440,height:900}});
+              try {
+                const page=await context.newPage();
+                await page.goto(origin+base);
+                assert.equal(await page.locator('.social-links a').count(),6,'Social links available without JavaScript');
+                assert.ok(await page.locator('.social-links a').first().isVisible());
+              } finally { await context.close(); }
+            }
+            console.log('Social icon hover, reset, accessibility, mobile, reduced-motion and no-JS fallbacks passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
