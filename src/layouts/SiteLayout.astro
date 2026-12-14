@@ -267,6 +267,31 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
       </div>
     </dialog>
     <script>
+      // Task 35: shared interior heading reveals, independent of card and artwork motion.
+      const pageMain = document.querySelector<HTMLElement>('main');
+      if (pageMain && !pageMain.querySelector('.home-hero')) {
+        const targets = Array.from(pageMain.querySelectorAll<HTMLElement>('section > h2, section > h3, header > h1, header > div > h1'));
+        if (targets.length) {
+          import('../lib/motion').then(({ mountMotion, motionPresets }) => {
+            mountMotion(pageMain, ({ gsap, ScrollTrigger }) => {
+              for (const target of targets) {
+                ScrollTrigger.create({
+                  trigger: target,
+                  start: 'top 92%',
+                  once: true,
+                  onEnter: () => {
+                    if (!target.getClientRects().length || target.closest('[hidden]')) return;
+                    gsap.fromTo(target, { y: 12, opacity: .65 }, {
+                      y: 0, opacity: 1, ...motionPresets.reveal,
+                      clearProps: 'transform,opacity',
+                    });
+                  },
+                });
+              }
+            });
+          }).catch(() => { /* Static content remains available. */ });
+        }
+      }
       const themeButton = document.querySelector<HTMLButtonElement>('#theme-toggle');
       const menuButton = document.querySelector<HTMLButtonElement>('#menu-toggle');
       const drawer = document.querySelector<HTMLDialogElement>('#mobile-navigation');
