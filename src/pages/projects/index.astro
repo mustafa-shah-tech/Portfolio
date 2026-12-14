@@ -24,7 +24,7 @@ const groups = [
       <a class="button button-quiet" href="#public-repositories">Browse all public repositories <span aria-hidden="true">↓</span></a>
     </header>
 
-    <form class="project-filters" role="search" aria-label="Filter project case studies" hidden>
+    <form class="project-filters" role="search" aria-label="Filter project case studies" inert>
       <label for="project-search">Search case studies
         <input id="project-search" type="search" placeholder="Name, description or technology" autocomplete="off" aria-controls="project-groups" />
       </label>
@@ -50,7 +50,7 @@ const groups = [
       <label class="project-demo-filter"><input type="checkbox" name="demo" aria-controls="project-groups" /> Includes a portfolio demo</label>
       <button type="reset" class="button button-quiet">Clear filters</button>
     </form>
-    <p class="project-results" role="status" aria-atomic="true" hidden></p>
+    <p class="project-results" role="status" aria-atomic="true">{projects.length} case studies</p>
     <div id="project-groups">
       {groups.map(({ id, title, items }) => (
         <section class="project-section" aria-labelledby={id}>
@@ -159,8 +159,7 @@ const groups = [
       update(true);
     });
     window.addEventListener('pageshow', () => { loadFilters(); update(false); });
-    filters.hidden = false;
-    results.hidden = false;
+    filters.inert = false;
     loadFilters();
     update(false);
   }
@@ -214,5 +213,6 @@ const groups = [
     .project-tile--lead { grid-column: auto; }
     .project-visual { --project-mark-height: 7rem; }
   }
+  .project-filters[inert] { visibility: hidden; }
   .directory [hidden] { display: none; }
 </style>
