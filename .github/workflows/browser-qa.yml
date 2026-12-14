@@ -221,6 +221,33 @@ jobs:
               } finally {await context.close();}
             }
             console.log('Bidirectional shared portrait transitions passed');
+            for (const [reducedMotion,javaScriptEnabled] of [['no-preference',true],['reduce',true],['no-preference',false]]) {
+              const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion,javaScriptEnabled});
+              try {
+                await context.addInitScript(()=>{
+                  window.sectionReveals=[];
+                  new MutationObserver(records=>{
+                    for(const r of records) if(r.target instanceof HTMLElement&&r.target.matches('[data-section-reveal]')&&r.target.style.opacity) window.sectionReveals.push(r.target.getAttribute('aria-labelledby'));
+                  }).observe(document,{subtree:true,attributes:true,attributeFilter:['style']});
+                });
+                const page=await context.newPage();
+                await page.goto(origin+base,{waitUntil:'load'});
+                const sections=page.locator('[data-section-reveal]');
+                assert.equal(await sections.count(),4);
+                await page.waitForTimeout(1500);
+                const last=sections.last();
+                const name=await last.getAttribute('aria-labelledby');
+                assert.ok(await last.isVisible());
+                await last.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+                if(javaScriptEnabled&&reducedMotion==='no-preference'){
+                  await page.waitForFunction(name=>window.sectionReveals.includes(name),name);
+                }
+                await page.waitForTimeout(800);
+                assert.ok(await last.evaluate(el=>!el.style.opacity&&!el.style.transform));
+                if(javaScriptEnabled&&reducedMotion==='reduce') assert.deepEqual(await page.evaluate(()=>window.sectionReveals),[]);
+              } finally {await context.close();}
+            }
+            console.log('Section reveal and accessible fallbacks passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
