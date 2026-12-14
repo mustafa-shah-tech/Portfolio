@@ -439,7 +439,10 @@ jobs:
                 if(horizontal){
                   await gallery.focus();
                   await page.keyboard.press('ArrowRight');
-                  await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft>2,null,{timeout:5000});
+                  await page.waitForTimeout(250);
+                  const keyDebug=await gallery.evaluate(e=>({active:document.activeElement===e,left:e.scrollLeft,width:e.clientWidth,scrollWidth:e.scrollWidth,media:matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches,script:!!document.querySelector('script[type=module]')}));
+                  console.log('Showcase keyboard diagnostic',width,reducedMotion,javaScriptEnabled,keyDebug);
+                  assert.ok(keyDebug.left>2,'ArrowRight must scroll the focused showcase: '+JSON.stringify(keyDebug));
                   await page.keyboard.press('End');
                   await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft>2,null,{timeout:5000});
                   await page.keyboard.press('Home');
