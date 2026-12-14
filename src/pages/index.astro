@@ -53,6 +53,7 @@ const toolkit = coreSkills.slice(0, 8);
     </section>
 
     <section data-section-reveal class="home-band" id="work" aria-labelledby="work-title">
+      <span class="section-transition-accent" aria-hidden="true"></span>
       <div class="container">
         <header id="projects" class="home-section-head">
           <h2 id="work-title">Featured projects</h2>
@@ -77,6 +78,7 @@ const toolkit = coreSkills.slice(0, 8);
     </section>
 
     <section data-section-reveal class="home-band" id="about" aria-labelledby="profile-title">
+      <span class="section-transition-accent" aria-hidden="true"></span>
       <div class="container home-profile" id="journey">
         <div>
           <h2 id="profile-title">Independent development</h2>
@@ -97,6 +99,7 @@ const toolkit = coreSkills.slice(0, 8);
     <div class="home-band">
       <div class="container home-journal">
         <section data-section-reveal aria-labelledby="journal-title">
+      <span class="section-transition-accent" aria-hidden="true"></span>
           <header class="home-section-head">
             <h2 id="journal-title">Technical writing</h2>
             <a class="text-link" href={`${base}blog/`}>All articles</a>
@@ -116,6 +119,7 @@ const toolkit = coreSkills.slice(0, 8);
     </div>
 
     <section data-section-reveal class="home-band" id="contact" aria-labelledby="home-contact-title">
+      <span class="section-transition-accent" aria-hidden="true"></span>
       <div class="container home-contact">
         <div>
           <h2 id="home-contact-title">Get in touch</h2>
@@ -174,6 +178,8 @@ const toolkit = coreSkills.slice(0, 8);
 .home-portrait img { display: block; width: 100%; height: auto; aspect-ratio: 1577 / 1718; object-fit: contain; }
 .home-portrait figcaption { margin-top: .75rem; color: var(--muted); font: .75rem/1.5 var(--mono); overflow-wrap: anywhere; }
 .home-band { padding-block: clamp(2.6rem, 6.5vw, 5.5rem); border-top: 1px solid var(--line); }
+[data-section-reveal] { position: relative; }
+.section-transition-accent { position: absolute; inset: 0 0 auto; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--blue), transparent); opacity: 0; transform-origin: center; }
 .home-band h2 { margin: 0; font-size: clamp(1.7rem, 4.1vw, 2.8rem); line-height: 1.1; letter-spacing: -.055em; }
 .home-section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .55rem 1.4rem; margin-bottom: clamp(1.15rem, 3vw, 2rem); }
 .home-journal .home-section-head { margin-bottom: 1rem; }
@@ -373,6 +379,11 @@ const toolkit = coreSkills.slice(0, 8);
         clearProps: 'opacity,transform',
       });
       tween.from(text, { ...motionPresets.reveal, duration: 0.45, opacity: 0.7, y: 8, stagger: motionPresets.stagger, immediateRender: false, clearProps: 'opacity,transform' }, 0.1);
+      const accent = section.querySelector('.section-transition-accent');
+      if (accent) {
+        tween.fromTo(accent, { scaleX: 0.15, opacity: 0 }, { scaleX: 1, opacity: 0.65, duration: 0.45, ease: 'power2.out', immediateRender: false }, 0);
+        tween.to(accent, { opacity: 0, duration: 0.6, ease: 'power2.inOut', clearProps: 'opacity,transform' }, 0.45);
+      }
       const focus = () => { revealed = true; tween.progress(1); tween.scrollTrigger?.kill(); };
       section.addEventListener('focusin', focus);
       return () => section.removeEventListener('focusin', focus);
