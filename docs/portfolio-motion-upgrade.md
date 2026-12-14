@@ -46,7 +46,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 30. Subtle interactive background
 - [x] 31. Animated navigation indicator
 - [x] 32. Seamless transitions between pages
-- [ ] 33. Animated mobile push drawer
+- [x] 33. Animated mobile push drawer
 - [ ] 34. Smooth dark/light theme switching
 - [ ] 35. Consistent motion across remaining pages
 - [ ] 36. Mobile and touch animation optimization
@@ -120,3 +120,5 @@ Task 30 verified: bounded ambient pointer tracking, reduced-motion reset, touch 
 Task 31 verified: navigation indicator hover, focus, current route and static fallbacks. Commit 32e7f43f6191ad90acacac2dad8797d5685463c5; Browser QA 49327706855 and deployment 49327706792 passed. Next: Task 32.
 
 Task 32 verified: general page-to-page crossfades and browser history with native reduced-motion and JavaScript-off fallbacks; existing portrait and project artwork transitions preserved. Commit 21f95f9ad3d3afe4fcecf67411871bc3b813873b; Browser QA 49329093244 and deployment 49329093345 passed. Next: Task 33.
+
+Task 33 verified: preserved push-aside page translation and native modal accessibility, added staggered mobile drawer links and footer entrances, tested Escape/close, focus return, route navigation, reduced motion, desktop and no-JavaScript fallbacks on both host configurations. Final fix 1b325a831e82ba5b5e28717bf06ade833ba97bd8; Browser QA 49336161622 and deployment 49336161360 passed. Next: Task 34.
