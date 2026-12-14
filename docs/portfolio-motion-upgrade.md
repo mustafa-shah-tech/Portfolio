@@ -51,7 +51,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 35. Consistent motion across remaining pages
 - [x] 36. Mobile and touch animation optimization
 - [x] 37. Reduced-motion and accessibility support
-- [ ] 38. Performance, loading speed and SEO testing
+- [x] 38. Performance, loading speed and SEO testing
 - [ ] 39. Automated and manual browser testing
 - [ ] 40. Production deployment and live verification
 
@@ -130,3 +130,5 @@ Task 35 verified: shared interior heading reveals, scoped motion and static fall
 Task 36 verified: native touch scrolling, bounded press feedback, coarse-pointer controls and reduced-motion browser coverage. Commit 6df035556e3d34c4d830fb9a43f333c915563bc6; deployment 49359219884 and Browser QA 49359219818 passed. Next: Task 37.
 
 Task 37 verified: keyboard skip focus, forced colors and live reduced-motion browser coverage. Commit 1456edf3982dbf875dd0827f23fe304d514b31e3; deployment 49360327938 and Browser QA 49360327940 passed. Manual screen-reader testing remains outstanding. Next: Task 38.
+
+Task 38 verified: d69b57ec94935a8caceeeaf825f8ff7c24faa047; deployment 49363600364 and Browser QA 49363600370 passed. Lighthouse mobile performance 93 GitHub / 94 Cloudflare, desktop 100 both; accessibility, best practices and SEO 100 all four audits. Robots and sitemap checks passed (27 URLs per host). Prior fix reduced mobile Projects CLS from .39518 to .10035. Local lab results only; production network and field INP remain unverified. Next: Task 39.
