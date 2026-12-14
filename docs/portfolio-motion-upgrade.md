@@ -29,7 +29,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 13. Smooth focus and depth reveal
 - [x] 14. Interactive 3D cursor tracking
 - [x] 15. Independent portrait and backdrop scroll parallax
-- [ ] 16. Shared portrait transition between Home and About
+- [x] 16. Shared portrait transition between Home and About
 - [ ] 17. Scroll-triggered section reveals
 - [ ] 18. Staggered text animations
 - [ ] 19. Multi-layer 3D parallax
@@ -88,3 +88,5 @@ Task 13 verified: focus reveal and filter cleanup, reduced motion and first-visi
 Task 14 verified: desktop cursor tilt, reset and reduced-motion cleanup. Commit ed0ecb36a4b4ddf1a4c346230516e8d51edc2d4e; Browser QA 49140771832 and deployment 49140771773 passed.
 
 Task 15 verified: independent scroll layers and static fallbacks. Commit 322a1e4442b2509251c59c4e26bf374d645e91b4; Browser QA 49145983076 and deployment 49145983112 passed.
+
+Task 16 verified: native bidirectional shared portrait transitions and reduced-motion fallback. Commit 2a58fd338c7a139387ef5a038d47317a8cb789f3; Browser QA 49196476670 and deployment 49196476783 passed.
