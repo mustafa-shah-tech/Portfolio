@@ -150,6 +150,38 @@ jobs:
               } finally {await context.close();}
             }
             console.log('Task 37 keyboard skip focus, forced colors and live motion preferences passed');
+            // Task 38: cold-context lab measurements and indexable-page metadata.
+            for(const width of [390,1440]){
+              for(const route of ['', 'about/', 'projects/', 'skills/', 'contact/']){
+                const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+                try {
+                  await context.addInitScript(()=>{
+                    window.audit={lcp:0,cls:0};
+                    new PerformanceObserver(list=>{for(const e of list.getEntries()) window.audit.lcp=e.startTime;}).observe({type:'largest-contentful-paint',buffered:true});
+                    new PerformanceObserver(list=>{for(const e of list.getEntries()) if(!e.hadRecentInput) window.audit.cls+=e.value;}).observe({type:'layout-shift',buffered:true});
+                  });
+                  const page=await context.newPage();
+                  const response=await page.goto(origin+base+route,{waitUntil:'load'});
+                  assert.equal(response.status(),200);
+                  await page.locator('html.controls-ready').waitFor({state:'attached'});
+                  await page.evaluate(()=>document.fonts.ready);
+                  await page.waitForTimeout(1200);
+                  const metrics=await page.evaluate(()=>{
+                    const nav=performance.getEntriesByType('navigation')[0];
+                    const resources=performance.getEntriesByType('resource');
+                    return {fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0,lcp:window.audit.lcp,cls:window.audit.cls,load:nav.loadEventEnd,jsBytes:resources.filter(r=>new URL(r.name).pathname.endsWith('.js')).reduce((sum,r)=>sum+r.encodedBodySize,0),title:document.title,description:document.querySelector('meta[name=description]')?.content,canonical:document.querySelector('link[rel=canonical]')?.href,robots:document.querySelector('meta[name=robots]')?.content,schema:[...document.querySelectorAll('script[type="application/ld+json"]')].map(e=>JSON.parse(e.textContent))};
+                  });
+                  console.log('TASK38_METRICS '+JSON.stringify({width,route,...metrics,schema:undefined}));
+                  assert.ok(metrics.fcp>0 && metrics.lcp>0,'Paint metrics missing');
+                  assert.ok(metrics.cls<=.25,'Excessive lab layout shift');
+                  assert.ok(metrics.jsBytes<=750000,'JavaScript transfer budget exceeded');
+                  assert.ok(metrics.title&&metrics.description&&metrics.canonical&&metrics.robots.startsWith('index'));
+                  assert.equal(new URL(metrics.canonical).pathname,base+route);
+                  assert.ok(metrics.schema.some(s=>s['@graph']?.some(n=>n['@type']==='Person')));
+                } finally {await context.close();}
+              }
+            }
+            console.log('Task 38 lab performance and SEO checks passed');
             for (const reducedMotion of ['no-preference','reduce']) {
               const introContext=await browser.newContext({viewport:{width:1280,height:900},reducedMotion});
               await introContext.addInitScript(()=>{
