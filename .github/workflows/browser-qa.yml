@@ -366,6 +366,33 @@ jobs:
               }finally{await context.close();}
             }
             console.log('Interactive project card tilt and reset passed');
+            for(const [width,reducedMotion] of [[1440,'no-preference'],[1440,'reduce'],[390,'no-preference']]){
+              const context=await browser.newContext({viewport:{width,height:900},reducedMotion,hasTouch:width===390});
+              try{
+                const page=await context.newPage();
+                for(const [route,selector] of [['','.home-project'],['projects/','.project-tile']]){
+                  await page.goto(origin+base+route,{waitUntil:'load'});
+                  const card=page.locator(selector).first();
+                  await card.scrollIntoViewIfNeeded();
+                  await page.waitForTimeout(1600);
+                  const pattern=card.locator('.project-mark__pattern');
+                  const mark=card.locator('.project-mark__letters, .project-mark img').first();
+                  const scale=el=>el.evaluate(e=>{const t=getComputedStyle(e).transform;return t==='none'?1:new DOMMatrix(t).a;});
+                  const bounds=await card.boundingBox();
+                  assert.ok(bounds);
+                  await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+                  await page.waitForTimeout(700);
+                  const active=width>900&&reducedMotion==='no-preference';
+                  assert.ok(Math.abs(await scale(pattern)-(active?1.12:1))<.015);
+                  assert.ok(Math.abs(await scale(mark)-(active?1.08:1))<.015);
+                  await page.mouse.move(0,0);
+                  await page.waitForTimeout(700);
+                  assert.ok(Math.abs(await scale(pattern)-1)<.015);
+                  assert.ok(Math.abs(await scale(mark)-1)<.015);
+                }
+              }finally{await context.close();}
+            }
+            console.log('Animated project thumbnails and static fallbacks passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
