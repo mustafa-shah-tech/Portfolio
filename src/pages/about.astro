@@ -22,10 +22,10 @@ const linkedIn = socialLinks.find((social) => social.label === 'LinkedIn')?.href
         </div>
       </div>
       <figure class="about-portrait">
-        <img src={`${base}portrait.webp`}
-          srcset={`${base}portrait-small.webp 400w, ${base}portrait.webp 720w`}
+        <img data-shared-portrait src={`${base}portrait-transparent-800.webp`}
+          srcset={`${base}portrait-transparent-400.webp 400w, ${base}portrait-transparent-800.webp 800w, ${base}portrait-transparent-1200.webp 1200w`}
           sizes="(max-width: 520px) calc(100vw - 60px), 355px"
-          alt="Mustafa Shah" width="720" height="891" decoding="async" />
+          alt="Mustafa Shah" width="1577" height="1718" decoding="async" />
       </figure>
     </header>
 
@@ -74,7 +74,7 @@ const linkedIn = socialLinks.find((social) => social.label === 'LinkedIn')?.href
 .about-heading h1 span { color: var(--teal); }
 .about-occupation { margin: .9rem 0 0; font-weight: 600; font-size: clamp(1.05rem, 2.4vw, 1.45rem); }
 .about-portrait { width: clamp(12rem, 29vw, 23.5rem); margin: 0; padding: .65rem; border: 1px solid var(--line); border-top: 2px solid var(--teal); background: var(--surface); }
-.about-portrait img { display: block; width: 100%; height: auto; aspect-ratio: 720 / 891; object-fit: cover; }
+.about-portrait img { display: block; width: 100%; height: auto; aspect-ratio: 1577 / 1718; object-fit: contain; }
 .about-products { margin: 0 0 .9rem; }
 .about-products > div { padding-bottom: .75rem; }
 .about-products dt { font-weight: 600; }
