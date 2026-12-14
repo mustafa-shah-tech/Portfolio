@@ -134,3 +134,21 @@ main:focus { outline: none; }
   .nav-shell .brand { font-size: 1rem; }
   .nav-shell .brand svg { width: 46px; }
 }
+
+/* Task 24: independent visual layers; GSAP owns the card transform. */
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.home-project, .project-tile) {
+    transition: border-color 280ms ease, box-shadow 280ms ease;
+  }
+  :is(.home-project-copy, .project-copy) {
+    transition: translate 280ms cubic-bezier(.2,.75,.25,1);
+  }
+  :is(.home-project, .project-tile):hover {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--teal) 28%, transparent),
+      0 12px 28px rgba(0,0,0,.18), 0 3px 8px rgba(0,0,0,.12);
+  }
+  :is(.home-project, .project-tile):hover :is(.home-project-copy, .project-copy) {
+    translate: 0 -3px;
+  }
+}
