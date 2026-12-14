@@ -37,7 +37,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 21. Cinematic section transitions
 - [x] 22. Interactive 3D project cards
 - [x] 23. Animated project thumbnails
-- [ ] 24. Layered card hover effects
+- [x] 24. Layered card hover effects
 - [ ] 25. Horizontal scrolling project showcase
 - [ ] 26. Smooth project-to-case-study transitions
 - [ ] 27. Magnetic buttons
@@ -104,3 +104,5 @@ Task 21 verified: cinematic section accents, cleanup and reduced motion. Commit 
 Task 22 verified: interactive project card tilt, reset and reduced-motion cleanup. Fix 6e95374e33a200667ebcf6dc239af15ba6c2af71; Browser QA 49270643437 and deployment 49270643404 passed.
 
 Task 23 verified: thumbnail zoom, reset and static fallbacks; commit 9a3b679e1e2e70af417e2507479b83d026ad8fc1, Browser QA 49274427588 and deployment 49274427824 passed.
+
+Task 24 verified: layered shadows, content lift, reset and static fallbacks; commit 480b80345f5c145e10b15304b2f84b469200b13b, Browser QA 49300037782 and deployment 49300037744 passed.
