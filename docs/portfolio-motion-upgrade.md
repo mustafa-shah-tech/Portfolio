@@ -35,7 +35,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 19. Multi-layer 3D parallax
 - [x] 20. Scroll progress indicator
 - [x] 21. Cinematic section transitions
-- [ ] 22. Interactive 3D project cards
+- [x] 22. Interactive 3D project cards
 - [ ] 23. Animated project thumbnails
 - [ ] 24. Layered card hover effects
 - [ ] 25. Horizontal scrolling project showcase
@@ -100,3 +100,5 @@ Task 19 verified: independent geometric depth layers and static fallbacks. Commi
 Task 20 verified: global scroll progress on mobile and desktop. Commit 19772bd75c73c74d9cc489fd3125f51455b22d53; Browser QA 49250721140 and deployment 49250721130 passed.
 
 Task 21 verified: cinematic section accents, cleanup and reduced motion. Commit a755fad119d2f28967517ff8cf8dd57f2c9e478b; Browser QA 49253228231 and deployment 49253228226 passed.
+
+Task 22 verified: interactive project card tilt, reset and reduced-motion cleanup. Fix 6e95374e33a200667ebcf6dc239af15ba6c2af71; Browser QA 49270643437 and deployment 49270643404 passed.
