@@ -32,6 +32,27 @@ jobs:
       - run: npm run build
       - run: npm install --prefix /tmp/portfolio-qa --no-save --package-lock=false playwright@1.56.1
       - run: /tmp/portfolio-qa/node_modules/.bin/playwright install chromium
+      - name: Lighthouse mobile and desktop audits
+        run: |
+          npm run preview -- --host 127.0.0.1 &
+          BASE=/Portfolio/
+          if [ "$PORTFOLIO_HOST" = cloudflare ]; then BASE=/; fi
+          URL="http://127.0.0.1:4321${BASE}"
+          for i in $(seq 1 60); do
+            if curl -fsS "$URL" >/dev/null; then break; fi
+            sleep 1
+          done
+          export CHROME_PATH="$(node --input-type=module -e "import { chromium } from '/tmp/portfolio-qa/node_modules/playwright/index.mjs'; console.log(chromium.executablePath())")"
+          mkdir -p lighthouse-reports
+          npx --yes lighthouse@12.8.2 "$URL" --chrome-flags="--headless --no-sandbox" --output=json --output-path=lighthouse-reports/mobile.json --quiet
+          npx --yes lighthouse@12.8.2 "$URL" --preset=desktop --chrome-flags="--headless --no-sandbox" --output=json --output-path=lighthouse-reports/desktop.json --quiet
+          node --input-type=module -e "import fs from 'node:fs'; for(const device of ['mobile','desktop']){const r=JSON.parse(fs.readFileSync('lighthouse-reports/'+device+'.json')); if(r.runtimeError) throw Error(r.runtimeError.message); console.log('TASK38_LIGHTHOUSE',device,JSON.stringify(Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score])))); if(r.categories.seo.score<0.9) throw Error('SEO score below 90');}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-${{ matrix.host }}
+          path: lighthouse-reports/
+          if-no-files-found: ignore
       - run: |
           npm run preview -- --host 127.0.0.1 &
           node --input-type=module <<'JS'
@@ -182,6 +203,30 @@ jobs:
               }
             }
             console.log('Task 38 lab performance and SEO checks passed');
+            const publicOrigin=process.env.PORTFOLIO_HOST==='cloudflare'?'https://portfolio.musstafashah.workers.dev':'https://mustafa-shah-tech.github.io';
+            const robotsResponse=await fetch(origin+base+'robots.txt');
+            assert.ok(robotsResponse.ok);
+            const robots=await robotsResponse.text();
+            assert.ok(robots.includes('Sitemap: '+publicOrigin+base+'sitemap-index.xml'));
+            const indexResponse=await fetch(origin+base+'sitemap-index.xml');
+            assert.ok(indexResponse.ok);
+            const index=await indexResponse.text();
+            const locations=xml=>[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+            const children=locations(index);
+            assert.ok(children.length);
+            const urls=[];
+            for(const child of children){
+              const url=new URL(child);
+              assert.equal(url.origin,publicOrigin);
+              assert.ok(url.pathname.startsWith(base));
+              const response=await fetch(origin+url.pathname);
+              assert.ok(response.ok);
+              urls.push(...locations(await response.text()));
+            }
+            for(const route of ['', 'about/', 'projects/', 'skills/', 'contact/']) assert.ok(urls.includes(publicOrigin+base+route),'Missing sitemap route '+route);
+            assert.ok(urls.every(url=>new URL(url).origin===publicOrigin&&!/\/404(?:\.html)?\/?$/.test(new URL(url).pathname)));
+            console.log('Task 38 robots and sitemap checks passed',urls.length);
+
             for (const reducedMotion of ['no-preference','reduce']) {
               const introContext=await browser.newContext({viewport:{width:1280,height:900},reducedMotion});
               await introContext.addInitScript(()=>{
