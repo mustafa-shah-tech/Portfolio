@@ -355,15 +355,19 @@ const toolkit = coreSkills.slice(0, 8);
         revealed = true;
         return;
       }
-      const tween = gsap.from(section, {
+      const text = section.querySelectorAll('.home-section-head > h2, .home-section-head > a, .home-profile h2, .home-profile p, .home-contact h2, .home-contact p');
+      const tween = gsap.timeline({
+        scrollTrigger: { trigger: section, start: 'top 90%', once: true },
+        onStart: () => { revealed = true; },
+      });
+      tween.from(section, {
         ...motionPresets.reveal,
         opacity: 0.65,
         y: 16,
         immediateRender: false,
         clearProps: 'opacity,transform',
-        onStart: () => { revealed = true; },
-        scrollTrigger: { trigger: section, start: 'top 90%', once: true },
       });
+      tween.from(text, { ...motionPresets.reveal, duration: 0.45, opacity: 0.7, y: 8, stagger: motionPresets.stagger, immediateRender: false, clearProps: 'opacity,transform' }, 0.1);
       const focus = () => { revealed = true; tween.progress(1); tween.scrollTrigger?.kill(); };
       section.addEventListener('focusin', focus);
       return () => section.removeEventListener('focusin', focus);
