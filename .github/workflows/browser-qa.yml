@@ -53,6 +53,37 @@ jobs:
 
           console.log('Testing', routes.length, 'routes');
           try {
+            for (const width of [390,1440]) {
+              for (const reducedMotion of ['no-preference','reduce']) {
+                const context=await browser.newContext({viewport:{width,height:900},colorScheme:'dark',reducedMotion});
+                try {
+                  const page=await context.newPage();
+                  await page.goto(origin+base,{waitUntil:'load'});
+                  await page.locator('html.controls-ready').waitFor({state:'attached'});
+                  const toggle=page.locator('#theme-toggle');
+                  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+                  const background=()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor);
+                  assert.equal(await background(),'rgb(13, 22, 35)');
+                  await toggle.click();
+                  assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+                  assert.equal(await toggle.getAttribute('aria-label'),'Switch to dark theme');
+                  assert.equal(await page.evaluate(()=>localStorage.getItem('portfolio-theme')),'light');
+                  const duration=await page.evaluate(()=>parseFloat(getComputedStyle(document.documentElement).transitionDuration));
+                  assert.equal(duration>0.1,reducedMotion==='no-preference');
+                  await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(245, 247, 252)');
+                  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.moon-icon')).opacity==='1');
+                  await page.reload({waitUntil:'load'});
+                  assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+                  await page.goto(origin+base+'about/',{waitUntil:'load'});
+                  await page.locator('html.controls-ready').waitFor({state:'attached'});
+                  assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+                  await toggle.click();
+                  await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(13, 22, 35)');
+                  assert.equal(await toggle.getAttribute('aria-label'),'Switch to light theme');
+                } finally { await context.close(); }
+              }
+            }
+            console.log('Task 34 theme switching, persistence and reduced motion passed');
             for (const reducedMotion of ['no-preference','reduce']) {
               const introContext=await browser.newContext({viewport:{width:1280,height:900},reducedMotion});
               await introContext.addInitScript(()=>{
