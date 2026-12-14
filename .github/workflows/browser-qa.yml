@@ -791,7 +791,7 @@ jobs:
                 const link=drawer.locator('.drawer-links a').first();
                 const reveal=await link.evaluate(el=>({opacity:Number(getComputedStyle(el).opacity),transform:getComputedStyle(el).transform}));
                 assert.ok(reveal.opacity>.98,'Drawer links are visible');
-                assert.ok(reveal.transform==='none'||Math.abs(new DOMMatrix(reveal.transform).m41)<.5,'Drawer link entrance settles: '+reveal.transform);
+                assert.ok(await link.evaluate(el=>{const t=getComputedStyle(el).transform;return t==='none'||Math.abs(new DOMMatrix(t).m41)<.5;}),'Drawer link entrance settles: '+reveal.transform);
                 const controls=drawer.locator('button:not([disabled]),a[href]');
                 assert.ok(await controls.count()>1);
                 await page.keyboard.press('Escape');
