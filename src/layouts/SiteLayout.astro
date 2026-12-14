@@ -123,6 +123,10 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     <meta name="twitter:image:alt" content={siteMetadata.socialImageAlt} />
     {!noIndex && <script type="application/ld+json" set:html={schemaJson} />}
     <title>{title}</title>
+    <style is:inline>
+      .reading-progress { position: fixed; inset: 0 0 auto; height: 3px; z-index: 100; pointer-events: none; }
+      .reading-progress span { display: block; width: 100%; height: 100%; background: var(--blue, #3984ed); transform: scaleX(0); transform-origin: left center; }
+    </style>
     {(Astro.url.pathname === base || Astro.url.pathname === base + 'about/') && <style is:inline>
       @view-transition { navigation: auto; }
       @media (prefers-reduced-motion: no-preference) {
@@ -169,6 +173,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     </script>
   </head>
   <body>
+    <div class="reading-progress" aria-hidden="true"><span></span></div>
     <div class="site-page">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
@@ -353,6 +358,34 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
         });
         // Keep the ordinary links visible if modal dialogs are unavailable.
         root.classList.add('drawer-ready');
+      }
+      const progress = document.querySelector<HTMLElement>('.reading-progress span');
+      if (progress) {
+        let pending = 0;
+        const update = () => {
+          pending = 0;
+          const range = root.scrollHeight - root.clientHeight;
+          const fraction = range > 0 ? Math.max(0, Math.min(1, window.scrollY / range)) : 0;
+          progress.style.transform = `scaleX(${fraction})`;
+        };
+        const schedule = () => { if (!pending) pending = requestAnimationFrame(update); };
+        const observer = new ResizeObserver(schedule);
+        const start = () => {
+          window.addEventListener('scroll', schedule, { passive: true });
+          window.addEventListener('resize', schedule);
+          observer.observe(document.body);
+          update();
+        };
+        const stop = () => {
+          window.removeEventListener('scroll', schedule);
+          window.removeEventListener('resize', schedule);
+          observer.disconnect();
+          if (pending) cancelAnimationFrame(pending);
+          pending = 0;
+        };
+        window.addEventListener('pagehide', stop);
+        window.addEventListener('pageshow', start);
+        start();
       }
       root.classList.add('controls-ready');
       import('../lib/smooth-scroll').then(({ setupSmoothScroll }) => setupSmoothScroll()).catch(() => { /* Native scrolling remains available. */ });
