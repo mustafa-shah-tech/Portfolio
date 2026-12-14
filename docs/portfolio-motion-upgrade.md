@@ -53,7 +53,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 37. Reduced-motion and accessibility support
 - [x] 38. Performance, loading speed and SEO testing
 - [ ] 39. Automated and manual browser testing
-- [ ] 40. Production deployment and live verification
+- [x] 40. Production deployment and live verification
 
 Task 01 source audit complete. Runtime performance baseline remains an open verification item for Task 38. Next: Task 02. Update this checklist only after relevant verification; report outstanding limitations.
 
@@ -136,3 +136,5 @@ Task 38 verified: d69b57ec94935a8caceeeaf825f8ff7c24faa047; deployment 493636003
 Task 39 automated verification: b701a9428b8ed27e4e76911e2a9d6c9bb58cdfcd; deployment 49364733393 and Browser QA 49364733368 passed. All six engine/host jobs passed, 36 configurations and 972 route checks. Manual physical-device, screen-reader and screenshot visual review remain pending; do not mark Task 39 complete until recorded. Direct production endpoint retrieval from assistant web tool was unavailable; this does not establish downtime.
 
 Manual verification report (2026-12-14): user reports all six checks not verified: desktop dark/light themes; mobile push drawer/navigation; project demonstrations/filtering; keyboard navigation/focus; screen reader; physical mobile device. Automated evidence remains valid but does not substitute for manual verification. Tasks 39 and 40 remain unchecked.
+
+Task 40 verified: commit 6a19357f0b87fea169a06bc0ad25303f599d2883; deployment 49366952443, Browser QA 49366952300 and Production QA 49367173589 passed. Both hosts returned HTTP 200 for robots and both sitemap files; 108 live route checks passed. Live Lighthouse performance GitHub mobile 96 desktop 100, Cloudflare mobile 93 desktop 99; accessibility, best practices and SEO 100 in all four audits. Task 39 remains unchecked: all six user manual checks unverified. Physical devices, manual screen-reader and visual inspection, and real-user INP remain unverified. Production QA run 49366980099 skipped; subsequent run passed.
