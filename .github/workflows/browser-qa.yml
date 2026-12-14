@@ -685,6 +685,46 @@ jobs:
               }finally{await context.close();}
             }
             console.log('Ambient background pointer bounds, reduced-motion reset, touch, no-JS and navigation passed');
+            for(const [width,reducedMotion,hasTouch,javaScriptEnabled] of [[1440,'no-preference',false,true],[1440,'reduce',false,true],[390,'no-preference',true,true],[1440,'no-preference',false,false]]) {
+              const context=await browser.newContext({viewport:{width,height:900},reducedMotion,hasTouch,isMobile:hasTouch,javaScriptEnabled});
+              try {
+                const page=await context.newPage();
+                await page.goto(origin+base,{waitUntil:'load'});
+                const nav=page.locator('.nav-links');
+                const current=nav.locator('a[aria-current]');
+                assert.equal(await current.count(),1);
+                const state=()=>nav.evaluate(el=>({ready:el.classList.contains('indicator-ready'),x:parseFloat(el.style.getPropertyValue('--nav-indicator-x')),w:parseFloat(el.style.getPropertyValue('--nav-indicator-width'))}));
+                if(width>900&&reducedMotion==='no-preference'&&javaScriptEnabled){
+                  await page.locator('.nav-links.indicator-ready').waitFor();
+                  await page.evaluate(()=>document.fonts.ready);
+                  const initial=await state();
+                  assert.ok(initial.w>0);
+                  const other=nav.locator('a:not([aria-current])').first();
+                  await other.hover();
+                  await page.waitForTimeout(350);
+                  const moved=await state();
+                  assert.ok(Math.abs(moved.x-initial.x)>5,'Indicator follows hovered link');
+                  await page.mouse.move(0,200);
+                  await page.waitForTimeout(350);
+                  assert.ok(Math.abs((await state()).x-initial.x)<2,'Indicator returns to current link');
+                  await other.focus();
+                  assert.ok(Math.abs((await state()).x-initial.x)>5,'Indicator follows keyboard focus');
+                  await page.emulateMedia({reducedMotion:'reduce'});
+                  await page.waitForTimeout(200);
+                  assert.equal((await state()).ready,false);
+                  assert.ok((await current.evaluate(el=>getComputedStyle(el).textDecorationLine)).includes('underline'));
+                  await page.emulateMedia({reducedMotion:'no-preference'});
+                  await page.locator('.nav-links.indicator-ready').waitFor();
+                  await other.click();
+                  await page.waitForLoadState('load');
+                  assert.equal(await page.locator('.nav-links a[aria-current]').count(),1);
+                }else{
+                  assert.equal((await state()).ready,false);
+                  if(width>900)assert.ok((await current.evaluate(el=>getComputedStyle(el).textDecorationLine)).includes('underline'));
+                }
+              }finally{await context.close();}
+            }
+            console.log('Navigation indicator hover, focus, current route and static fallbacks passed');
             const lifecycle = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference',hasTouch:false});
             const p = await lifecycle.newPage();
             p.setDefaultTimeout(5000);
