@@ -1,3 +1,4 @@
+import { deploymentStatus, deploymentsPage } from './deployments.mjs';
 import { reviewPublish, commitPublish, readSource, publishPage, publishScript } from './publish.mjs';
 import { analytics, analyticsPage } from './analytics.mjs';
 import { originalSeo, validateSeo, seoPreview, seoPage, seoScript } from './seo.mjs';
@@ -120,6 +121,13 @@ return {async fetch(req,env) {
         await sql('INSERT INTO publish_history VALUES(?,?,?,?) ON CONFLICT(subject) DO UPDATE SET commit_sha=excluded.commit_sha,file_sha=excluded.file_sha,payload=excluded.payload',subject,result.commit,result.fileSha,row.payload).run();
         return json(200,result);
       }catch{return response(409,'Publish not confirmed; inspect repository before retrying');}
+    }
+    if(['/admin/deployments','/api/deployments'].includes(url.pathname)){
+      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
+      const data=await deploymentStatus(network);
+      return url.pathname==='/api/deployments'?response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'}):response(200,deploymentsPage(data),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
     if(['/admin/analytics','/api/analytics'].includes(url.pathname)){
       if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
