@@ -15,8 +15,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Generate local content counts
+        run: node admin-auth/generate-counts.mjs
       - name: Dedicated OAuth security regression tests
-        run: node --test tests/admin-auth.test.mjs
+        run: node --test tests/admin-auth.test.mjs tests/admin-overview.test.mjs
       - run: npm ci
       - name: Install local runtime
         run: npm install --prefix /tmp/admin-auth-runtime --no-save --package-lock=false wrangler@4.173.1
@@ -49,4 +51,6 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/auth/rotate" -H "Origin: $base")" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' "$base/auth/logout")" = 405
           if grep -q 'Falling back to' /tmp/admin-auth-worker.log; then exit 1; fi
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/api/overview")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/admin")" = 401
           echo "Local Worker and D1 security smoke checks passed"

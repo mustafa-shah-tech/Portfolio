@@ -11,3 +11,7 @@ Run dedicated tests with `node --test tests/admin-auth.test.mjs` from the reposi
 ## Session and authorization (Task 74)
 
 GET /auth/session returns a session-bound X-CSRF-Token header only to authenticated owners. Send that header and the exact local Origin on POST /auth/logout or POST /auth/rotate. Rotation atomically replaces the hashed session identifier, invalidates the old cookie and CSRF token, and never extends the original one-hour expiry. Reauthentication revokes the prior browser session. No CORS is enabled; cross-site login initiation and mutation requests are rejected when Fetch Metadata is present. The local HTTP-only cookie limitation remains intentional; do not deploy or tunnel this service. CI pins Wrangler 4.173.1 and rejects compatibility-date fallback. No changes to public hosting.
+
+## Task 75 overview
+
+Before starting Wrangler, run `node admin-auth/generate-counts.mjs` from the repository root (Node 24). After login, navigate to http://127.0.0.1:8787/admin for the authenticated read-only overview or /api/overview for JSON. Counts use the existing local TypeScript records and Markdown files; regenerate after article changes. Without generation, article count is unavailable, not zero. Deployment cards query public GitHub workflow records with no credentials; failures or rate limits show unavailable. Cloudflare deployment status is not inferred from QA. The original standalone admin-preview remains an unauthenticated design fixture, not an admin service.

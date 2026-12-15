@@ -1,3 +1,4 @@
+import { overview, overviewPage } from './overview.mjs';
 const origin = 'http://127.0.0.1:8787';
 const redirect = origin + '/auth/callback';
 const random = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2,'0')).join('');
@@ -62,6 +63,14 @@ return {async fetch(req,env) {
       res.headers.append('Set-Cookie',setCookie('oauth_state','',0));
       res.headers.append('Set-Cookie',setCookie('admin_session',session,3600));
       return res;
+    }
+    if(['/admin','/admin/','/api/overview'].includes(url.pathname)) {
+      if(req.method!=='GET') return response(405,'Method not allowed',{Allow:'GET'});
+      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site'))) return response(403,'Invalid origin');
+      if(!await authorize()) return response(401,'Unauthorized');
+      const data=await overview(network);
+      if(url.pathname==='/api/overview') return response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
+      return response(200,overviewPage(data),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
     if(url.pathname==='/auth/session' && req.method==='GET') {
       const auth=await authorize();
