@@ -1,3 +1,4 @@
+import { originalCv, validateCv, cvPreview, cvPage, cvScript } from './cv.mjs';
 import { originalContact, validateContact, contactPreview, contactPage, contactScript } from './contact.mjs';
 import { approvedCertificates, originalCertificates, validateCertificates, certificatesPreview, certificatesPage, certificatesScript } from './certificates.mjs';
 import { originalHistory, validateHistory, historyPreview, historyPage, historyScript } from './history.mjs';
@@ -70,6 +71,29 @@ return {async fetch(req,env) {
       res.headers.append('Set-Cookie',setCookie('oauth_state','',0));
       res.headers.append('Set-Cookie',setCookie('admin_session',session,3600));
       return res;
+    }
+    if(['/admin/cv','/admin/cv.js','/api/cv','/api/cv/preview','/api/cv/draft','/api/cv/export'].includes(url.pathname)){
+      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
+      const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
+      if(req.method!==(action?'POST':'GET'))return response(405,'Method not allowed',{Allow:action?'POST':'GET'});
+      if(url.pathname==='/admin/cv')return response(200,cvPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      if(url.pathname==='/admin/cv.js')return response(200,cvScript,{'Content-Type':'text/javascript; charset=utf-8'});
+      if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
+      const row=await sql('SELECT payload,revision FROM cv_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();
+      const revision=row?.revision??0;
+      if(url.pathname==='/api/cv/export')return row?response(200,JSON.stringify(validateCv(JSON.parse(row.payload))),{'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="cv-draft.json"'}):response(404,'Save a draft first');
+      if(!action)return json(200,{cv:row?validateCv(JSON.parse(row.payload)):originalCv,revision});
+      let body,cv;
+      try{body=await readBody(req);if(!body||Object.keys(body).length!==2||!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Invalid revision or request');cv=validateCv(body.cv);}catch(e){return json(400,{error:e.message});}
+      if(body.revision!==revision)return json(409,{error:'Draft changed; reload'});
+      const preview=cvPreview(cv);
+      if(url.pathname.endsWith('/preview'))return json(200,{preview,revision});
+      const saved=revision===0?
+        await sql('INSERT INTO cv_drafts(subject,payload,revision,updated) VALUES(?,?,1,?) ON CONFLICT(subject) DO NOTHING RETURNING revision',env.ADMIN_GOOGLE_SUB,JSON.stringify(cv),now).first():
+        await sql('UPDATE cv_drafts SET payload=?,revision=revision+1,updated=? WHERE subject=? AND revision=? RETURNING revision',JSON.stringify(cv),now,env.ADMIN_GOOGLE_SUB,revision).first();
+      return saved?json(200,{preview,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
     if(['/admin/contact','/admin/contact.js','/api/contact','/api/contact/preview','/api/contact/draft'].includes(url.pathname)){
       if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');

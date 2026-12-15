@@ -43,3 +43,7 @@ Apply local migrations and open /admin/certificates after sign-in. The editor st
 ## Task 82 contact and social drafts
 
 Apply local migrations and open /admin/contact after sign-in. Edit the nine existing contact channels and boolean visible flags. Platform-specific HTTPS profile URLs are validated without network requests. Hidden values are excluded from the proposed public preview, not deleted from the current website, CV, metadata or repository history. Drafts are owner scoped, revision controlled and previewed in a sandboxed iframe. No publication; actual removal of public contact data requires a future reviewed publishing workflow. Run `node --test tests/admin-contact.test.mjs`.
+
+## Task 83 CV drafts
+
+Apply local migrations and sign in. Open /admin/cv; edit only summary and developmentNote. Save then download cv-draft.json through the authenticated export. With the existing ReportLab and pypdf dependencies installed, run `python scripts/preview-cv-draft.py /path/to/cv-draft.json` locally. It reuses the existing generator, verifies one/two pages and the exact approved links, and prints a private temporary directory containing both PDFs. Open them locally for visual review. The Worker cannot execute Python; this is an explicit local handoff. No automatic publishing or public PDF overwrite. Review factual claims before publishing. Remove the temporary files when finished.

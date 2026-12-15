@@ -67,6 +67,13 @@ jobs:
               print(name, count, 'pages; text and email link verified')
           PY
 
+      - name: Verify isolated CV draft export
+        run: |
+          node --input-type=module -e 'import {originalCv} from "./admin-auth/cv.mjs"; console.log(JSON.stringify(originalCv))' > /tmp/cv-draft-test.json
+          /tmp/cv-venv/bin/python scripts/preview-cv-draft.py /tmp/cv-draft-test.json
+          printf '{"summary":"test","developmentNote":"test","name":"invalid"}' > /tmp/cv-invalid.json
+          if /tmp/cv-venv/bin/python scripts/preview-cv-draft.py /tmp/cv-invalid.json; then exit 1; fi
+
       - name: Upload CV previews
         uses: actions/upload-artifact@v4
         with:
