@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { createHash } from 'node:crypto';
+import { originalCv } from '../admin-auth/cv.mjs';
+import { createWorker } from '../admin-auth/worker.mjs';
+import { replaceNarrative,reviewPublish,commitPublish } from '../admin-auth/publish.mjs';
+const source=readFileSync(new URL('../src/data/profile.ts',import.meta.url),'utf8');
+const draft={...originalCv,summary:'Synthetic test with "quotes" and an apostrophe \u0027'};
+const sha='a'.repeat(40),nextSha='b'.repeat(40);
+function file(text=source,s=sha){return {path:'src/data/profile.ts',type:'file',encoding:'base64',sha:s,content:Buffer.from(text).toString('base64')};}
+test('restricted publishing rejects unrelated fields and changed source',()=>{
+ const next=replaceNarrative(source,originalCv,draft);
+ assert.ok(next.includes(JSON.stringify(draft.summary)));
+ assert.equal(next.replace(JSON.stringify(draft.summary),"'"+originalCv.summary+"'"),source);
+ assert.throws(()=>replaceNarrative(source,originalCv,{...draft,name:'Other'}));
+ assert.throws(()=>replaceNarrative(source.replace(originalCv.summary,'changed'),originalCv,draft));
+});
+test('publishing checks remote SHA and uses fixed server-side credential and path',async()=>{
+ const calls=[];const network=async(url,opts)=>{calls.push({url,opts});return Response.json(opts.method==='PUT'?{commit:{sha:nextSha},content:{sha:nextSha}}:file());};
+ const review=await reviewPublish(network,'test-credential',draft);
+ assert.equal((await commitPublish(network,'test-credential',review)).commit,nextSha);
+ assert.equal(calls[2].url,'https://api.github.com/repos/mustafa-shah-tech/Portfolio/contents/src/data/profile.ts');
+ assert.equal(calls[2].opts.headers.Authorization,'Bearer test-credential');
+ assert.equal(JSON.parse(calls[2].opts.body).sha,sha);
+ assert.equal(JSON.parse(calls[2].opts.body).branch,'main');
+ await assert.rejects(()=>commitPublish(async()=>Response.json(file(source,nextSha)),'test-credential',review),/Remote changed/);
+});
+test('owner-only review, explicit approval, single use, rollback and CSRF',async()=>{
+ const db=new DatabaseSync(':memory:');
+ for(const n of ['0001_auth.sql','0009_cv_drafts.sql','0012_publish_reviews.sql'])db.exec(readFileSync(new URL('../admin-auth/migrations/'+n,import.meta.url),'utf8'));
+ const session='f'.repeat(64),hash=x=>createHash('sha256').update(x).digest('hex');
+ db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash(session),'owner',Math.floor(Date.now()/1000)+3600);
+ db.prepare('INSERT INTO cv_drafts(subject,payload,revision,updated) VALUES(?,?,1,0)').run('owner',JSON.stringify(draft));
+ const env={GOOGLE_CLIENT_ID:'client',GOOGLE_CLIENT_SECRET:'secret',ADMIN_GOOGLE_SUB:'owner',GITHUB_PUBLISH_TOKEN:'test-credential',DB:{prepare(q){return{bind(...args){return{first:async()=>db.prepare(q).get(...args),run:async()=>db.prepare(q).run(...args)}}}}}};
+ let current=source,currentSha=sha,writes=0,calls=0;
+ const worker=createWorker(async(url,opts)=>{calls++;if(opts.method==='PUT'){const p=JSON.parse(opts.body);assert.equal(p.sha,currentSha);current=Buffer.from(p.content,'base64').toString();currentSha=(++writes===1?'b':'c').repeat(40);return Response.json({commit:{sha:currentSha},content:{sha:currentSha}});}return Response.json(file(current,currentSha));});
+ const origin='http://127.0.0.1:8787',headers={Cookie:'admin_session='+session,Origin:origin,'X-CSRF-Token':hash('portfolio-admin-csrf:v1:'+session),'Content-Type':'application/json'};
+ const req=(action,body={},h=headers)=>worker.fetch(new Request(origin+'/api/publish/'+action,{method:'POST',headers:h,body:JSON.stringify(body)}),env);
+ assert.equal((await req('review',{},{})).status,401);
+ assert.equal((await req('review',{}, {...headers,'X-CSRF-Token':'bad'})).status,403);
+ assert.equal(calls,0);
+ const review=await (await req('review')).json();
+ assert.equal(review.before,source);
+ assert.equal((await req('commit',{id:review.id,approved:false})).status,400);
+ assert.equal((await req('commit',{id:review.id,approved:true})).status,200);
+ assert.equal((await req('commit',{id:review.id,approved:true})).status,409);
+ const rollback=await (await req('rollback-review')).json();
+ assert.equal(rollback.after,source);
+ assert.equal((await req('commit',{id:rollback.id,approved:true})).status,200);
+ assert.equal(current,source);assert.equal(writes,2);
+ delete env.GITHUB_PUBLISH_TOKEN;
+ assert.equal((await req('review')).status,503);
+});
