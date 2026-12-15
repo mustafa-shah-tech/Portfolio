@@ -197,7 +197,7 @@ jobs:
                   assert.ok(metrics.cls<=.25,'Excessive lab layout shift');
                   assert.ok(metrics.jsBytes<=750000,'JavaScript transfer budget exceeded');
                   assert.ok(metrics.title&&metrics.description&&metrics.canonical&&metrics.robots.startsWith('index'));
-                  assert.equal(new URL(metrics.canonical).pathname,base+route);
+                  assert.equal(metrics.canonical,'https://mustafa-shah-tech.github.io/Portfolio/'+route);
                   assert.ok(metrics.schema.some(s=>s['@graph']?.some(n=>n['@type']==='Person')));
                 } finally {await context.close();}
               }
