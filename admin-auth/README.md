@@ -23,3 +23,7 @@ Apply local migrations before startup. Sign in and open /admin/projects via the 
 ## Task 77 blog drafts
 
 Run `node admin-auth/generate-blog.mjs` after changing published Markdown, then apply local D1 migrations. Sign in and open /admin/blog. Edit existing articles with constrained YAML frontmatter (plain/quoted scalars, flow-list tags and optional project mapping); unsupported YAML is rejected. Preview escapes raw HTML and displays headings and text blocks in a sandboxed iframe; it is not a full Astro Markdown renderer. Save creates a local owner-scoped revision-controlled draft only. No article publishing, deletion or creation enabled. CI checks the generated source snapshot against the existing files.
+
+## Task 78 profile drafts
+
+Apply local migrations and sign in. Open /admin/profile to edit approved biography text, CV summary and development note. Identity comes from shared site/profile data and is read-only. Draft validation enforces allowed fields, plain text and size limits; it cannot establish factual accuracy. Existing About text is captured as a baseline and checked against its source in tests. Preview uses escaped HTML in a sandboxed iframe; drafts are owner scoped and revision controlled. Public pages, CV and identity records are unchanged; publishing and contact/education changes remain separate tasks.

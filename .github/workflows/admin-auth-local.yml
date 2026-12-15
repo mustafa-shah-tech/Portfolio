@@ -21,7 +21,7 @@ jobs:
           node admin-auth/generate-blog.mjs
           git diff --exit-code -- admin-auth/blog-source.mjs
       - name: Dedicated OAuth security regression tests
-        run: node --test tests/admin-auth.test.mjs tests/admin-overview.test.mjs tests/admin-projects.test.mjs tests/admin-blog.test.mjs
+        run: node --test tests/admin-auth.test.mjs tests/admin-overview.test.mjs tests/admin-projects.test.mjs tests/admin-blog.test.mjs tests/admin-profile.test.mjs
       - run: npm ci
       - name: Install local runtime
         run: npm install --prefix /tmp/admin-auth-runtime --no-save --package-lock=false wrangler@4.173.1
@@ -60,4 +60,6 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' "$base/admin/projects")" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' "$base/api/blog")" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' "$base/admin/blog")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/api/profile")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/admin/profile")" = 401
           echo "Local Worker and D1 security smoke checks passed"

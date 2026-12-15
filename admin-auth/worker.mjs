@@ -1,3 +1,4 @@
+import { identity, originalProfile, validateProfile, profilePreview, profilePage, profileScript } from './profile.mjs';
 import { blogSlugs, originalBlog, validateMarkdown, blogPreview, blogPage, blogScript } from './blog.mjs';
 import { catalog, findProject, validateDraft, readBody, projectPage, editorScript } from './projects.mjs';
 import { overview, overviewPage } from './overview.mjs';
@@ -65,6 +66,28 @@ return {async fetch(req,env) {
       res.headers.append('Set-Cookie',setCookie('oauth_state','',0));
       res.headers.append('Set-Cookie',setCookie('admin_session',session,3600));
       return res;
+    }
+    if(['/admin/profile','/admin/profile.js','/api/profile','/api/profile/preview','/api/profile/draft'].includes(url.pathname)){
+      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
+      const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
+      if(req.method!==(action?'POST':'GET'))return response(405,'Method not allowed',{Allow:action?'POST':'GET'});
+      if(url.pathname==='/admin/profile')return response(200,profilePage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      if(url.pathname==='/admin/profile.js')return response(200,profileScript,{'Content-Type':'text/javascript; charset=utf-8'});
+      if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
+      const row=await sql('SELECT payload,revision FROM profile_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();
+      const revision=row?.revision??0;
+      if(!action)return json(200,{identity,profile:row?validateProfile(JSON.parse(row.payload)):originalProfile,revision});
+      let body,profile;
+      try{body=await readBody(req);if(!body||Object.keys(body).length!==2||!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Invalid revision or request');profile=validateProfile(body.profile);}catch(e){return json(400,{error:e.message});}
+      if(body.revision!==revision)return json(409,{error:'Draft changed; reload'});
+      const preview=profilePreview(profile);
+      if(url.pathname.endsWith('/preview'))return json(200,{preview,revision});
+      const saved=revision===0?
+        await sql('INSERT INTO profile_drafts(subject,payload,revision,updated) VALUES(?,?,1,?) ON CONFLICT(subject) DO NOTHING RETURNING revision',env.ADMIN_GOOGLE_SUB,JSON.stringify(profile),now).first():
+        await sql('UPDATE profile_drafts SET payload=?,revision=revision+1,updated=? WHERE subject=? AND revision=? RETURNING revision',JSON.stringify(profile),now,env.ADMIN_GOOGLE_SUB,revision).first();
+      return saved?json(200,{preview,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
     if(url.pathname==='/admin/blog'||url.pathname==='/admin/blog.js'||url.pathname==='/api/blog'||url.pathname.startsWith('/api/blog/')){
       if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
