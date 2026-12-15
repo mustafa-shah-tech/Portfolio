@@ -12,15 +12,14 @@ import { identity, originalProfile, validateProfile, profilePreview, profilePage
 import { blogSlugs, originalBlog, validateMarkdown, blogPreview, blogPage, blogScript } from './blog.mjs';
 import { catalog, findProject, validateDraft, readBody, projectPage, editorScript } from './projects.mjs';
 import { overview, overviewPage } from './overview.mjs';
-const origin = 'http://127.0.0.1:8787';
-const redirect = origin + '/auth/callback';
+const localOrigin = 'http://127.0.0.1:8787';
+const hostedOrigin = 'https://portfolio-admin.musstafashah.workers.dev';
 const random = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2,'0')).join('');
 const hash = async x => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)));
 const digest = async x => Array.from(await hash(x), n => n.toString(16).padStart(2,'0')).join('');
 const challenge = async x => btoa(String.fromCharCode(...await hash(x))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const token = /^[a-f0-9]{64}$/;
 const csrf = session => digest('portfolio-admin-csrf:v1:'+session);
-const sameOrigin = req => req.headers.get('Origin')===origin && !['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site'));
 function cookie(req,name) {
   const values = (req.headers.get('Cookie') || '').split(';').map(x=>x.trim()).filter(x=>x.startsWith(name+'='));
   return values.length===1 ? values[0].slice(name.length+1) : '';
@@ -28,23 +27,55 @@ function cookie(req,name) {
 function response(status,body='',headers={}) {
   return new Response(body,{status,headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",'Content-Type':'text/plain; charset=utf-8',...headers}});
 }
-// Loopback HTTP only; never deploy this configuration. Secure cookies are supported on loopback by modern browsers, but HTTP 127.0.0.1 support varies.
-const setCookie = (name,value,age) => name+'='+value+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age;
 export function createWorker(network=fetch) {
 return {async fetch(req,env) {
   const url=new URL(req.url);
-  if(url.origin!==origin) return response(403,'Local access only');
-  if(!env.DB || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.ADMIN_GOOGLE_SUB) return response(503,'Authentication not configured');
+  const hosted=env.ADMIN_MODE==='password';
+  const origin=hosted?hostedOrigin:localOrigin;
+  const redirect=origin+'/auth/callback';
+  const sameOrigin=req=>req.headers.get('Origin')===origin&&!['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site'));
+  const sessionName=hosted?'__Host-admin_session':'admin_session';
+  const setCookie=(name,value,age)=>name+'='+value+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age+(hosted?'; Secure':'');
+  if(url.origin!==origin)return response(403,'Invalid host');
+  if(hosted){
+    if(!env.DB||env.ADMIN_GOOGLE_SUB!=='portfolio-owner'||!(/^[a-f0-9]{32}:[a-f0-9]{64}$/).test(env.ADMIN_PASSWORD_HASH||''))return response(503,'Admin setup required');
+  }else if(!env.DB||!env.GOOGLE_CLIENT_ID||!env.GOOGLE_CLIENT_SECRET||!env.ADMIN_GOOGLE_SUB)return response(503,'Authentication not configured');
   const now=Math.floor(Date.now()/1000);
   const sql=(q,...args)=>env.DB.prepare(q).bind(...args);
   try {
     async function authorize() {
-      const session=cookie(req,'admin_session');
+      const session=cookie(req,sessionName);
       if(!token.test(session)) return null;
       const key=await digest(session);
       const row=await sql('SELECT subject, expires FROM sessions WHERE digest = ? AND expires > ?',key,now).first();
       return row?.subject===env.ADMIN_GOOGLE_SUB ? {session,key,expires:row.expires} : null;
     }
+    if(hosted&&(url.pathname==='/'||url.pathname==='/auth/login')&&req.method==='GET'){
+      return response(200,'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portfolio Admin</title><style>body{background:#101927;color:#edf4ff;font:16px system-ui;padding:2rem}main{max-width:400px;margin:8vh auto}label,input,button{display:block;width:100%;box-sizing:border-box;margin:1rem 0}input,button{padding:14px;font:inherit;border-radius:8px}button{background:#a6c9ff;color:#102038;border:0}</style><main><h1>Portfolio Admin</h1><form method="post" action="/auth/login"><label>Username<input name="username" autocomplete="username" required maxlength="80"></label><label>Password<input type="password" name="password" autocomplete="current-password" required maxlength="256"></label><button>Sign in</button></form></main></html>',{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",'Strict-Transport-Security':'max-age=31536000'});
+    }
+    if(hosted&&url.pathname==='/auth/login'&&req.method==='POST'){
+      if(!sameOrigin(req))return response(403,'Invalid origin');
+      if(!(req.headers.get('Content-Type')||'').startsWith('application/x-www-form-urlencoded'))return response(415,'Invalid request');
+      const reader=req.body?.getReader();if(!reader)return response(400,'Invalid request');
+      let bytes=0;const decoder=new TextDecoder();let body='';
+      for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>4096){await reader.cancel();return response(413,'Request too large');}body+=decoder.decode(value,{stream:true});}body+=decoder.decode();
+      const form=new URLSearchParams(body),password=form.get('password')||'';
+      if(form.getAll('username').length!==1||form.getAll('password').length!==1||password.length>256)return response(400,'Invalid request');
+      const window=Math.floor(now/900);
+      const attempt=await sql('INSERT INTO password_attempts(id,bucket,attempts) VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET attempts=CASE WHEN bucket=excluded.bucket THEN attempts+1 ELSE 1 END,bucket=excluded.bucket WHERE bucket<>excluded.bucket OR attempts<5 RETURNING attempts',window).first();
+      if(!attempt)return response(429,'Too many attempts; retry later',{'Retry-After':String(900-now%900)});
+      const [salt,expected]=env.ADMIN_PASSWORD_HASH.split(':');
+      const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+      const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(salt.match(/../g),x=>parseInt(x,16)),iterations:100000},key,256));
+      let mismatch=0;for(let i=0;i<32;i++)mismatch|=bits[i]^parseInt(expected.slice(i*2,i*2+2),16);
+      if(mismatch||form.get('username')!=='admin')return response(401,'Invalid credentials');
+      const session=random();await sql('DELETE FROM sessions WHERE expires <= ?',now).run();
+      const old=cookie(req,sessionName);if(token.test(old))await sql('DELETE FROM sessions WHERE digest = ?',await digest(old)).run();
+      await sql('INSERT INTO sessions VALUES (?, ?, ?)',await digest(session),env.ADMIN_GOOGLE_SUB,now+3600).run();
+      return response(303,'',{'Location':'/admin','Set-Cookie':setCookie(sessionName,session,3600),'Strict-Transport-Security':'max-age=31536000'});
+    }
+    if(hosted&&url.pathname.startsWith('/auth/')&&!['/auth/session','/auth/logout','/auth/rotate'].includes(url.pathname))return response(404,'Not found');
+    if(hosted&&(url.pathname.startsWith('/api/publish/')||url.pathname.startsWith('/admin/publish')))return response(403,'Hosted publishing disabled');
     if(url.pathname==='/auth/login' && req.method==='GET') {
       if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site'))) return response(403,'Invalid origin');
       const state=random(), verifier=random();
@@ -69,12 +100,12 @@ return {async fetch(req,env) {
       if(user.sub!==env.ADMIN_GOOGLE_SUB||user.email_verified!==true) return response(403,'Access denied');
       const session=random();
       await sql('DELETE FROM sessions WHERE expires <= ?',now).run();
-      const old=cookie(req,'admin_session');
+      const old=cookie(req,sessionName);
       if(token.test(old)) await sql('DELETE FROM sessions WHERE digest = ?',await digest(old)).run();
       await sql('INSERT INTO sessions VALUES (?, ?, ?)',await digest(session),user.sub,now+3600).run();
       const res=response(303,'',{Location:'/auth/session'});
       res.headers.append('Set-Cookie',setCookie('oauth_state','',0));
-      res.headers.append('Set-Cookie',setCookie('admin_session',session,3600));
+      res.headers.append('Set-Cookie',setCookie(sessionName,session,3600));
       return res;
     }
     if(['/admin/publish','/admin/publish.js'].includes(url.pathname)){
@@ -396,12 +427,12 @@ return {async fetch(req,env) {
       if(req.headers.get('X-CSRF-Token')!==await csrf(auth.session)) return response(403,'Invalid CSRF token');
       if(url.pathname==='/auth/logout') {
         await sql('DELETE FROM sessions WHERE digest = ? AND subject = ?',auth.key,env.ADMIN_GOOGLE_SUB).run();
-        return response(200,'Signed out',{'Set-Cookie':setCookie('admin_session','',0)});
+        return response(200,'Signed out',{'Set-Cookie':setCookie(sessionName,'',0)});
       }
       const next=random();
       const updated=await sql('UPDATE sessions SET digest = ? WHERE digest = ? AND subject = ? AND expires > ? RETURNING expires',await digest(next),auth.key,env.ADMIN_GOOGLE_SUB,now).first();
       if(!updated) return response(401,'Unauthorized');
-      return response(200,'Session rotated',{'Set-Cookie':setCookie('admin_session',next,updated.expires-now),'X-CSRF-Token':await csrf(next)});
+      return response(200,'Session rotated',{'Set-Cookie':setCookie(sessionName,next,updated.expires-now),'X-CSRF-Token':await csrf(next)});
     }
     return response(404,'Not found');
   } catch {return response(503,'Authentication unavailable');}
