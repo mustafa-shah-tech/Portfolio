@@ -63,3 +63,9 @@ Open /admin/analytics after sign-in. The fixed public GitHub endpoint reports ac
 ## Task 87 draft isolation
 
 Local drafts remain in owner-scoped D1 and are never read by Astro. Public build checks reject private artifact names, secret identifiers, synthetic draft markers and symlinks. CI builds both hosts with synthetic private local files present. This is defense in depth, not a guarantee against arbitrary manually copied private text. Never copy local exports into public/ or commit them. Run `node scripts/assert-public-isolation.mjs dist` after building.
+
+## Task 88 reviewed GitHub publishing
+
+Local-only. Apply migrations, sign in, save a CV narrative draft and open `/admin/publish`. Publishing is disabled unless `GITHUB_PUBLISH_TOKEN` is set in the ignored local `.dev.vars`. Use a fine-grained, expiring GitHub credential restricted to this repository with Contents read/write only; never place credentials in browser storage, source control or public builds. No token or remote service is provisioned by this feature.
+
+Review changed lines and full before/after source; confirm accuracy and local PDF previews before approving. The only editable target is `src/data/profile.ts`, specifically two CV narrative literals. The five-minute review is single-use and bound to the saved draft revision. The GitHub contents SHA prevents stale writes. Direct main commits only; existing CI runs afterward. The rollback review restores the most recent recorded file state only if the current file exactly matches the recorded publication. Approve rollback separately; it creates a new commit, never rewrites history. If GitHub reports an uncertain result, inspect the repository before retrying. Update the local checkout after publication. Other draft modules remain local. Published PDF regeneration and owner acceptance are separate steps. Run `node --test tests/admin-publish.test.mjs`; CI uses simulated GitHub responses, not live publishing credentials.
