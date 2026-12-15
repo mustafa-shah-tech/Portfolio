@@ -215,7 +215,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [ ] 72. Dashboard UI — accessible responsive shell with mock data explicitly labeled; no privileged controls enabled before authentication.
 - [x] 73. Authentication — evaluate local GitHub-authenticated workflow versus hosted OAuth; owner approves provider; test unauthorized access.
 - [x] 74. Sessions and authorization — server-side checks, CSRF protection, expiry and logout tests if hosted; local mode relies on OS and GitHub CLI identity.
-- [ ] 75. Overview — show actual content counts and deployment status, with unavailable states.
+- [x] 75. Overview — show actual content counts and deployment status, with unavailable states.
 - [ ] 76. Projects — validate edits against existing project schema and preview changes.
 - [ ] 77. Blog — draft Markdown, validate frontmatter and preview before publishing.
 - [ ] 78. Profile — edit approved biography facts and validate shared identity.
@@ -260,3 +260,6 @@ Task 73 verified at 47c5ec64095685453ce5473bebf7b362211bda00: owner selected loc
 
 
 Task 74 verified at da1045a991b6a29956b41fdaefcddc2c118e5472: local authentication QA 49479749058, build/deploy 49479749127, Browser QA 49479749032, Production QA 49479946336 passed (13 jobs). Seven dedicated security tests passed, including owner authorization, session-bound CSRF, exact origin, atomic rotation without extending expiry and reauthentication revocation. Wrangler 4.173.1 local migration and Worker smoke checks passed without compatibility fallback. Earlier skipped Production QA superseded. Live Google sign-in and hosted HTTPS/Secure cookies remain deferred; no remote admin resources or purchases.
+
+
+Task 75 verified at 59b7a65b3050e68c001a6bac13256bbab224f690: local admin QA 49482414692, build/deploy 49482414682, Browser QA 49482414721 and Production QA 49482565914 passed (13 jobs). Full regression 47/47, dedicated admin 10/10; generated counts 16 projects, 5 featured, 3 articles, 0 certificates, 27 skills and 3 education records. Local Worker rejected unauthorized overview access; deployment response handling tested with mocks. Direct Cloudflare deployment feed and live Google sign-in remain unavailable/unverified; article counts require local generation. No remote admin resources or purchases.
