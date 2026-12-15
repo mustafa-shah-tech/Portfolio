@@ -227,7 +227,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 84. Media — validate types, size, paths and metadata; prevent traversal.
 - [x] 85. SEO — reuse canonical configuration and validate metadata and JSON-LD.
 - [x] 86. Analytics — use available real metrics only; privacy and consent review.
-- [ ] 87. Drafts and preview — isolate unpublished changes from public builds.
+- [x] 87. Drafts and preview — isolate unpublished changes from public builds.
 - [ ] 88. GitHub publishing — least privilege, review diffs, commit or PR, rollback; no browser tokens.
 - [ ] 89. Deployment status — display real workflow status and failures.
 - [ ] 90. Backups — Git history and tested restoration of content.
@@ -296,3 +296,6 @@ Task 85 verified at da7d61913336d491e3b1d9a9cc9d464ec9be653c: local QA 495203132
 
 
 Task 86 verified at ade098a09456d6c433572c83a5a8bcde7b0deac4: local QA 49526917499, build/deploy 49526917617, browser QA 49526917524 and production QA 49527145054 passed (13 jobs). Public repository metrics only, unavailable traffic/search reports explicitly labeled; no visitor tracking. Live authenticated acceptance and external webmaster data remain deferred.
+
+
+Task 87 verified at a32146805c6f3f904db7959a8e6a614c03c9011a: local QA 49529999701, build/deploy 49529999546, browser QA 49529999588 and production QA 49530181568 passed (13 jobs). Both public builds passed private-artifact checks. Scanner is defense in depth; manual copying of arbitrary private text remains prohibited.
