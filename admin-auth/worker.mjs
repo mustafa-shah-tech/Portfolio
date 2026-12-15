@@ -1,3 +1,4 @@
+import { catalog, findProject, validateDraft, readBody, projectPage, editorScript } from './projects.mjs';
 import { overview, overviewPage } from './overview.mjs';
 const origin = 'http://127.0.0.1:8787';
 const redirect = origin + '/auth/callback';
@@ -63,6 +64,40 @@ return {async fetch(req,env) {
       res.headers.append('Set-Cookie',setCookie('oauth_state','',0));
       res.headers.append('Set-Cookie',setCookie('admin_session',session,3600));
       return res;
+    }
+    if(url.pathname==='/admin/projects'||url.pathname==='/admin/projects.js'||url.pathname==='/api/projects'||url.pathname.startsWith('/api/projects/')){
+      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      const auth=await authorize();
+      if(!auth)return response(401,'Unauthorized');
+      const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
+      if(url.pathname==='/admin/projects'||url.pathname==='/admin/projects.js'||url.pathname==='/api/projects'){
+        if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
+        if(url.pathname==='/admin/projects')return response(200,projectPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+        if(url.pathname==='/admin/projects.js')return response(200,editorScript,{'Content-Type':'text/javascript; charset=utf-8'});
+        return json(200,{projects:catalog.map(p=>({slug:p.slug,name:p.name}))});
+      }
+      const match=/^\/api\/projects\/([a-z0-9-]+)(?:\/(draft|preview))?$/.exec(url.pathname);
+      const base=match&&findProject(match[1]);
+      if(!base)return response(404,'Unknown project');
+      const action=match[2];
+      if(req.method!==(action?'POST':'GET'))return response(405,'Method not allowed',{Allow:action?'POST':'GET'});
+      if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
+      const row=await sql('SELECT payload, revision FROM project_drafts WHERE subject = ? AND slug = ?',env.ADMIN_GOOGLE_SUB,base.slug).first();
+      const revision=row?.revision??0;
+      if(!action)return json(200,{project:row?JSON.parse(row.payload):base,revision});
+      let body,project;
+      try{
+        body=await readBody(req);
+        if(!body||!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Invalid revision');
+        project=validateDraft(base,body.patch);
+      }catch(e){return json(400,{error:e.message});}
+      if(body.revision!==revision)return json(409,{error:'Draft changed; reload'});
+      if(action==='preview')return json(200,{project,revision});
+      // Atomic compare-and-swap, scoped to current owner and existing slug.
+      const saved=revision===0?
+        await sql('INSERT INTO project_drafts(subject,slug,payload,revision,updated) VALUES(?,?,?,1,?) ON CONFLICT(subject,slug) DO NOTHING RETURNING revision',env.ADMIN_GOOGLE_SUB,base.slug,JSON.stringify(project),now).first():
+        await sql('UPDATE project_drafts SET payload=?,revision=revision+1,updated=? WHERE subject=? AND slug=? AND revision=? RETURNING revision',JSON.stringify(project),now,env.ADMIN_GOOGLE_SUB,base.slug,revision).first();
+      return saved?json(200,{project,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
     if(['/admin','/admin/','/api/overview'].includes(url.pathname)) {
       if(req.method!=='GET') return response(405,'Method not allowed',{Allow:'GET'});

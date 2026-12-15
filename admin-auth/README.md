@@ -15,3 +15,7 @@ GET /auth/session returns a session-bound X-CSRF-Token header only to authentica
 ## Task 75 overview
 
 Before starting Wrangler, run `node admin-auth/generate-counts.mjs` from the repository root (Node 24). After login, navigate to http://127.0.0.1:8787/admin for the authenticated read-only overview or /api/overview for JSON. Counts use the existing local TypeScript records and Markdown files; regenerate after article changes. Without generation, article count is unavailable, not zero. Deployment cards query public GitHub workflow records with no credentials; failures or rate limits show unavailable. Cloudflare deployment status is not inferred from QA. The original standalone admin-preview remains an unauthenticated design fixture, not an admin service.
+
+## Task 76 project drafts
+
+Apply local migrations before startup. Sign in and open /admin/projects via the overview link. Select an existing curated project, edit JSON fields, validate a read-only preview and save an isolated D1 draft. Slug, repository identity, source visibility, contribution commit and demo type are immutable. Draft revisions prevent stale overwrites; only HTTPS links are accepted. No public source writes, new project creation, deletion or publishing are enabled. The preview is structured JSON, not a rendered public case study. Run `node --test tests/admin-projects.test.mjs` for regression checks.
