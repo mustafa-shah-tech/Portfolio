@@ -207,7 +207,8 @@ jobs:
             const robotsResponse=await fetch(origin+base+'robots.txt');
             assert.ok(robotsResponse.ok);
             const robots=await robotsResponse.text();
-            assert.ok(robots.includes('Sitemap: '+publicOrigin+base+'sitemap-index.xml'));
+            const primary='https://mustafa-shah-tech.github.io/Portfolio/';
+            assert.ok(robots.includes('Sitemap: '+primary+'sitemap-index.xml'));
             const indexResponse=await fetch(origin+base+'sitemap-index.xml');
             assert.ok(indexResponse.ok);
             const index=await indexResponse.text();
@@ -223,8 +224,10 @@ jobs:
               assert.ok(response.ok);
               urls.push(...locations(await response.text()));
             }
-            for(const route of ['', 'about/', 'projects/', 'skills/', 'contact/']) assert.ok(urls.includes(publicOrigin+base+route),'Missing sitemap route '+route);
-            assert.ok(urls.every(url=>new URL(url).origin===publicOrigin&&!/\/404(?:\.html)?\/?$/.test(new URL(url).pathname)));
+            for(const route of ['', 'about/', 'projects/', 'skills/', 'contact/']) assert.ok(urls.includes(primary+route),'Missing sitemap route '+route);
+            assert.ok(urls.every(url=>url.startsWith(primary)&&!/\/404(?:\.html)?\/?$/.test(new URL(url).pathname)));
+            assert.equal(new Set(urls).size,urls.length);
+            console.log('PRIMARY_SEO_PASS',urls.length);
             console.log('Task 38 robots and sitemap checks passed',urls.length);
 
             for (const reducedMotion of ['no-preference','reduce']) {
