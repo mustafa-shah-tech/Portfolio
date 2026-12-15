@@ -211,7 +211,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 
 ## Phase 3 — Admin Portal
 
-- [ ] 71. Architecture audit — inventory tracked files, existing content, hosting, trust boundaries and gaps; verify baseline and architecture guard tests.
+- [x] 71. Architecture audit — inventory tracked files, existing content, hosting, trust boundaries and gaps; verify baseline and architecture guard tests.
 - [ ] 72. Dashboard UI — accessible responsive shell with mock data explicitly labeled; no privileged controls enabled before authentication.
 - [ ] 73. Authentication — evaluate local GitHub-authenticated workflow versus hosted OAuth; owner approves provider; test unauthorized access.
 - [ ] 74. Sessions and authorization — server-side checks, CSRF protection, expiry and logout tests if hosted; local mode relies on OS and GitHub CLI identity.
@@ -251,3 +251,6 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [ ] 105. Final quality audit — security, accessibility, performance, deployment and unresolved acceptance report.
 
 Task 71 initial audit: complete non-truncated main tree at 9cc4aba contains no admin route, backend API, auth middleware, database or admin package. Astro static output and Wrangler assets-only configuration; existing typed data, Markdown schema, CV generator, public GitHub fetch, tests and CI are reusable. Existing docs/digital-presence.md records earlier Search Console verification; reuse in Phase 2. Proposed free-first architecture: local-only admin editor with Git-backed drafts and authenticated GitHub CLI publishing, or separate hosted backend after owner approval; no credentials in static bundles, no public write endpoints. Hosted remote admin requires separate auth/backend and owner setup. Preserve public builds. Full source security review and dedicated audit guard tests pending; Task 71 remains unchecked.
+
+
+Task 71 verified at 8eab945a662955038f45bfbfbaaac5e10013501c: deployment 49447399303, Browser QA 49447399273, Production QA 49447581504 passed; both architecture tests confirmed in build logs. Roadmap Browser QA passed; earlier deployment cancelled and superseded by successful descendant. Security architecture review: public GitHub fetch modules omit credentials, reject redirects, validate owner/public visibility; Cloudflare headers configured, Pages static; no privileged backend exists. Task 72 must be isolated outside src/pages and public, with mock data only, no write controls or secrets. Future hosted auth must enforce server-side authorization, CSRF, session expiry, least privilege and no public draft exposure. This is an architecture review, not a comprehensive penetration test. Owner must select local or remote operating mode before privileged implementation.
