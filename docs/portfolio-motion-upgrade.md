@@ -225,7 +225,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 82. Contact and socials — validate URLs and preview public exposure.
 - [x] 83. CV — reuse existing generator; verify PDF pages and links.
 - [x] 84. Media — validate types, size, paths and metadata; prevent traversal.
-- [ ] 85. SEO — reuse canonical configuration and validate metadata and JSON-LD.
+- [x] 85. SEO — reuse canonical configuration and validate metadata and JSON-LD.
 - [ ] 86. Analytics — use available real metrics only; privacy and consent review.
 - [ ] 87. Drafts and preview — isolate unpublished changes from public builds.
 - [ ] 88. GitHub publishing — least privilege, review diffs, commit or PR, rollback; no browser tokens.
@@ -290,3 +290,6 @@ Task 83 verified at 0d137b0c3b4986426b6b4fd86b8901519114fd46: local admin QA 495
 
 
 Task 84 verified at 1f5a6ede5c0157f501d2fa18cca048301c0c0b60: local QA 49510725526, build/deploy 49510725569, browser QA 49510725583, production QA 49511845291 passed. Metadata-free PNG only; local D1, no publication or remote storage; authenticated browser acceptance deferred.
+
+
+Task 85 verified at da7d61913336d491e3b1d9a9cc9d464ec9be653c: local QA 49520313202, build/deploy 49520313154, Browser QA 49520313109 and Production QA 49520548387 passed (13 jobs); earlier production run skipped. Shared canonical configuration, derived JSON-LD, isolated homepage metadata drafts and authorization tests passed. No public metadata changes or ranking guarantees; live authenticated browser acceptance deferred.
