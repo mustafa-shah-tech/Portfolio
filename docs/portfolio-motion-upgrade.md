@@ -220,7 +220,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 77. Blog — draft Markdown, validate frontmatter and preview before publishing.
 - [x] 78. Profile — edit approved biography facts and validate shared identity.
 - [x] 79. Skills — manage existing skill records and project references.
-- [ ] 80. Education and experience — preserve approved facts and validate chronology.
+- [x] 80. Education and experience — preserve approved facts and validate chronology.
 - [ ] 81. Certificates — require owner approval and issuer evidence.
 - [ ] 82. Contact and socials — validate URLs and preview public exposure.
 - [ ] 83. CV — reuse existing generator; verify PDF pages and links.
@@ -275,3 +275,6 @@ Task 78 verified at 5f9f6c5fae29f4ff07855c008926ccaadfe1242a: local admin QA 494
 
 
 Task 79 verified at a5a0dc8865abb425ec8dca1146b581afb0c98cd5: local admin QA 49491473064, build/deploy 49491473019, Browser QA 49491473193 and Production QA 49491632191 passed (13 jobs). Full regression 59/59; dedicated admin 22/22. Skills category and project-reference validation, CSRF, preview isolation and draft revision tests passed. Local D1 migration 0005 applied and unauthorized skills routes returned 401. JSON editor and fixed category IDs/icons; publishing and live authenticated browser acceptance deferred.
+
+
+Task 80 verified at 0bbfc25b8da527f42fb4602aff75e5b60b979ca7: local admin QA 49493527478, build/deploy 49493527392, Browser QA 49493527325, Production QA 49493529530 and 49493665838 passed (15 jobs). Approved facts retained; chronology, owner authorization, CSRF, isolated previews and draft revisions verified in automated tests. Live authenticated browser acceptance and factual verification remain deferred; no publication or remote resources.
