@@ -203,3 +203,51 @@ Baseline source audit: shared layout has canonical, Person/WebSite/Page JSON-LD,
 - [ ] 68. Independent references — identify legitimate publications, communities and project citations; no paid fake coverage or self-created notability claims.
 - [ ] 69. Knowledge Panel readiness — review actual Google results and eligibility; claim only an existing eligible panel, never manufacture Wikipedia or Wikidata entries.
 - [ ] 70. Final visibility report — rerun technical audits, record actual indexing and AI observations, document manual evidence and unresolved limits; finalize only verified tasks.
+
+
+## Revised execution order (2026-12-15)
+
+Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–105). Tasks 39–40 remain separately tracked. Phase 1 and Phase 2 checklist CI passed at 9cc4ababf9a1ee805db35db925137a15417a2b40: deployment 49446600395, Browser QA 49446600365, Production QA 49446735934. No duplicate implementation of existing functionality.
+
+## Phase 3 — Admin Portal
+
+- [ ] 71. Architecture audit — inventory tracked files, existing content, hosting, trust boundaries and gaps; verify baseline and architecture guard tests.
+- [ ] 72. Dashboard UI — accessible responsive shell with mock data explicitly labeled; no privileged controls enabled before authentication.
+- [ ] 73. Authentication — evaluate local GitHub-authenticated workflow versus hosted OAuth; owner approves provider; test unauthorized access.
+- [ ] 74. Sessions and authorization — server-side checks, CSRF protection, expiry and logout tests if hosted; local mode relies on OS and GitHub CLI identity.
+- [ ] 75. Overview — show actual content counts and deployment status, with unavailable states.
+- [ ] 76. Projects — validate edits against existing project schema and preview changes.
+- [ ] 77. Blog — draft Markdown, validate frontmatter and preview before publishing.
+- [ ] 78. Profile — edit approved biography facts and validate shared identity.
+- [ ] 79. Skills — manage existing skill records and project references.
+- [ ] 80. Education and experience — preserve approved facts and validate chronology.
+- [ ] 81. Certificates — require owner approval and issuer evidence.
+- [ ] 82. Contact and socials — validate URLs and preview public exposure.
+- [ ] 83. CV — reuse existing generator; verify PDF pages and links.
+- [ ] 84. Media — validate types, size, paths and metadata; prevent traversal.
+- [ ] 85. SEO — reuse canonical configuration and validate metadata and JSON-LD.
+- [ ] 86. Analytics — use available real metrics only; privacy and consent review.
+- [ ] 87. Drafts and preview — isolate unpublished changes from public builds.
+- [ ] 88. GitHub publishing — least privilege, review diffs, commit or PR, rollback; no browser tokens.
+- [ ] 89. Deployment status — display real workflow status and failures.
+- [ ] 90. Backups — Git history and tested restoration of content.
+- [ ] 91. Security and audit — record edits without secrets; test abuse cases.
+- [ ] 92. Responsive admin — mobile and desktop browser tests.
+- [ ] 93. Accessibility and themes — keyboard, contrast and reduced-motion checks.
+- [ ] 94. Security and functional QA — unauthorized access, injection, publishing and regression tests.
+- [ ] 95. Deployment and acceptance — verify chosen admin operating mode and public hosts; owner acceptance.
+
+## Phase 4 — Remaining portfolio improvements
+
+- [ ] 96. Project inventory — reconcile curated and automatic directory with actual repositories.
+- [ ] 97. Case studies — improve verified project facts and limitations.
+- [ ] 98. Demonstrations — reuse three existing demos; add only justified gaps and tests.
+- [ ] 99. CV review — verify factual content and generated downloads.
+- [ ] 100. Contact verification — test existing links and owner acceptance.
+- [ ] 101. Credentials — verify existing records and issuer links.
+- [ ] 102. Blog expansion — add reproducible evidence-based articles.
+- [ ] 103. GitHub sync — improve existing public fetch only where gaps proven.
+- [ ] 104. Final UX refinement — measured usability and regression checks.
+- [ ] 105. Final quality audit — security, accessibility, performance, deployment and unresolved acceptance report.
+
+Task 71 initial audit: complete non-truncated main tree at 9cc4aba contains no admin route, backend API, auth middleware, database or admin package. Astro static output and Wrangler assets-only configuration; existing typed data, Markdown schema, CV generator, public GitHub fetch, tests and CI are reusable. Existing docs/digital-presence.md records earlier Search Console verification; reuse in Phase 2. Proposed free-first architecture: local-only admin editor with Git-backed drafts and authenticated GitHub CLI publishing, or separate hosted backend after owner approval; no credentials in static bundles, no public write endpoints. Hosted remote admin requires separate auth/backend and owner setup. Preserve public builds. Full source security review and dedicated audit guard tests pending; Task 71 remains unchecked.
