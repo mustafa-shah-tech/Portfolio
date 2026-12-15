@@ -228,7 +228,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 85. SEO — reuse canonical configuration and validate metadata and JSON-LD.
 - [x] 86. Analytics — use available real metrics only; privacy and consent review.
 - [x] 87. Drafts and preview — isolate unpublished changes from public builds.
-- [ ] 88. GitHub publishing — least privilege, review diffs, commit or PR, rollback; no browser tokens.
+- [x] 88. GitHub publishing — least privilege, review diffs, commit or PR, rollback; no browser tokens.
 - [ ] 89. Deployment status — display real workflow status and failures.
 - [ ] 90. Backups — Git history and tested restoration of content.
 - [ ] 91. Security and audit — record edits without secrets; test abuse cases.
@@ -299,3 +299,6 @@ Task 86 verified at ade098a09456d6c433572c83a5a8bcde7b0deac4: local QA 495269174
 
 
 Task 87 verified at a32146805c6f3f904db7959a8e6a614c03c9011a: local QA 49529999701, build/deploy 49529999546, browser QA 49529999588 and production QA 49530181568 passed (13 jobs). Both public builds passed private-artifact checks. Scanner is defense in depth; manual copying of arbitrary private text remains prohibited.
+
+
+Task 88 verified at 3a249f70a56667fe3608b2305ae31f56c7ed09fa: local QA 49551561635, build/deploy 49551561732, browser QA 49551561751 and production QA 49551995429 passed (13 jobs); 80 regression tests and 43 admin tests passed. Restricted CV narrative direct commits, review, concurrency and rollback tested with simulated GitHub. Live credential/owner acceptance deferred; no actual CV publication or remote infrastructure created.
