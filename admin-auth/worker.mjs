@@ -1,3 +1,4 @@
+import { reviewPublish, commitPublish, readSource } from './publish.mjs';
 import { analytics, analyticsPage } from './analytics.mjs';
 import { originalSeo, validateSeo, seoPreview, seoPage, seoScript } from './seo.mjs';
 import { validateMedia, mediaPage, mediaScript, MAX_MEDIA_COUNT } from './media.mjs';
@@ -74,6 +75,45 @@ return {async fetch(req,env) {
       res.headers.append('Set-Cookie',setCookie('oauth_state','',0));
       res.headers.append('Set-Cookie',setCookie('admin_session',session,3600));
       return res;
+    }
+    if(['/api/publish/review','/api/publish/commit','/api/publish/rollback-review'].includes(url.pathname)){
+      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      if(req.method!=='POST')return response(405,'Method not allowed');
+      if(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session))return response(403,'Invalid CSRF or origin');
+      if(!env.GITHUB_PUBLISH_TOKEN)return response(503,'Publishing disabled');
+      const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
+      let body;try{body=await readBody(req);}catch{return response(400,'Invalid request');}
+      if(!body||typeof body!=='object'||Array.isArray(body))return response(400,'Invalid request');
+      const subject=env.ADMIN_GOOGLE_SUB;
+      const draft=await sql('SELECT payload,revision FROM cv_drafts WHERE subject=?',subject).first();
+      if(!draft)return response(404,'Save a CV draft first');
+      if(!url.pathname.endsWith('/commit')){
+        if(Object.keys(body).length!==0)return response(400,'Invalid review request');
+        let review;
+        try{
+          if(url.pathname.endsWith('/rollback-review')){
+            const history=await sql('SELECT file_sha,payload FROM publish_history WHERE subject=?',subject).first();
+            if(!history)return response(404,'No recorded publication');
+            const old=JSON.parse(history.payload);
+            const current=await readSource(network,env.GITHUB_PUBLISH_TOKEN);
+            if(current.sha!==history.file_sha||current.source!==old.after)return response(409,'Remote changed; manual review required');
+            review={sha:current.sha,before:current.source,after:old.before};
+          }else review=await reviewPublish(network,env.GITHUB_PUBLISH_TOKEN,JSON.parse(draft.payload));
+        }catch{return response(409,'Cannot review current repository source');}
+        const id=random();
+        await sql('INSERT INTO publish_reviews VALUES(?,?,?,?,?) ON CONFLICT(subject) DO UPDATE SET id=excluded.id,revision=excluded.revision,payload=excluded.payload,expires=excluded.expires',subject,id,draft.revision,JSON.stringify(review),now+300).run();
+        return json(200,{id,...review});
+      }
+      if(Object.keys(body).length!==2||body.approved!==true||typeof body.id!=='string'||!token.test(body.id))return response(400,'Explicit approval required');
+      const row=await sql('DELETE FROM publish_reviews WHERE subject=? AND id=? AND revision=? AND expires>? RETURNING payload',subject,body.id,draft.revision,now).first();
+      if(!row)return response(409,'Review expired, used or changed');
+      try{
+        const review=JSON.parse(row.payload);
+        const result=await commitPublish(network,env.GITHUB_PUBLISH_TOKEN,review);
+        await sql('INSERT INTO publish_history VALUES(?,?,?,?) ON CONFLICT(subject) DO UPDATE SET commit_sha=excluded.commit_sha,file_sha=excluded.file_sha,payload=excluded.payload',subject,result.commit,result.fileSha,row.payload).run();
+        return json(200,result);
+      }catch{return response(409,'Publish not confirmed; inspect repository before retrying');}
     }
     if(['/admin/analytics','/api/analytics'].includes(url.pathname)){
       if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
