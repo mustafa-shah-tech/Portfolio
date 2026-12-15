@@ -6,6 +6,10 @@ A personal portfolio for Mustafa Shah, a Software Developer & Web Developer buil
 
 [Visit the portfolio](https://mustafa-shah-tech.github.io/Portfolio/) · [Projects](https://mustafa-shah-tech.github.io/Portfolio/projects/) · [Blog](https://mustafa-shah-tech.github.io/Portfolio/blog/) · [CV](https://mustafa-shah-tech.github.io/Portfolio/cv/) · [Contact](https://mustafa-shah-tech.github.io/Portfolio/contact/)
 
+## Hosting
+
+GitHub Pages is the current primary public and canonical portfolio. Cloudflare Workers remains a secondary mirror; the owner reports access via Proton VPN Netherlands but connection resets on normal Wi-Fi. This arrangement is temporary.
+
 ## Development
 
 The active site uses Astro 7, TypeScript and CSS. Use Node.js 24 to match the deployment workflow.
