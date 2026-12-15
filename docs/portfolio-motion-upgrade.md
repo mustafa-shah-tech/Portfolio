@@ -221,7 +221,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 78. Profile — edit approved biography facts and validate shared identity.
 - [x] 79. Skills — manage existing skill records and project references.
 - [x] 80. Education and experience — preserve approved facts and validate chronology.
-- [ ] 81. Certificates — require owner approval and issuer evidence.
+- [x] 81. Certificates — require owner approval and issuer evidence.
 - [ ] 82. Contact and socials — validate URLs and preview public exposure.
 - [ ] 83. CV — reuse existing generator; verify PDF pages and links.
 - [ ] 84. Media — validate types, size, paths and metadata; prevent traversal.
@@ -278,3 +278,6 @@ Task 79 verified at a5a0dc8865abb425ec8dca1146b581afb0c98cd5: local admin QA 494
 
 
 Task 80 verified at 0bbfc25b8da527f42fb4602aff75e5b60b979ca7: local admin QA 49493527478, build/deploy 49493527392, Browser QA 49493527325, Production QA 49493529530 and 49493665838 passed (15 jobs). Approved facts retained; chronology, owner authorization, CSRF, isolated previews and draft revisions verified in automated tests. Live authenticated browser acceptance and factual verification remain deferred; no publication or remote resources.
+
+
+Task 81 verified at ee68b43866b0a7ed5f55c371477b615d6a1b1139: local admin QA 49499398133, build/deploy 49499398179, Browser QA 49499398141 and Production QA 49499562974 passed (13 jobs). Owner approval, evidence URL syntax, date validation, escaped previews, authorization and isolated revisions verified. Issuer authenticity and live authenticated browser acceptance remain deferred; no uploads or publication.
