@@ -213,7 +213,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 
 - [x] 71. Architecture audit — inventory tracked files, existing content, hosting, trust boundaries and gaps; verify baseline and architecture guard tests.
 - [ ] 72. Dashboard UI — accessible responsive shell with mock data explicitly labeled; no privileged controls enabled before authentication.
-- [ ] 73. Authentication — evaluate local GitHub-authenticated workflow versus hosted OAuth; owner approves provider; test unauthorized access.
+- [x] 73. Authentication — evaluate local GitHub-authenticated workflow versus hosted OAuth; owner approves provider; test unauthorized access.
 - [ ] 74. Sessions and authorization — server-side checks, CSRF protection, expiry and logout tests if hosted; local mode relies on OS and GitHub CLI identity.
 - [ ] 75. Overview — show actual content counts and deployment status, with unavailable states.
 - [ ] 76. Projects — validate edits against existing project schema and preview changes.
@@ -254,3 +254,6 @@ Task 71 initial audit: complete non-truncated main tree at 9cc4aba contains no a
 
 
 Task 71 verified at 8eab945a662955038f45bfbfbaaac5e10013501c: deployment 49447399303, Browser QA 49447399273, Production QA 49447581504 passed; both architecture tests confirmed in build logs. Roadmap Browser QA passed; earlier deployment cancelled and superseded by successful descendant. Security architecture review: public GitHub fetch modules omit credentials, reject redirects, validate owner/public visibility; Cloudflare headers configured, Pages static; no privileged backend exists. Task 72 must be isolated outside src/pages and public, with mock data only, no write controls or secrets. Future hosted auth must enforce server-side authorization, CSRF, session expiry, least privilege and no public draft exposure. This is an architecture review, not a comprehensive penetration test. Owner must select local or remote operating mode before privileged implementation.
+
+
+Task 73 verified at 47c5ec64095685453ce5473bebf7b362211bda00: owner selected local Workers/D1 and Google OAuth; isolated admin-auth implementation. Local admin authentication QA 49476895371, build/deploy 49476895545, Browser QA 49476895446 and Production QA 49477070577 all passed (13 jobs). Dedicated OAuth tests 4/4 passed using mocked Google and SQLite; Wrangler local migration and real local Worker/D1 smoke checks passed (unauthorized/forged session 401, login 302 with PKCE S256 and HttpOnly SameSite=Lax cookie, malformed callback 400, foreign-origin logout 403, persisted OAuth state). Wrangler 4.50.0 fell back from requested compatibility date 2026-12-11 to 2025-11-18; isolated CI also emitted a nonfatal missing Astro base tsconfig warning. Live Google sign-in remains owner acceptance work requiring existing OAuth credentials and verified Google subject; no remote admin resources, R2 or purchases. Local HTTP only; hosted HTTPS/Secure cookies and expanded session/authorization review remain future work. No privileged editing or publishing enabled. Task 72 checklist status left unchanged because this update is scoped to Task 73.
