@@ -35,3 +35,7 @@ Apply local migrations and open /admin/skills after sign-in. Edit existing categ
 ## Task 80 education and experience drafts
 
 Apply local migrations and open /admin/history after sign-in. The five existing records retain their approved titles, statuses and approximate durations. Exact dates are initially null; owner-confirmed proposals may add known dates and notes. Validation rejects invalid/future dates, reversed chronology, unknown records and changes to approved facts. Confirmation is an owner attestation, not independent evidence. Drafts use local D1, revision checks and escaped sandboxed previews. No public source changes or publication. Run `node --test tests/admin-history.test.mjs`.
+
+## Task 81 certificate proposals
+
+Apply local migrations and open /admin/certificates after sign-in. The editor starts with an empty proposal list; existing published certificates are preserved separately. Each proposal requires a real title, issuer, optional known issue date (null if unknown), HTTPS issuer evidence URL, evidence note and explicit owner approval. URL validation checks format only, never fetches evidence or establishes authenticity. Review issuer evidence manually and remove private identifiers before entering it. Preview is escaped text in a sandboxed iframe; drafts are owner scoped and revision controlled. No uploads, public source changes or publication. Run `node --test tests/admin-certificates.test.mjs`.
