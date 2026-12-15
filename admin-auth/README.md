@@ -47,3 +47,7 @@ Apply local migrations and open /admin/contact after sign-in. Edit the nine exis
 ## Task 83 CV drafts
 
 Apply local migrations and sign in. Open /admin/cv; edit only summary and developmentNote. Save then download cv-draft.json through the authenticated export. With the existing ReportLab and pypdf dependencies installed, run `python scripts/preview-cv-draft.py /path/to/cv-draft.json` locally. It reuses the existing generator, verifies one/two pages and the exact approved links, and prints a private temporary directory containing both PDFs. Open them locally for visual review. The Worker cannot execute Python; this is an explicit local handoff. No automatic publishing or public PDF overwrite. Review factual claims before publishing. Remove the temporary files when finished.
+
+## Task 84 local media
+
+Apply local migrations; sign in and open /admin/media. Accepts metadata-free noninterlaced 8-bit PNGs only (256 KiB, 2048px per axis, 1 megapixel, 20 files per owner). Checks chunk CRCs, dimensions, bounded decompression and scanline filters; rejects ancillary metadata and trailing data. Stores bytes in isolated local D1 with generated IDs, not paths. Downloads are authenticated attachments. No public writes, R2, remote storage, JPEG/PDF upload or publishing. Existing media and CV files remain untouched. Run `node --test tests/admin-media.test.mjs`.

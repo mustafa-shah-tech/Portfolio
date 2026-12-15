@@ -1,3 +1,4 @@
+import { validateMedia, mediaPage, mediaScript, MAX_MEDIA_COUNT } from './media.mjs';
 import { originalCv, validateCv, cvPreview, cvPage, cvScript } from './cv.mjs';
 import { originalContact, validateContact, contactPreview, contactPage, contactScript } from './contact.mjs';
 import { approvedCertificates, originalCertificates, validateCertificates, certificatesPreview, certificatesPage, certificatesScript } from './certificates.mjs';
@@ -71,6 +72,29 @@ return {async fetch(req,env) {
       res.headers.append('Set-Cookie',setCookie('oauth_state','',0));
       res.headers.append('Set-Cookie',setCookie('admin_session',session,3600));
       return res;
+    }
+    if(url.pathname==='/admin/media'||url.pathname==='/admin/media.js'||url.pathname==='/api/media'||url.pathname.startsWith('/api/media/')){
+      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
+      if(req.method==='GET'){
+        if(url.pathname==='/admin/media')return response(200,mediaPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+        if(url.pathname==='/admin/media.js')return response(200,mediaScript,{'Content-Type':'text/javascript; charset=utf-8'});
+        if(url.pathname==='/api/media'){
+          const rows=await sql('SELECT id,name,width,height,size,sha,created FROM media_drafts WHERE subject=? ORDER BY created DESC,id',env.ADMIN_GOOGLE_SUB).all();
+          return json(200,{items:rows.results});
+        }
+        const match=/^\/api\/media\/([a-f0-9]{64})$/.exec(url.pathname);
+        if(!match)return response(404,'Not found');
+        const row=await sql('SELECT name,bytes FROM media_drafts WHERE subject=? AND id=?',env.ADMIN_GOOGLE_SUB,match[1]).first();
+        return row?response(200,new Uint8Array(row.bytes),{'Content-Type':'image/png','Content-Disposition':'attachment; filename="'+row.name+'"'}):response(404,'Not found');
+      }
+      if(req.method!=='POST'||url.pathname!=='/api/media')return response(405,'Method not allowed',{Allow:'GET'});
+      if(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session))return response(403,'Invalid CSRF or origin');
+      let file;try{file=await validateMedia(req);}catch(e){return response(400,e.message);}
+      const id=random();
+      const saved=await sql('INSERT INTO media_drafts(subject,id,name,width,height,size,sha,bytes,created) SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM media_drafts WHERE subject=?) < ? ON CONFLICT(subject,sha) DO NOTHING RETURNING id',env.ADMIN_GOOGLE_SUB,id,file.name,file.width,file.height,file.size,file.sha,file.bytes.buffer,now,env.ADMIN_GOOGLE_SUB,MAX_MEDIA_COUNT).first();
+      return saved?json(201,{id,name:file.name,width:file.width,height:file.height,size:file.size,sha:file.sha}):response(409,'Duplicate file or storage quota reached');
     }
     if(['/admin/cv','/admin/cv.js','/api/cv','/api/cv/preview','/api/cv/draft','/api/cv/export'].includes(url.pathname)){
       if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
