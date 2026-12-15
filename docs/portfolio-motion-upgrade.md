@@ -214,7 +214,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 71. Architecture audit — inventory tracked files, existing content, hosting, trust boundaries and gaps; verify baseline and architecture guard tests.
 - [ ] 72. Dashboard UI — accessible responsive shell with mock data explicitly labeled; no privileged controls enabled before authentication.
 - [x] 73. Authentication — evaluate local GitHub-authenticated workflow versus hosted OAuth; owner approves provider; test unauthorized access.
-- [ ] 74. Sessions and authorization — server-side checks, CSRF protection, expiry and logout tests if hosted; local mode relies on OS and GitHub CLI identity.
+- [x] 74. Sessions and authorization — server-side checks, CSRF protection, expiry and logout tests if hosted; local mode relies on OS and GitHub CLI identity.
 - [ ] 75. Overview — show actual content counts and deployment status, with unavailable states.
 - [ ] 76. Projects — validate edits against existing project schema and preview changes.
 - [ ] 77. Blog — draft Markdown, validate frontmatter and preview before publishing.
@@ -257,3 +257,6 @@ Task 71 verified at 8eab945a662955038f45bfbfbaaac5e10013501c: deployment 4944739
 
 
 Task 73 verified at 47c5ec64095685453ce5473bebf7b362211bda00: owner selected local Workers/D1 and Google OAuth; isolated admin-auth implementation. Local admin authentication QA 49476895371, build/deploy 49476895545, Browser QA 49476895446 and Production QA 49477070577 all passed (13 jobs). Dedicated OAuth tests 4/4 passed using mocked Google and SQLite; Wrangler local migration and real local Worker/D1 smoke checks passed (unauthorized/forged session 401, login 302 with PKCE S256 and HttpOnly SameSite=Lax cookie, malformed callback 400, foreign-origin logout 403, persisted OAuth state). Wrangler 4.50.0 fell back from requested compatibility date 2026-12-11 to 2025-11-18; isolated CI also emitted a nonfatal missing Astro base tsconfig warning. Live Google sign-in remains owner acceptance work requiring existing OAuth credentials and verified Google subject; no remote admin resources, R2 or purchases. Local HTTP only; hosted HTTPS/Secure cookies and expanded session/authorization review remain future work. No privileged editing or publishing enabled. Task 72 checklist status left unchanged because this update is scoped to Task 73.
+
+
+Task 74 verified at da1045a991b6a29956b41fdaefcddc2c118e5472: local authentication QA 49479749058, build/deploy 49479749127, Browser QA 49479749032, Production QA 49479946336 passed (13 jobs). Seven dedicated security tests passed, including owner authorization, session-bound CSRF, exact origin, atomic rotation without extending expiry and reauthentication revocation. Wrangler 4.173.1 local migration and Worker smoke checks passed without compatibility fallback. Earlier skipped Production QA superseded. Live Google sign-in and hosted HTTPS/Secure cookies remain deferred; no remote admin resources or purchases.
