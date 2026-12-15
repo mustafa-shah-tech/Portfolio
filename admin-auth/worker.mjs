@@ -1,3 +1,4 @@
+import { analytics, analyticsPage } from './analytics.mjs';
 import { originalSeo, validateSeo, seoPreview, seoPage, seoScript } from './seo.mjs';
 import { validateMedia, mediaPage, mediaScript, MAX_MEDIA_COUNT } from './media.mjs';
 import { originalCv, validateCv, cvPreview, cvPage, cvScript } from './cv.mjs';
@@ -73,6 +74,13 @@ return {async fetch(req,env) {
       res.headers.append('Set-Cookie',setCookie('oauth_state','',0));
       res.headers.append('Set-Cookie',setCookie('admin_session',session,3600));
       return res;
+    }
+    if(['/admin/analytics','/api/analytics'].includes(url.pathname)){
+      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
+      const data=await analytics(network);
+      return url.pathname==='/api/analytics'?response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'}):response(200,analyticsPage(data),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
     if(url.pathname==='/admin/media'||url.pathname==='/admin/media.js'||url.pathname==='/api/media'||url.pathname.startsWith('/api/media/')){
       if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');

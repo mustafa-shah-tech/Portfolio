@@ -55,3 +55,7 @@ Apply local migrations; sign in and open /admin/media. Accepts metadata-free non
 ## Task 85 SEO drafts
 
 Open /admin/seo after local migrations and sign-in. Edit homepage title and description; canonical URL is fixed to shared configuration. JSON-LD page node is derived, not arbitrary editable markup. Drafts remain local, with no change to public metadata or ranking guarantees. Run `node --test tests/admin-seo.test.mjs`.
+
+## Task 86 analytics
+
+Open /admin/analytics after sign-in. The fixed public GitHub endpoint reports actual repository stars, forks and subscribers if available. No credentials are sent. These are not visits or search rankings. Website traffic and search reports remain unavailable until a real data source is connected. No new tracking, cookies or visitor identifiers are collected. Future visitor analytics require privacy/consent review and owner approval. Run `node --test tests/admin-analytics.test.mjs`.
