@@ -39,8 +39,8 @@ const navigationLinks = [
     : path && Astro.url.pathname.startsWith(`${base}${path}`) ? 'location' as const : undefined,
 }));
 if (!Astro.site) throw new Error('Set the public site URL in astro.config.mjs.');
-const canonical = new URL(Astro.url.pathname, Astro.site);
-const home = new URL(base, Astro.site);
+const home = new URL('https://mustafa-shah-tech.github.io/Portfolio/');
+const canonical = new URL(Astro.url.pathname.slice(base.length), home);
 const personId = `${home.href}#person`;
 const websiteId = `${home.href}#website`;
 const socialImage = new URL(siteMetadata.socialImage, home);
