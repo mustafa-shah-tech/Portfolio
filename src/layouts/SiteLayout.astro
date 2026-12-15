@@ -5,6 +5,7 @@ import '../styles/fonts.css';
 import manropeFont from '../assets/fonts/manrope-latin.woff2?url';
 import { socialLinks } from '../data/contact';
 import { siteMetadata } from '../data/site';
+import { canonicalHome } from '../data/canonical.mjs';
 
 interface Props {
   title?: string;
@@ -39,7 +40,7 @@ const navigationLinks = [
     : path && Astro.url.pathname.startsWith(`${base}${path}`) ? 'location' as const : undefined,
 }));
 if (!Astro.site) throw new Error('Set the public site URL in astro.config.mjs.');
-const home = new URL('https://mustafa-shah-tech.github.io/Portfolio/');
+const home = new URL(canonicalHome);
 const canonical = new URL(Astro.url.pathname.slice(base.length), home);
 const personId = `${home.href}#person`;
 const websiteId = `${home.href}#website`;

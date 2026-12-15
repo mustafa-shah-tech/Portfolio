@@ -51,3 +51,7 @@ Apply local migrations and sign in. Open /admin/cv; edit only summary and develo
 ## Task 84 local media
 
 Apply local migrations; sign in and open /admin/media. Accepts metadata-free noninterlaced 8-bit PNGs only (256 KiB, 2048px per axis, 1 megapixel, 20 files per owner). Checks chunk CRCs, dimensions, bounded decompression and scanline filters; rejects ancillary metadata and trailing data. Stores bytes in isolated local D1 with generated IDs, not paths. Downloads are authenticated attachments. No public writes, R2, remote storage, JPEG/PDF upload or publishing. Existing media and CV files remain untouched. Run `node --test tests/admin-media.test.mjs`.
+
+## Task 85 SEO drafts
+
+Open /admin/seo after local migrations and sign-in. Edit homepage title and description; canonical URL is fixed to shared configuration. JSON-LD page node is derived, not arbitrary editable markup. Drafts remain local, with no change to public metadata or ranking guarantees. Run `node --test tests/admin-seo.test.mjs`.
