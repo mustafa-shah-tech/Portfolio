@@ -222,7 +222,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 79. Skills — manage existing skill records and project references.
 - [x] 80. Education and experience — preserve approved facts and validate chronology.
 - [x] 81. Certificates — require owner approval and issuer evidence.
-- [ ] 82. Contact and socials — validate URLs and preview public exposure.
+- [x] 82. Contact and socials — validate URLs and preview public exposure.
 - [ ] 83. CV — reuse existing generator; verify PDF pages and links.
 - [ ] 84. Media — validate types, size, paths and metadata; prevent traversal.
 - [ ] 85. SEO — reuse canonical configuration and validate metadata and JSON-LD.
@@ -281,3 +281,6 @@ Task 80 verified at 0bbfc25b8da527f42fb4602aff75e5b60b979ca7: local admin QA 494
 
 
 Task 81 verified at ee68b43866b0a7ed5f55c371477b615d6a1b1139: local admin QA 49499398133, build/deploy 49499398179, Browser QA 49499398141 and Production QA 49499562974 passed (13 jobs). Owner approval, evidence URL syntax, date validation, escaped previews, authorization and isolated revisions verified. Issuer authenticity and live authenticated browser acceptance remain deferred; no uploads or publication.
+
+
+Task 82 verified at 751ea47929acf098bde0b01454ee47075b69b8d9: local admin QA 49505098837, build/deploy 49505098695, Browser QA 49505098672 and Production QA 49505264375 passed (13 jobs). Contact schema, platform-specific HTTPS validation, hidden-value preview exclusion, authorization, CSRF and isolated revisions verified. Visibility changes are local proposals only, not removal from existing public content. Live authenticated browser acceptance and publishing remain deferred.
