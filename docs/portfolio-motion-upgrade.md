@@ -218,7 +218,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 75. Overview — show actual content counts and deployment status, with unavailable states.
 - [x] 76. Projects — validate edits against existing project schema and preview changes.
 - [x] 77. Blog — draft Markdown, validate frontmatter and preview before publishing.
-- [ ] 78. Profile — edit approved biography facts and validate shared identity.
+- [x] 78. Profile — edit approved biography facts and validate shared identity.
 - [ ] 79. Skills — manage existing skill records and project references.
 - [ ] 80. Education and experience — preserve approved facts and validate chronology.
 - [ ] 81. Certificates — require owner approval and issuer evidence.
@@ -269,3 +269,6 @@ Task 76 verified at 22f67ee39f048c9e1c8ac6f3cbac7d049296a68f: local admin QA 494
 
 
 Task 77 verified at 6c7e90482bdfe186c4e29036f1136849392112a2: local admin QA 49486604078, build/deploy 49486604028, Browser QA 49486604040 and Production QA 49486808731 passed (13 jobs). Full regression 53/53; dedicated admin 16/16. Existing Markdown snapshot, constrained frontmatter validation, escaped preview, owner-scoped drafts and revision conflicts passed. Local D1 migration 0003 applied; unauthorized blog routes returned 401. Full Astro preview and live authenticated browser acceptance remain deferred; no publishing, remote resources or purchases.
+
+
+Task 78 verified at 5f9f6c5fae29f4ff07855c008926ccaadfe1242a: local admin QA 49490010137, build/deploy 49490010050, Browser QA 49490010536 and Production QA 49490166797 passed (13 jobs). Full regression 56/56; dedicated admin 19/19. Shared immutable identity, biography validation, escaped preview, CSRF, isolated drafts and revision conflicts passed. Local D1 migration 0004 applied; unauthorized profile routes returned 401. Factual review, live authenticated browser acceptance and publishing remain deferred; public content unchanged.
