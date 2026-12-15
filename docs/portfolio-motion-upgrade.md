@@ -219,7 +219,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 76. Projects — validate edits against existing project schema and preview changes.
 - [x] 77. Blog — draft Markdown, validate frontmatter and preview before publishing.
 - [x] 78. Profile — edit approved biography facts and validate shared identity.
-- [ ] 79. Skills — manage existing skill records and project references.
+- [x] 79. Skills — manage existing skill records and project references.
 - [ ] 80. Education and experience — preserve approved facts and validate chronology.
 - [ ] 81. Certificates — require owner approval and issuer evidence.
 - [ ] 82. Contact and socials — validate URLs and preview public exposure.
@@ -272,3 +272,6 @@ Task 77 verified at 6c7e90482bdfe186c4e29036f1136849392112a2: local admin QA 494
 
 
 Task 78 verified at 5f9f6c5fae29f4ff07855c008926ccaadfe1242a: local admin QA 49490010137, build/deploy 49490010050, Browser QA 49490010536 and Production QA 49490166797 passed (13 jobs). Full regression 56/56; dedicated admin 19/19. Shared immutable identity, biography validation, escaped preview, CSRF, isolated drafts and revision conflicts passed. Local D1 migration 0004 applied; unauthorized profile routes returned 401. Factual review, live authenticated browser acceptance and publishing remain deferred; public content unchanged.
+
+
+Task 79 verified at a5a0dc8865abb425ec8dca1146b581afb0c98cd5: local admin QA 49491473064, build/deploy 49491473019, Browser QA 49491473193 and Production QA 49491632191 passed (13 jobs). Full regression 59/59; dedicated admin 22/22. Skills category and project-reference validation, CSRF, preview isolation and draft revision tests passed. Local D1 migration 0005 applied and unauthorized skills routes returned 401. JSON editor and fixed category IDs/icons; publishing and live authenticated browser acceptance deferred.
