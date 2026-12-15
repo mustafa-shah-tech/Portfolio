@@ -148,3 +148,58 @@ Final manual acceptance report (2026-12-15): desktop dark/light themes, mobile p
 Temporary primary hosting CI verified at 4e16bb06ffe5ee53ea9894025ea72c51bcfb6ae0: deployment 49444280016, Browser QA 49444280034, Production QA 49444281318 and 49444397115 all succeeded. Task 40 remains open for normal Wi-Fi Cloudflare connectivity; GitHub Pages is working alternative. Host-specific sitemaps remain. Task 39 remains open for manual acceptance.
 
 2026-12-15: checklist commit 1d483e6 verified: deployment 49445002216, Browser QA 49445002304 and Production QA 49445271643 passed; earlier production run skipped. Canonical sitemap serialization, primary robots sitemap directive and dedicated primary SEO assertions committed through 2422266d106de02ce3898099a71f5ea89789a86b. Both hosts retained; mirror route testing maps canonical entries to local host. New CI verification pending; Tasks 39 and 40 remain open for manual and normal-network acceptance respectively.
+
+
+## Phase 2 — Search and AI visibility (Tasks 41–70)
+
+Added 2026-12-15. Free-first, evidence-based; GitHub Pages temporary primary, Cloudflare secondary. No fabricated credentials, backlinks, reviews, AI citations or Knowledge Panel guarantees. Execute sequentially on main: implement, add dedicated tests or documented manual acceptance criteria, verify all applicable CI and live checks, then check off. External account actions require owner access and evidence. Phase 1 Tasks 39–40 remain open; do not start implementation until outstanding Phase 1 CI passes; manual/network blockers remain separately tracked.
+
+Baseline source audit: shared layout has canonical, Person/WebSite/Page JSON-LD, social metadata and verification tag; homepage and About provide static biography, projects and articles; README documents responsive accessibility and public repository directory. Search indexing, AI citations, external identity and manual acceptance not established by source inspection.
+
+### Advanced SEO
+
+- [ ] 41. Baseline search and crawl audit — inventory indexable routes, titles, descriptions and canonical URLs; test both builds and record baseline.
+- [ ] 42. Metadata uniqueness — audit and correct duplicate or missing titles and descriptions; assert uniqueness across indexable routes.
+- [ ] 43. Internal links and crawlability — validate internal links, redirects, broken assets and orphan pages; automated crawl.
+- [ ] 44. Search Console and Bing — document free ownership verification and sitemap submission; owner confirms dashboard evidence.
+- [ ] 45. Search measurement — record actual indexing and query baseline from available webmaster reports; no invented ranking data.
+
+### GEO
+
+- [ ] 46. Entity fact inventory — source each biography and project claim; test required fields and evidence links.
+- [ ] 47. Project summaries — add concise factual problem, solution, stack and limitations; verify against public repositories.
+- [ ] 48. Project structured data — use appropriate SoftwareApplication or CreativeWork types only where supported; validate JSON-LD.
+- [ ] 49. Technical article evidence — add reproducible examples, references and author attribution; validate links and content.
+- [ ] 50. AI search crawl audit — review crawler directives and static content extraction; record actual retrieval tests without claiming guaranteed citations.
+
+### AIO
+
+- [ ] 51. Shared identity data — centralize approved name, alias, role and official URLs; test consistency.
+- [ ] 52. Public profile consistency — compare GitHub and owner-approved social profiles; record discrepancies and owner-confirmed edits.
+- [ ] 53. Machine-readable project catalog — publish public factual project data with provenance; validate schema and exclude private data.
+- [ ] 54. AI crawler policy — distinguish search retrieval from training permissions; obtain owner decision before changing training directives; test robots rules.
+- [ ] 55. AI answer accuracy baseline — document repeatable queries and observed answers with dates and sources; no fabricated model inclusion.
+
+### AEO
+
+- [ ] 56. Biography direct answers — add visible factual answers to common identity questions; verify source and static rendering.
+- [ ] 57. Project question answers — explain real project purpose, authorship and limitations; test visible content.
+- [ ] 58. Semantic answer structure — improve headings, definitions and accessible navigation; test heading hierarchy.
+- [ ] 59. Structured answer markup review — use only eligible accurate schema; avoid unsupported FAQ rich-result promises; validate markup.
+- [ ] 60. Answer retrieval evaluation — record actual search or AI answer observations and gaps; distinguish unavailable results.
+
+### SXO
+
+- [ ] 61. Recruiter journey — test Home to Projects, CV and Contact flows; improve discoverability.
+- [ ] 62. Project discovery — test filtering, empty states and case-study navigation on desktop and mobile.
+- [ ] 63. Contact and CV usability — verify links, download response and keyboard accessibility; owner confirms contact details.
+- [ ] 64. Accessibility and performance regression — automated axe and Lighthouse checks plus manual screen-reader and physical-device acceptance.
+- [ ] 65. Search experience acceptance — verify both live hosts, preferred canonical destination and user journeys; record remaining network limitations.
+
+### Personal brand and Knowledge Panel
+
+- [ ] 66. Entity disambiguation — distinguish Mustafa Shah from namesakes using approved role, location and projects; verify factual consistency.
+- [ ] 67. Official profile links — validate sameAs ownership and reciprocal links where owner can edit; no impersonation.
+- [ ] 68. Independent references — identify legitimate publications, communities and project citations; no paid fake coverage or self-created notability claims.
+- [ ] 69. Knowledge Panel readiness — review actual Google results and eligibility; claim only an existing eligible panel, never manufacture Wikipedia or Wikidata entries.
+- [ ] 70. Final visibility report — rerun technical audits, record actual indexing and AI observations, document manual evidence and unresolved limits; finalize only verified tasks.
