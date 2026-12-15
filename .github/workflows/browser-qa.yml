@@ -72,6 +72,36 @@ jobs:
           await mkdir('qa-screenshots',{recursive:true});
           const browser = await chromium.launch();
 
+          // Task 72: isolated local fixture, never copied into public or dist.
+          assert.ok(!(await readdir('dist')).includes('admin-preview'));
+          const { pathToFileURL } = await import('node:url');
+          const { resolve } = await import('node:path');
+          for (const width of [390,1440]) {
+            const context = await browser.newContext({viewport:{width,height:900}});
+            try {
+              const page = await context.newPage();
+              await page.goto(pathToFileURL(resolve('admin-preview/index.html')).href);
+              assert.equal(await page.locator('h1').textContent(),'Overview');
+              assert.ok(await page.getByText('UI preview only.',{exact:false}).isVisible());
+              await page.getByRole('button',{name:'Projects',exact:true}).click();
+              assert.equal(await page.locator('h1').textContent(),'Projects');
+              assert.equal(await page.getByRole('button',{name:'Projects',exact:true}).getAttribute('aria-current'),'page');
+              await page.getByRole('button',{name:'Light theme'}).click();
+              assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+              await page.getByRole('button',{name:'Dark theme'}).click();
+              assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+              if(width===390){
+                await page.getByRole('button',{name:'Menu',exact:true}).click();
+                assert.equal(await page.locator('nav').isVisible(),false);
+                await page.getByRole('button',{name:'Menu',exact:true}).click();
+                assert.equal(await page.locator('nav').isVisible(),true);
+              }
+              assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+              assert.equal(await page.locator('input,textarea,form').count(),0);
+              await page.screenshot({path:'qa-screenshots/admin-'+width+'.png',fullPage:true});
+              console.log('TASK72_PASS',width);
+            } finally { await context.close(); }
+          }
           console.log('Testing', routes.length, 'routes');
           try {
             for (const width of [390,1440]) {
