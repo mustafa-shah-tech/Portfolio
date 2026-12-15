@@ -1,3 +1,4 @@
+import { blogSlugs, originalBlog, validateMarkdown, blogPreview, blogPage, blogScript } from './blog.mjs';
 import { catalog, findProject, validateDraft, readBody, projectPage, editorScript } from './projects.mjs';
 import { overview, overviewPage } from './overview.mjs';
 const origin = 'http://127.0.0.1:8787';
@@ -64,6 +65,34 @@ return {async fetch(req,env) {
       res.headers.append('Set-Cookie',setCookie('oauth_state','',0));
       res.headers.append('Set-Cookie',setCookie('admin_session',session,3600));
       return res;
+    }
+    if(url.pathname==='/admin/blog'||url.pathname==='/admin/blog.js'||url.pathname==='/api/blog'||url.pathname.startsWith('/api/blog/')){
+      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
+      if(['/admin/blog','/admin/blog.js','/api/blog'].includes(url.pathname)){
+        if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
+        if(url.pathname==='/admin/blog')return response(200,blogPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+        if(url.pathname==='/admin/blog.js')return response(200,blogScript,{'Content-Type':'text/javascript; charset=utf-8'});
+        return json(200,{slugs:blogSlugs});
+      }
+      const match=/^\/api\/blog\/([a-z0-9-]+)(?:\/(draft|preview))?$/.exec(url.pathname);
+      const source=match&&originalBlog(match[1]);if(!source)return response(404,'Unknown article');
+      const [,slug,action]=match;
+      if(req.method!==(action?'POST':'GET'))return response(405,'Method not allowed',{Allow:action?'POST':'GET'});
+      if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
+      const row=await sql('SELECT markdown,revision FROM blog_drafts WHERE subject=? AND slug=?',env.ADMIN_GOOGLE_SUB,slug).first();
+      const revision=row?.revision??0;
+      if(!action)return json(200,{markdown:row?.markdown??source,revision});
+      let body,parsed;
+      try{body=await readBody(req);if(!body||!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Invalid revision');parsed=validateMarkdown(body.markdown);}catch(e){return json(400,{error:e.message});}
+      if(body.revision!==revision)return json(409,{error:'Draft changed; reload'});
+      const preview=blogPreview(parsed);
+      if(action==='preview')return json(200,{preview,revision});
+      const saved=revision===0?
+       await sql('INSERT INTO blog_drafts(subject,slug,markdown,revision,updated) VALUES(?,?,?,1,?) ON CONFLICT(subject,slug) DO NOTHING RETURNING revision',env.ADMIN_GOOGLE_SUB,slug,parsed.markdown,now).first():
+       await sql('UPDATE blog_drafts SET markdown=?,revision=revision+1,updated=? WHERE subject=? AND slug=? AND revision=? RETURNING revision',parsed.markdown,now,env.ADMIN_GOOGLE_SUB,slug,revision).first();
+      return saved?json(200,{preview,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
     if(url.pathname==='/admin/projects'||url.pathname==='/admin/projects.js'||url.pathname==='/api/projects'||url.pathname.startsWith('/api/projects/')){
       if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');

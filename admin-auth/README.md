@@ -19,3 +19,7 @@ Before starting Wrangler, run `node admin-auth/generate-counts.mjs` from the rep
 ## Task 76 project drafts
 
 Apply local migrations before startup. Sign in and open /admin/projects via the overview link. Select an existing curated project, edit JSON fields, validate a read-only preview and save an isolated D1 draft. Slug, repository identity, source visibility, contribution commit and demo type are immutable. Draft revisions prevent stale overwrites; only HTTPS links are accepted. No public source writes, new project creation, deletion or publishing are enabled. The preview is structured JSON, not a rendered public case study. Run `node --test tests/admin-projects.test.mjs` for regression checks.
+
+## Task 77 blog drafts
+
+Run `node admin-auth/generate-blog.mjs` after changing published Markdown, then apply local D1 migrations. Sign in and open /admin/blog. Edit existing articles with constrained YAML frontmatter (plain/quoted scalars, flow-list tags and optional project mapping); unsupported YAML is rejected. Preview escapes raw HTML and displays headings and text blocks in a sandboxed iframe; it is not a full Astro Markdown renderer. Save creates a local owner-scoped revision-controlled draft only. No article publishing, deletion or creation enabled. CI checks the generated source snapshot against the existing files.
