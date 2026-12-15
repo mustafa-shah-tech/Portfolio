@@ -224,7 +224,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 81. Certificates — require owner approval and issuer evidence.
 - [x] 82. Contact and socials — validate URLs and preview public exposure.
 - [x] 83. CV — reuse existing generator; verify PDF pages and links.
-- [ ] 84. Media — validate types, size, paths and metadata; prevent traversal.
+- [x] 84. Media — validate types, size, paths and metadata; prevent traversal.
 - [ ] 85. SEO — reuse canonical configuration and validate metadata and JSON-LD.
 - [ ] 86. Analytics — use available real metrics only; privacy and consent review.
 - [ ] 87. Drafts and preview — isolate unpublished changes from public builds.
@@ -287,3 +287,6 @@ Task 82 verified at 751ea47929acf098bde0b01454ee47075b69b8d9: local admin QA 495
 
 
 Task 83 verified at 0d137b0c3b4986426b6b4fd86b8901519114fd46: local admin QA 49508240747, build/deploy 49508240731, Browser QA 49508240814 and Production QA 49508408595 passed (13 jobs). Full regression 70/70, admin 33/33; isolated Python PDF exports passed exact page and link checks, invalid identity changes rejected. Local migration 0009 passed. Visual draft PDF acceptance and live authenticated browser acceptance remain deferred; existing published files preserved.
+
+
+Task 84 verified at 1f5a6ede5c0157f501d2fa18cca048301c0c0b60: local QA 49510725526, build/deploy 49510725569, browser QA 49510725583, production QA 49511845291 passed. Metadata-free PNG only; local D1, no publication or remote storage; authenticated browser acceptance deferred.
