@@ -47,15 +47,20 @@ jobs:
           const locs=xml=>[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
           const robots=await get(new URL('robots.txt',site));
           const index=new URL('sitemap-index.xml',site);
-          assert.ok(robots.includes('Sitemap: '+index.href));
+          const primary=new URL('https://mustafa-shah-tech.github.io/Portfolio/');
+          assert.ok(robots.includes('Sitemap: '+new URL('sitemap-index.xml',primary).href));
           const children=locs(await get(index));
           assert.ok(children.length);
           const urls=[];
           for(const child of children){
             assert.equal(new URL(child).origin,site.origin);
-            urls.push(...locs(await get(child)));
+            const entries=locs(await get(child));
+            assert.ok(entries.every(url=>url.startsWith(primary.href)));
+            urls.push(...entries.map(url=>new URL(url.slice(primary.href.length),site).href));
           }
           for(const route of ['', 'about/', 'projects/', 'skills/', 'contact/']) assert.ok(urls.includes(new URL(route,site).href));
+          assert.equal(new Set(urls).size,urls.length);
+          console.log('PRIMARY_SEO_PASS',urls.length);
           const browser=await chromium.launch();
           const report=[];
           try{
