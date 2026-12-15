@@ -1,3 +1,4 @@
+import { originalHistory, validateHistory, historyPreview, historyPage, historyScript } from './history.mjs';
 import { projectRefs, originalSkills, validateSkills, skillsPreview, skillsPage, skillsScript } from './skills.mjs';
 import { identity, originalProfile, validateProfile, profilePreview, profilePage, profileScript } from './profile.mjs';
 import { blogSlugs, originalBlog, validateMarkdown, blogPreview, blogPage, blogScript } from './blog.mjs';
@@ -67,6 +68,28 @@ return {async fetch(req,env) {
       res.headers.append('Set-Cookie',setCookie('oauth_state','',0));
       res.headers.append('Set-Cookie',setCookie('admin_session',session,3600));
       return res;
+    }
+    if(['/admin/history','/admin/history.js','/api/history','/api/history/preview','/api/history/draft'].includes(url.pathname)){
+      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
+      const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
+      if(req.method!==(action?'POST':'GET'))return response(405,'Method not allowed',{Allow:action?'POST':'GET'});
+      if(url.pathname==='/admin/history')return response(200,historyPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      if(url.pathname==='/admin/history.js')return response(200,historyScript,{'Content-Type':'text/javascript; charset=utf-8'});
+      if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
+      const row=await sql('SELECT payload,revision FROM history_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();
+      const revision=row?.revision??0;
+      if(!action)return json(200,{history:row?validateHistory(JSON.parse(row.payload)):originalHistory,revision});
+      let body,history;
+      try{body=await readBody(req);if(!body||Object.keys(body).length!==2||!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Invalid revision or request');history=validateHistory(body.history);}catch(e){return json(400,{error:e.message});}
+      if(body.revision!==revision)return json(409,{error:'Draft changed; reload'});
+      const preview=historyPreview(history);
+      if(url.pathname.endsWith('/preview'))return json(200,{preview,revision});
+      const saved=revision===0?
+        await sql('INSERT INTO history_drafts(subject,payload,revision,updated) VALUES(?,?,1,?) ON CONFLICT(subject) DO NOTHING RETURNING revision',env.ADMIN_GOOGLE_SUB,JSON.stringify(history),now).first():
+        await sql('UPDATE history_drafts SET payload=?,revision=revision+1,updated=? WHERE subject=? AND revision=? RETURNING revision',JSON.stringify(history),now,env.ADMIN_GOOGLE_SUB,revision).first();
+      return saved?json(200,{preview,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
     if(['/admin/skills','/admin/skills.js','/api/skills','/api/skills/preview','/api/skills/draft'].includes(url.pathname)){
       if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');

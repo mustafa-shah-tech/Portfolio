@@ -31,3 +31,7 @@ Apply local migrations and sign in. Open /admin/profile to edit approved biograp
 ## Task 79 skills drafts
 
 Apply local migrations and open /admin/skills after sign-in. Edit existing categories and skill entries as JSON, including descriptions, search terms and project slugs. Category IDs/icons are fixed; project references must exist in the curated catalog. Core skills retain the existing alias vocabulary. Preview is escaped HTML in a sandboxed iframe; save stores a local revision-controlled owner-scoped draft only. Public skill data and projects are unchanged. Run `node --test tests/admin-skills.test.mjs`.
+
+## Task 80 education and experience drafts
+
+Apply local migrations and open /admin/history after sign-in. The five existing records retain their approved titles, statuses and approximate durations. Exact dates are initially null; owner-confirmed proposals may add known dates and notes. Validation rejects invalid/future dates, reversed chronology, unknown records and changes to approved facts. Confirmation is an owner attestation, not independent evidence. Drafts use local D1, revision checks and escaped sandboxed previews. No public source changes or publication. Run `node --test tests/admin-history.test.mjs`.
