@@ -217,7 +217,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 74. Sessions and authorization — server-side checks, CSRF protection, expiry and logout tests if hosted; local mode relies on OS and GitHub CLI identity.
 - [x] 75. Overview — show actual content counts and deployment status, with unavailable states.
 - [x] 76. Projects — validate edits against existing project schema and preview changes.
-- [ ] 77. Blog — draft Markdown, validate frontmatter and preview before publishing.
+- [x] 77. Blog — draft Markdown, validate frontmatter and preview before publishing.
 - [ ] 78. Profile — edit approved biography facts and validate shared identity.
 - [ ] 79. Skills — manage existing skill records and project references.
 - [ ] 80. Education and experience — preserve approved facts and validate chronology.
@@ -266,3 +266,6 @@ Task 75 verified at 59b7a65b3050e68c001a6bac13256bbab224f690: local admin QA 494
 
 
 Task 76 verified at 22f67ee39f048c9e1c8ac6f3cbac7d049296a68f: local admin QA 49484283350, build/deploy 49484283379, Browser QA 49484283490, Production QA 49484439988 passed (13 jobs). Full regression 50/50, dedicated admin 13/13. Local D1 migration 0002 passed and unauthenticated project routes returned 401. Validation, CSRF, immutable identity, isolated draft storage and revision conflicts tested with SQLite. JSON preview only; live authenticated browser editing and publishing not verified/enabled. Public records preserved; no remote resources or purchases.
+
+
+Task 77 verified at 6c7e90482bdfe186c4e29036f1136849392112a2: local admin QA 49486604078, build/deploy 49486604028, Browser QA 49486604040 and Production QA 49486808731 passed (13 jobs). Full regression 53/53; dedicated admin 16/16. Existing Markdown snapshot, constrained frontmatter validation, escaped preview, owner-scoped drafts and revision conflicts passed. Local D1 migration 0003 applied; unauthorized blog routes returned 401. Full Astro preview and live authenticated browser acceptance remain deferred; no publishing, remote resources or purchases.
