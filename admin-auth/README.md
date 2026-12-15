@@ -27,3 +27,7 @@ Run `node admin-auth/generate-blog.mjs` after changing published Markdown, then 
 ## Task 78 profile drafts
 
 Apply local migrations and sign in. Open /admin/profile to edit approved biography text, CV summary and development note. Identity comes from shared site/profile data and is read-only. Draft validation enforces allowed fields, plain text and size limits; it cannot establish factual accuracy. Existing About text is captured as a baseline and checked against its source in tests. Preview uses escaped HTML in a sandboxed iframe; drafts are owner scoped and revision controlled. Public pages, CV and identity records are unchanged; publishing and contact/education changes remain separate tasks.
+
+## Task 79 skills drafts
+
+Apply local migrations and open /admin/skills after sign-in. Edit existing categories and skill entries as JSON, including descriptions, search terms and project slugs. Category IDs/icons are fixed; project references must exist in the curated catalog. Core skills retain the existing alias vocabulary. Preview is escaped HTML in a sandboxed iframe; save stores a local revision-controlled owner-scoped draft only. Public skill data and projects are unchanged. Run `node --test tests/admin-skills.test.mjs`.
