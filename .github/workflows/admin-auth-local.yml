@@ -17,8 +17,9 @@ jobs:
           node-version: '24'
       - name: Dedicated OAuth security regression tests
         run: node --test tests/admin-auth.test.mjs
+      - run: npm ci
       - name: Install local runtime
-        run: npm install --prefix /tmp/admin-auth-runtime --no-save --package-lock=false wrangler@4.50.0
+        run: npm install --prefix /tmp/admin-auth-runtime --no-save --package-lock=false wrangler@4.173.1
       - name: Apply migration and verify local Worker
         working-directory: admin-auth
         env:
@@ -45,4 +46,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/auth/logout" -H 'Origin: https://example.com')" = 403
           "$cli" d1 execute portfolio-admin-local --local --config wrangler.jsonc --command 'SELECT COUNT(*) AS pending_states FROM oauth_state' --json > /tmp/admin-auth-d1.json
           node -e 'const r=require("/tmp/admin-auth-d1.json"); if(r[0].results[0].pending_states!==1) process.exit(1)'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/auth/rotate" -H "Origin: $base")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/auth/logout")" = 405
+          if grep -q 'Falling back to' /tmp/admin-auth-worker.log; then exit 1; fi
           echo "Local Worker and D1 security smoke checks passed"
