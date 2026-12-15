@@ -1,0 +1,48 @@
+name: Local admin authentication QA
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  local-auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Dedicated OAuth security regression tests
+        run: node --test tests/admin-auth.test.mjs
+      - name: Install local runtime
+        run: npm install --prefix /tmp/admin-auth-runtime --no-save --package-lock=false wrangler@4.50.0
+      - name: Apply migration and verify local Worker
+        working-directory: admin-auth
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          cli=/tmp/admin-auth-runtime/node_modules/.bin/wrangler
+          printf 'GOOGLE_CLIENT_ID=test-client\nGOOGLE_CLIENT_SECRET=test-secret\nADMIN_GOOGLE_SUB=test-owner\n' > .dev.vars
+          "$cli" d1 migrations apply portfolio-admin-local --local --config wrangler.jsonc
+          "$cli" dev --local --config wrangler.jsonc > /tmp/admin-auth-worker.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -f .dev.vars; cat /tmp/admin-auth-worker.log' EXIT
+          for i in $(seq 1 45); do
+            if curl -s -o /dev/null http://127.0.0.1:8787/auth/session; then break; fi
+            sleep 1
+          done
+          base=http://127.0.0.1:8787
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/auth/session")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/auth/session" -H 'Cookie: admin_session=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/auth/login" -D /tmp/admin-auth-headers)" = 302
+          grep -qi 'code_challenge_method=S256' /tmp/admin-auth-headers
+          grep -qi 'HttpOnly; SameSite=Lax' /tmp/admin-auth-headers
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/auth/callback?code=fake&state=bad")" = 400
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/auth/logout" -H 'Origin: https://example.com')" = 403
+          "$cli" d1 execute portfolio-admin-local --local --config wrangler.jsonc --command 'SELECT COUNT(*) AS pending_states FROM oauth_state' --json > /tmp/admin-auth-d1.json
+          node -e 'const r=require("/tmp/admin-auth-d1.json"); if(r[0].results[0].pending_states!==1) process.exit(1)'
+          echo "Local Worker and D1 security smoke checks passed"
