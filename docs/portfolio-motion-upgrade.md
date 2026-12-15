@@ -53,7 +53,7 @@ Baseline source: 73b6b700ac46547eeff16b56517efb0d9aa7e940.
 - [x] 37. Reduced-motion and accessibility support
 - [x] 38. Performance, loading speed and SEO testing
 - [ ] 39. Automated and manual browser testing
-- [x] 40. Production deployment and live verification
+- [ ] 40. Production deployment and live verification
 
 Task 01 source audit complete. Runtime performance baseline remains an open verification item for Task 38. Next: Task 02. Update this checklist only after relevant verification; report outstanding limitations.
 
@@ -140,3 +140,5 @@ Manual verification report (2026-12-14): user reports all six checks not verifie
 Task 40 verified: commit 6a19357f0b87fea169a06bc0ad25303f599d2883; deployment 49366952443, Browser QA 49366952300 and Production QA 49367173589 passed. Both hosts returned HTTP 200 for robots and both sitemap files; 108 live route checks passed. Live Lighthouse performance GitHub mobile 96 desktop 100, Cloudflare mobile 93 desktop 99; accessibility, best practices and SEO 100 in all four audits. Task 39 remains unchecked: all six user manual checks unverified. Physical devices, manual screen-reader and visual inspection, and real-user INP remain unverified. Production QA run 49366980099 skipped; subsequent run passed.
 
 Final manual acceptance report (2026-12-15): desktop dark/light themes, mobile push drawer, project demonstrations/filtering, keyboard navigation, screen-reader accessibility and physical mobile device: all not verified, as reported by the user. Task 39 remains open; Task 40 production verification remains complete. No manual acceptance is claimed.
+
+2026-12-15 production acceptance reopened: user reports Chrome ERR_CONNECTION_RESET on Cloudflare Workers over Wi-Fi in Pakistan, while GitHub Pages opens on the same phone. Mobile data unavailable. Latest prior CI deployment 49371058603, Browser QA 49371058701 and Production QA 49371277742 passed; both hosts 54/54 live route checks. Cloudflare mobile/desktop Lighthouse performance 89/99, GitHub 95/100; other categories 100. Wrangler and Astro configuration reviewed; no obvious fault identified. Independent DNS lookup unavailable; local DNS, ISP routing/filtering and TLS failure not confirmed. No speculative configuration changes. Recommend GitHub Pages as working public link pending diagnosis. Task 39 remains open; Task 40 reopened for user-network acceptance, prior automated evidence retained.
