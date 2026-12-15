@@ -39,3 +39,7 @@ Apply local migrations and open /admin/history after sign-in. The five existing 
 ## Task 81 certificate proposals
 
 Apply local migrations and open /admin/certificates after sign-in. The editor starts with an empty proposal list; existing published certificates are preserved separately. Each proposal requires a real title, issuer, optional known issue date (null if unknown), HTTPS issuer evidence URL, evidence note and explicit owner approval. URL validation checks format only, never fetches evidence or establishes authenticity. Review issuer evidence manually and remove private identifiers before entering it. Preview is escaped text in a sandboxed iframe; drafts are owner scoped and revision controlled. No uploads, public source changes or publication. Run `node --test tests/admin-certificates.test.mjs`.
+
+## Task 82 contact and social drafts
+
+Apply local migrations and open /admin/contact after sign-in. Edit the nine existing contact channels and boolean visible flags. Platform-specific HTTPS profile URLs are validated without network requests. Hidden values are excluded from the proposed public preview, not deleted from the current website, CV, metadata or repository history. Drafts are owner scoped, revision controlled and previewed in a sandboxed iframe. No publication; actual removal of public contact data requires a future reviewed publishing workflow. Run `node --test tests/admin-contact.test.mjs`.
