@@ -15,3 +15,10 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Private local admin state
+**/.wrangler/
+**/.dev.vars
+**/.dev.vars.*
+!**/.dev.vars.example
+cv-draft.json

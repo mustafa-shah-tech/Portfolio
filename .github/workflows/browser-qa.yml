@@ -30,6 +30,7 @@ jobs:
           printf '%s\n' "export { mountMotion } from './src/lib/motion';" "import { mountMotion } from './src/lib/motion'; window.mountMotion = mountMotion;" > .qa-motion.ts
           node --input-type=module -e "import { build } from 'vite'; await build({configFile:false,build:{outDir:'public/__qa',emptyOutDir:false,lib:{entry:'.qa-motion.ts',formats:['es'],fileName:()=> 'motion.js'}}})"
       - run: npm run build
+      - run: node scripts/assert-public-isolation.mjs dist
       - run: npm install --prefix /tmp/portfolio-qa --no-save --package-lock=false playwright@1.56.1
       - run: /tmp/portfolio-qa/node_modules/.bin/playwright install chromium
       - name: Lighthouse mobile and desktop audits
@@ -1183,6 +1184,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: node scripts/assert-public-isolation.mjs dist
       - run: npm install --prefix /tmp/portfolio-qa --no-save --package-lock=false playwright@1.56.1
       - run: /tmp/portfolio-qa/node_modules/.bin/playwright install --with-deps "$QA_ENGINE"
       - name: Cross-browser responsive and interaction smoke tests

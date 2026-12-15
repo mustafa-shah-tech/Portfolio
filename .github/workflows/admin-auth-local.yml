@@ -21,8 +21,19 @@ jobs:
           node admin-auth/generate-blog.mjs
           git diff --exit-code -- admin-auth/blog-source.mjs
       - name: Dedicated OAuth security regression tests
-        run: node --test tests/admin-auth.test.mjs tests/admin-overview.test.mjs tests/admin-projects.test.mjs tests/admin-blog.test.mjs tests/admin-profile.test.mjs tests/admin-skills.test.mjs tests/admin-history.test.mjs tests/admin-certificates.test.mjs tests/admin-contact.test.mjs tests/admin-cv.test.mjs tests/admin-media.test.mjs tests/admin-seo.test.mjs tests/admin-analytics.test.mjs
+        run: node --test tests/admin-auth.test.mjs tests/admin-overview.test.mjs tests/admin-projects.test.mjs tests/admin-blog.test.mjs tests/admin-profile.test.mjs tests/admin-skills.test.mjs tests/admin-history.test.mjs tests/admin-certificates.test.mjs tests/admin-contact.test.mjs tests/admin-cv.test.mjs tests/admin-media.test.mjs tests/admin-seo.test.mjs tests/admin-analytics.test.mjs tests/admin-isolation.test.mjs
       - run: npm ci
+      - name: Verify draft isolation in both public builds
+        run: |
+          set -euo pipefail
+          mkdir -p admin-auth/.wrangler
+          printf '%s' PORTFOLIO_PRIVATE_DRAFT_SENTINEL_87 > admin-auth/.wrangler/isolation-test.txt
+          printf '%s' PORTFOLIO_PRIVATE_DRAFT_SENTINEL_87 > admin-auth/.dev.vars
+          trap 'rm -f admin-auth/.wrangler/isolation-test.txt admin-auth/.dev.vars' EXIT
+          for host in github cloudflare; do
+            PORTFOLIO_HOST="$host" npm run build
+            node scripts/assert-public-isolation.mjs dist
+          done
       - name: Install local runtime
         run: npm install --prefix /tmp/admin-auth-runtime --no-save --package-lock=false wrangler@4.173.1
       - name: Apply migration and verify local Worker

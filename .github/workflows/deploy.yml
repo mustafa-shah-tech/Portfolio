@@ -85,6 +85,9 @@ jobs:
           PUBLIC_BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
         run: npm run build
 
+      - name: Assert public build isolation
+        run: node scripts/assert-public-isolation.mjs dist
+
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5.0.0

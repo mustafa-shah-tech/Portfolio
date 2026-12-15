@@ -59,3 +59,7 @@ Open /admin/seo after local migrations and sign-in. Edit homepage title and desc
 ## Task 86 analytics
 
 Open /admin/analytics after sign-in. The fixed public GitHub endpoint reports actual repository stars, forks and subscribers if available. No credentials are sent. These are not visits or search rankings. Website traffic and search reports remain unavailable until a real data source is connected. No new tracking, cookies or visitor identifiers are collected. Future visitor analytics require privacy/consent review and owner approval. Run `node --test tests/admin-analytics.test.mjs`.
+
+## Task 87 draft isolation
+
+Local drafts remain in owner-scoped D1 and are never read by Astro. Public build checks reject private artifact names, secret identifiers, synthetic draft markers and symlinks. CI builds both hosts with synthetic private local files present. This is defense in depth, not a guarantee against arbitrary manually copied private text. Never copy local exports into public/ or commit them. Run `node scripts/assert-public-isolation.mjs dist` after building.
