@@ -72,7 +72,7 @@ jobs:
                   assert.ok((await page.goto(url,{waitUntil:'load'})).ok());
                   await page.locator('html.controls-ready').waitFor({state:'attached'});
                   assert.ok(await page.locator('main').isVisible());
-                  assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),url);
+                  assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),new URL(new URL(url).pathname.slice(site.pathname.length),'https://mustafa-shah-tech.github.io/Portfolio/').href);
                   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
                   const metrics=await page.evaluate(()=>({title:document.title,description:document.querySelector('meta[name=description]')?.content,load:performance.getEntriesByType('navigation')[0].loadEventEnd,fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime??null}));
                   assert.ok(metrics.title&&metrics.description);
