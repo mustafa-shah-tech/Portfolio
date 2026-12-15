@@ -5,6 +5,8 @@ const hash = async x => new Uint8Array(await crypto.subtle.digest('SHA-256', new
 const digest = async x => Array.from(await hash(x), n => n.toString(16).padStart(2,'0')).join('');
 const challenge = async x => btoa(String.fromCharCode(...await hash(x))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const token = /^[a-f0-9]{64}$/;
+const csrf = session => digest('portfolio-admin-csrf:v1:'+session);
+const sameOrigin = req => req.headers.get('Origin')===origin && !['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site'));
 function cookie(req,name) {
   const values = (req.headers.get('Cookie') || '').split(';').map(x=>x.trim()).filter(x=>x.startsWith(name+'='));
   return values.length===1 ? values[0].slice(name.length+1) : '';
@@ -22,7 +24,15 @@ return {async fetch(req,env) {
   const now=Math.floor(Date.now()/1000);
   const sql=(q,...args)=>env.DB.prepare(q).bind(...args);
   try {
+    async function authorize() {
+      const session=cookie(req,'admin_session');
+      if(!token.test(session)) return null;
+      const key=await digest(session);
+      const row=await sql('SELECT subject, expires FROM sessions WHERE digest = ? AND expires > ?',key,now).first();
+      return row?.subject===env.ADMIN_GOOGLE_SUB ? {session,key,expires:row.expires} : null;
+    }
     if(url.pathname==='/auth/login' && req.method==='GET') {
+      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site'))) return response(403,'Invalid origin');
       const state=random(), verifier=random();
       await sql('DELETE FROM oauth_state WHERE expires <= ?',now).run();
       await sql('INSERT INTO oauth_state VALUES (?, ?, ?)',await digest(state),verifier,now+300).run();
@@ -54,16 +64,23 @@ return {async fetch(req,env) {
       return res;
     }
     if(url.pathname==='/auth/session' && req.method==='GET') {
-      const session=cookie(req,'admin_session');
-      if(!token.test(session)) return response(401,'Unauthorized');
-      const row=await sql('SELECT subject FROM sessions WHERE digest = ? AND expires > ?',await digest(session),now).first();
-      return row?.subject===env.ADMIN_GOOGLE_SUB ? response(200,'Authenticated admin') : response(401,'Unauthorized');
+      const auth=await authorize();
+      return auth ? response(200,'Authenticated admin',{'X-CSRF-Token':await csrf(auth.session)}) : response(401,'Unauthorized');
     }
-    if(url.pathname==='/auth/logout' && req.method==='POST') {
-      if(req.headers.get('Origin')!==origin) return response(403,'Invalid origin');
-      const session=cookie(req,'admin_session');
-      if(token.test(session)) await sql('DELETE FROM sessions WHERE digest = ?',await digest(session)).run();
-      return response(200,'Signed out',{'Set-Cookie':setCookie('admin_session','',0)});
+    if(['/auth/logout','/auth/rotate'].includes(url.pathname)) {
+      if(req.method!=='POST') return response(405,'Method not allowed',{Allow:'POST'});
+      if(!sameOrigin(req)) return response(403,'Invalid origin');
+      const auth=await authorize();
+      if(!auth) return response(401,'Unauthorized');
+      if(req.headers.get('X-CSRF-Token')!==await csrf(auth.session)) return response(403,'Invalid CSRF token');
+      if(url.pathname==='/auth/logout') {
+        await sql('DELETE FROM sessions WHERE digest = ? AND subject = ?',auth.key,env.ADMIN_GOOGLE_SUB).run();
+        return response(200,'Signed out',{'Set-Cookie':setCookie('admin_session','',0)});
+      }
+      const next=random();
+      const updated=await sql('UPDATE sessions SET digest = ? WHERE digest = ? AND subject = ? AND expires > ? RETURNING expires',await digest(next),auth.key,env.ADMIN_GOOGLE_SUB,now).first();
+      if(!updated) return response(401,'Unauthorized');
+      return response(200,'Session rotated',{'Set-Cookie':setCookie('admin_session',next,updated.expires-now),'X-CSRF-Token':await csrf(next)});
     }
     return response(404,'Not found');
   } catch {return response(503,'Authentication unavailable');}
