@@ -9,6 +9,7 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'always',
   integrations: [sitemap({
+    serialize: (item) => ({ ...item, url: cloudflare ? new URL(new URL(item.url).pathname.slice(1), 'https://mustafa-shah-tech.github.io/Portfolio/').href : item.url }),
     filter: (url) => !/\/404(?:\.html)?\/?$/.test(new URL(url).pathname),
   })],
   build: {
