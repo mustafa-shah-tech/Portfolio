@@ -230,7 +230,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 87. Drafts and preview — isolate unpublished changes from public builds.
 - [x] 88. GitHub publishing — least privilege, review diffs, commit or PR, rollback; no browser tokens.
 - [x] 89. Deployment status — display real workflow status and failures.
-- [ ] 90. Backups — Git history and tested restoration of content.
+- [x] 90. Backups — Git history and tested restoration of content.
 - [ ] 91. Security and audit — record edits without secrets; test abuse cases.
 - [ ] 92. Responsive admin — mobile and desktop browser tests.
 - [ ] 93. Accessibility and themes — keyboard, contrast and reduced-motion checks.
@@ -305,3 +305,6 @@ Task 88 verified at 3a249f70a56667fe3608b2305ae31f56c7ed09fa: local QA 495515616
 
 
 Task 89 verified at 11329cfba985827a716135d29e6ddbcc47a3ea98: local QA 49610415452, build/deploy 49610415582, browser QA 49610415671 and production QA 49610683408 passed (13 jobs). Earlier skipped production run superseded. Four GitHub workflow feeds, job and failed-step records, owner-only routes and dedicated regression coverage; direct Cloudflare deployment feed unavailable. Hosted admin acceptance remains separate.
+
+
+Task 90 verified at d21185f9aac7eca546d01a496bbc3199529c0660: workflows 49826030118, 49826030077, 49826030235, 49826266739 passed (13 jobs); 53 admin tests passed including all five backup tests and injected partial rename rollback. Scope is six tracked data files, not D1 or media; multi-file writes are not crash-atomic.
