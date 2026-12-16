@@ -1,0 +1,19 @@
+{
+  "name": "portfolio-admin",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "ADMIN_MODE": "password",
+    "ADMIN_GOOGLE_SUB": "portfolio-owner"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "portfolio-admin",
+      "database_id": "97e5f38c-0374-40ab-9c8f-40e31321177d",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
