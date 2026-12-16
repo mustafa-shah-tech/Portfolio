@@ -21,7 +21,7 @@ jobs:
           node admin-auth/generate-blog.mjs
           git diff --exit-code -- admin-auth/blog-source.mjs
       - name: Dedicated OAuth security regression tests
-        run: node --test tests/admin-auth.test.mjs tests/admin-overview.test.mjs tests/admin-projects.test.mjs tests/admin-blog.test.mjs tests/admin-profile.test.mjs tests/admin-skills.test.mjs tests/admin-history.test.mjs tests/admin-certificates.test.mjs tests/admin-contact.test.mjs tests/admin-cv.test.mjs tests/admin-media.test.mjs tests/admin-seo.test.mjs tests/admin-analytics.test.mjs tests/admin-isolation.test.mjs tests/admin-publish.test.mjs tests/admin-deployments.test.mjs tests/admin-hosted.test.mjs
+        run: node --test tests/admin-auth.test.mjs tests/admin-overview.test.mjs tests/admin-projects.test.mjs tests/admin-blog.test.mjs tests/admin-profile.test.mjs tests/admin-skills.test.mjs tests/admin-history.test.mjs tests/admin-certificates.test.mjs tests/admin-contact.test.mjs tests/admin-cv.test.mjs tests/admin-media.test.mjs tests/admin-seo.test.mjs tests/admin-analytics.test.mjs tests/admin-isolation.test.mjs tests/admin-publish.test.mjs tests/admin-deployments.test.mjs tests/admin-hosted.test.mjs tests/content-backup.test.mjs
       - run: npm ci
       - name: Verify draft isolation in both public builds
         run: |
