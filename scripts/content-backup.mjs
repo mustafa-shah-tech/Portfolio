@@ -47,7 +47,7 @@ function load(root,path){
 }
 export function reviewRestore(root,path){
  root=rootOf(root);
- const files=load(root,path).map(f=>({path:f.path,before:sha(readFileSync(target(root,f.path))),after:sha(f.bytes)}));
+ const files=load(root,path).map(f=>({path:f.path,before:sha(readFileSync(target(root,f.path))),after:sha(f.bytes),changed:!readFileSync(target(root,f.path)).equals(f.bytes)}));
  return {files,approval:sha(JSON.stringify(files))};
 }
 export function restoreContent(root,path,approval){
@@ -58,7 +58,7 @@ export function restoreContent(root,path,approval){
  const files=load(root,path);
  // Preserve current tracked content before any writes.
  const rollback=backupContent(root);
- const staged=[];
+ const staged=[], applied=[];
  try{
   for(const f of files){
    const p=target(root,f.path);
@@ -66,9 +66,23 @@ export function restoreContent(root,path,approval){
    if(sha(f.bytes)===sha(readFileSync(p)))continue;
    const temp=p+'.restore-'+process.pid;
    writeFileSync(temp,f.bytes,{flag:'wx',mode:lstatSync(p).mode&0o777});
-   staged.push({temp,p});
+   staged.push({temp,p,original:readFileSync(p),mode:lstatSync(p).mode&0o777});
   }
-  for(const f of staged)renameSync(f.temp,f.p);
+  for(const f of staged){
+   if(sha(readFileSync(target(root,relative(root,f.p))))!==sha(f.original))throw Error('Target changed during restoration');
+   renameSync(f.temp,f.p);applied.push(f);
+  }
+ }catch(error){
+  const failed=[];
+  for(const f of applied.reverse()){
+   try{
+    const p=target(root,relative(root,f.p));
+    const recovery=p+'.recovery-'+process.pid;
+    writeFileSync(recovery,f.original,{flag:'wx',mode:f.mode});
+    renameSync(recovery,p);
+   }catch{failed.push(relative(root,f.p));}
+  }
+  throw Error('Restore failed: '+error.message+'; '+(failed.length?'manual recovery required for '+failed.join(', '):'applied changes rolled back')+'; pre-restore backup: '+rollback);
  }finally{for(const f of staged){try{unlinkSync(f.temp)}catch(e){if(e.code!=='ENOENT')throw e;}}}
  return {rollback,changed:staged.length};
 }
