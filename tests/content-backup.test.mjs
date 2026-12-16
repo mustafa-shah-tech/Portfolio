@@ -57,3 +57,20 @@ test('symlink restoration targets are rejected without touching external files',
  assert.throws(()=>reviewRestore(root,backup),/Unsafe target/);
  assert.equal(readFileSync(outside,'utf8'),'preserve');
 });
+
+test('partial rename failure restores already applied files and preserves recovery backup',t=>{
+ const {root,git,file,backup}=setup(t);
+ const review=reviewRestore(root,backup);
+ // Inject a real filesystem failure after the first rename using a subprocess
+ // with a patched built-in fs binding; production code has no injection hook.
+ const moduleUrl=new URL('../scripts/content-backup.mjs',import.meta.url).href;
+ const code="import fs from 'node:fs'; import {syncBuiltinESMExports} from 'node:module'; const original=fs.renameSync; let writes=0; fs.renameSync=(a,b)=>{if(String(a).includes('.restore-')&&++writes===2)throw Error('Injected rename failure');return original(a,b)};syncBuiltinESMExports();const {restoreContent}=await import("+JSON.stringify(moduleUrl)+");try{restoreContent(process.argv[1],process.argv[2],process.argv[3]);process.exitCode=2}catch(e){console.log(e.message);if(!e.message.includes('applied changes rolled back'))process.exitCode=3}";
+ const out=execFileSync(process.execPath,['--input-type=module','-e',code,root,backup,review.approval],{encoding:'utf8'});
+ assert.match(out,/Injected rename failure/);
+ const recovery=out.trim().split('pre-restore backup: ')[1];
+ assert.ok(recovery);t.after(()=>rmSync(join(recovery,'..'),{recursive:true,force:true}));
+ assert.equal(readFileSync(file('profile'),'utf8'),'updated profile');
+ assert.equal(readFileSync(file('projects'),'utf8'),'updated projects');
+ assert.equal(git('status','--porcelain'),'');
+ assert.equal(JSON.parse(readFileSync(recovery,'utf8')).commit,git('rev-parse','HEAD'));
+});
