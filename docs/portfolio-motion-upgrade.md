@@ -242,7 +242,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 96. Project inventory — reconcile curated and automatic directory with actual repositories.
 - [x] 97. Case studies — improve verified project facts and limitations.
 - [x] 98. Demonstrations — reuse three existing demos; add only justified gaps and tests.
-- [ ] 99. CV review — verify factual content and generated downloads.
+- [x] 99. CV review — verify factual content and generated downloads.
 - [ ] 100. Contact verification — test existing links and owner acceptance.
 - [ ] 101. Credentials — verify existing records and issuer links.
 - [ ] 102. Blog expansion — add reproducible evidence-based articles.
@@ -343,3 +343,6 @@ Task 97 verified: implementation/test commit 7c294c73bfa507ea80f5fdced4d9d192e66
 
 
 Task 98 verified at 71154b8a8c3636fdedeb29e352253c2482156d2e: runs 50123680154, 50123680217, 50123680331 and 50123903948 all passed (13 jobs). Dedicated demo regression logs TASK98_PASS at 320, 390 and 1440px in both hosting configurations (18 demo/viewport/host combinations). Existing ledger bounds and decimal arithmetic, JSON precision/input bounds, repayment validation and reset flows verified. These are isolated illustrative demos; no live account, loan offer or new demo introduced.
+
+
+Task 99 verified at cc62e4fcbee0201585c96c78817d246f13e09af9: runs 50130807605, 50130806978, 50130807714 and 50131059180 passed (13 jobs); 111 tests passed. Both generated CVs passed shared facts, contact annotations and 1/2-page checks. Live PDF checks passed on GitHub (31038/32764 bytes) and Cloudflare (31943/33666 bytes). Different file sizes mean byte equality and identical live text are not established; live checks verify status, MIME, PDF signature, origin and pages. No new qualifications asserted. Task 95 owner acceptance remains pending.
