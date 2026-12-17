@@ -2,7 +2,7 @@ export const professionalIdentity = {
   email: 'musstafashah@gmail.com',
   phone: '+923144928492',
   wechat: 'https://u.wechat.com/kCZv5oU_M2Y8Fa5QknZqQ-o?s=4',
-  discord: 'mustafashah0543',
+  discord: 'https://discord.com/users/1426105703122210877',
   location: 'Khyber Pakhtunkhwa, Pakistan',
   github: 'https://github.com/mustafa-shah-tech',
   linkedin: 'https://www.linkedin.com/in/mustafa-shah-1aa739314/',
