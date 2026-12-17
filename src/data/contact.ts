@@ -52,6 +52,6 @@ export const socialLinks = [
     "description": "Find me on TikTok.",
     "primary": false
   }
-  ,{ label: 'WeChat', href: professionalIdentity.wechat, Icon: WeChatIcon, description: 'Connect on WeChat.', primary: false }
+  ,{ label: 'WeChat', href: professionalIdentity.wechat, Icon: WeChatIcon, description: 'Connect on WeChat.', primary: false },
+  { label: 'Discord', href: professionalIdentity.discord, Icon: DiscordIcon, description: 'Connect on Discord.', primary: false }
 ];
-export const discordContact = { label: 'Discord', username: professionalIdentity.discord, Icon: DiscordIcon };
