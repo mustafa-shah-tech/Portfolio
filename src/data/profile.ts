@@ -1,5 +1,6 @@
 export const professionalIdentity = {
   email: 'musstafashah@gmail.com',
+  phone: '+923144928492',
   location: 'Khyber Pakhtunkhwa, Pakistan',
   github: 'https://github.com/mustafa-shah-tech',
   linkedin: 'https://www.linkedin.com/in/mustafa-shah-1aa739314/',
