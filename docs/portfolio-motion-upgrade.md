@@ -313,11 +313,11 @@ Task 90 verified at d21185f9aac7eca546d01a496bbc3199529c0660: workflows 49826030
 ## Context-aware micro-interaction refinement (owner request)
 Apply these only to existing functional UI, after inspecting the relevant component. Do not introduce new functionality, fake content or controls to justify an animation. Preserve existing behavior and visual identity, keyboard/touch accessibility, reduced-motion preferences and mobile performance. Avoid duplicate listeners or animation systems. Keep security and destructive-action review intact.
 
-- [ ] 96. Dark mode wipe — enhance the existing theme toggle; retain theme persistence and reduced-motion fallback.
-- [ ] 97. Number odometer and text decode — selectively enhance existing real counters and appropriate existing headings; keep accessible text and stable layout.
-- [ ] 98. Drag lift, avatar fan-out, toast stack and swipe actions — inspect existing components first; implement only where equivalent functional components already exist; document inapplicable items instead of creating them.
-- [ ] 99. Checkmark draw, carousel depth and delete collapse — enhance existing success indicators, carousels and deletion flows only where present; preserve confirmation, focus and non-gesture alternatives.
-- [ ] 100. Verify applicable refinements with dedicated browser coverage, reduced-motion, keyboard and mobile checks; record skipped effects and reasons. No new infrastructure or purchases.
+- [ ] 101. Dark mode wipe — enhance the existing theme toggle; retain theme persistence and reduced-motion fallback.
+- [ ] 102. Number odometer and text decode — selectively enhance existing real counters and appropriate existing headings; keep accessible text and stable layout.
+- [ ] 103. Drag lift, avatar fan-out, toast stack and swipe actions — inspect existing components first; implement only where equivalent functional components already exist; document inapplicable items instead of creating them.
+- [ ] 104. Checkmark draw, carousel depth and delete collapse — enhance existing success indicators, carousels and deletion flows only where present; preserve confirmation, focus and non-gesture alternatives.
+- [ ] 105. Verify applicable refinements with dedicated browser coverage, reduced-motion, keyboard and mobile checks; record skipped effects and reasons. No new infrastructure or purchases.
 
 Continue current Tasks 91–95 in order; do not mark any refinement complete until implementation and verification succeed.
 
@@ -332,3 +332,5 @@ Task 93 verified at 1f7ce43675077e284041c419dd436f3aa050485a: runs 49996620957, 
 
 
 Task 94 verified at 1010e50cf989a73827ff4dd5da7cba1608eec779: local QA 50006951534, build/deploy 50006951642, browser QA 50006951475 and production QA 50007159013 and 50010091731 all passed (15 jobs). 63 admin tests passed, including all five cross-module security and functional lifecycle tests. Disposable database and mocked external services; no hosted authenticated acceptance or comprehensive penetration-test claim.
+
+Task 95 remains open for owner acceptance; existing hosted Worker and password secret verified by read-only Cloudflare inspection. Original tasks 96–100 retained, conditional refinements renumbered 101–105.
