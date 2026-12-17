@@ -123,6 +123,10 @@ import '../styles/project-demo.css';
         return;
       }
       const kind = new FormData(form).get('kind') === 'expense' ? 'expense' : 'income';
+      if (transactions.length >= 100) {
+        status.textContent = 'The sample ledger is limited to 100 transactions. Remove a transaction or restore the sample.';
+        return;
+      }
       transactions.push({ label, kind, amount: value });
       form.reset();
       render(`Added ${label}.`);
