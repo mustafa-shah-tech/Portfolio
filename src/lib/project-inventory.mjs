@@ -1,5 +1,6 @@
 // Only match explicitly public source or an explicitly declared public release repository.
-/** @param {{name:string,description:string|null,fork:boolean,archived:boolean}} repository
+/** @template {{name:string,description:string|null,fork:boolean,archived:boolean}} T
+ * @param {T} repository
  * @param {readonly import('../data/projects').Project[]} projects
  * @param {Readonly<Record<string,string>>} repositoryTypes */
 export function describeRepository(repository,projects,repositoryTypes){
