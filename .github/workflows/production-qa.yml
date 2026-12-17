@@ -61,6 +61,18 @@ jobs:
           for(const route of ['', 'about/', 'projects/', 'skills/', 'contact/']) assert.ok(urls.includes(new URL(route,site).href));
           assert.equal(new Set(urls).size,urls.length);
           console.log('PRIMARY_SEO_PASS',urls.length);
+          for(const [filename,count] of [['mustafa-shah-cv.pdf',1],['mustafa-shah-cv-extended.pdf',2]]){
+            const url=new URL('downloads/'+filename,site);
+            const response=await fetch(url,{signal:AbortSignal.timeout(30000)});
+            assert.equal(response.status,200,url.href);
+            assert.equal(new URL(response.url).origin,site.origin);
+            assert.match(response.headers.get('content-type')||'',/^application\/pdf(?:;|$)/i);
+            const bytes=Buffer.from(await response.arrayBuffer());
+            assert.equal(bytes.subarray(0,5).toString(),'%PDF-');
+            const pdf=bytes.toString('latin1');
+            assert.equal([...pdf.matchAll(/\/Type\s*\/Page\b/g)].length,count,filename);
+            console.log('TASK99_LIVE_PDF_PASS',site.origin,filename,count,bytes.length);
+          }
           const browser=await chromium.launch();
           const report=[];
           try{
