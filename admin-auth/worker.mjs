@@ -1,3 +1,4 @@
+import { responsiveHtml } from './responsive.mjs';
 import { auditAction, recordAudit, auditRows, allowMutation, auditPage } from './audit.mjs';
 import { deploymentStatus, deploymentsPage } from './deployments.mjs';
 import { reviewPublish, commitPublish, readSource, publishPage, publishScript } from './publish.mjs';
@@ -26,6 +27,7 @@ function cookie(req,name) {
   return values.length===1 ? values[0].slice(name.length+1) : '';
 }
 function response(status,body='',headers={}) {
+  if(typeof body==='string'&&headers['Content-Type']?.startsWith('text/html'))body=responsiveHtml(body);
   return new Response(body,{status,headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",'Content-Type':'text/plain; charset=utf-8',...headers}});
 }
 export function createWorker(network=fetch) {
