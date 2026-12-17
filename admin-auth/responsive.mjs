@@ -35,15 +35,15 @@ section{background:var(--admin-panel);border-color:var(--admin-border)}
 input,textarea,select,button{background:var(--admin-field);color:var(--admin-text);border:1px solid var(--admin-border);border-radius:.3rem}
 button:disabled{cursor:default;opacity:.7}
 input::file-selector-button{background:var(--admin-field);color:var(--admin-text);border:1px solid var(--admin-border)}
-a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--admin-focus);outline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--admin-focus)!important;outline-offset:3px!important}
 @media(prefers-color-scheme:light){
  :root{color-scheme:light;--admin-bg:#f5f7fc;--admin-text:#17243a;--admin-panel:#fff;--admin-link:#174c98;--admin-border:#536781;--admin-field:#fff;--admin-focus:#174c98}
 }
 @media(prefers-reduced-motion:reduce){
- *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}
 }
 @media(forced-colors:active){
- a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid Highlight}
+ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid Highlight!important}
  input,textarea,select,button{border:1px solid ButtonText}
 }
 
