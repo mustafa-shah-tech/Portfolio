@@ -313,11 +313,11 @@ Task 90 verified at d21185f9aac7eca546d01a496bbc3199529c0660: workflows 49826030
 ## Context-aware micro-interaction refinement (owner request)
 Apply these only to existing functional UI, after inspecting the relevant component. Do not introduce new functionality, fake content or controls to justify an animation. Preserve existing behavior and visual identity, keyboard/touch accessibility, reduced-motion preferences and mobile performance. Avoid duplicate listeners or animation systems. Keep security and destructive-action review intact.
 
-- [ ] 101. Dark mode wipe — enhance the existing theme toggle; retain theme persistence and reduced-motion fallback.
-- [ ] 102. Number odometer and text decode — selectively enhance existing real counters and appropriate existing headings; keep accessible text and stable layout.
-- [ ] 103. Drag lift, avatar fan-out, toast stack and swipe actions — inspect existing components first; implement only where equivalent functional components already exist; document inapplicable items instead of creating them.
-- [ ] 104. Checkmark draw, carousel depth and delete collapse — enhance existing success indicators, carousels and deletion flows only where present; preserve confirmation, focus and non-gesture alternatives.
-- [ ] 105. Verify applicable refinements with dedicated browser coverage, reduced-motion, keyboard and mobile checks; record skipped effects and reasons. No new infrastructure or purchases.
+- [ ] 106. Dark mode wipe — enhance the existing theme toggle; retain theme persistence and reduced-motion fallback.
+- [ ] 107. Number odometer and text decode — selectively enhance existing real counters and appropriate existing headings; keep accessible text and stable layout.
+- [ ] 108. Drag lift, avatar fan-out, toast stack and swipe actions — inspect existing components first; implement only where equivalent functional components already exist; document inapplicable items instead of creating them.
+- [ ] 109. Checkmark draw, carousel depth and delete collapse — enhance existing success indicators, carousels and deletion flows only where present; preserve confirmation, focus and non-gesture alternatives.
+- [ ] 110. Verify applicable refinements with dedicated browser coverage, reduced-motion, keyboard and mobile checks; record skipped effects and reasons. No new infrastructure or purchases.
 
 Continue current Tasks 91–95 in order; do not mark any refinement complete until implementation and verification succeed.
 
@@ -346,3 +346,5 @@ Task 98 verified at 71154b8a8c3636fdedeb29e352253c2482156d2e: runs 50123680154, 
 
 
 Task 99 verified at cc62e4fcbee0201585c96c78817d246f13e09af9: runs 50130807605, 50130806978, 50130807714 and 50131059180 passed (13 jobs); 111 tests passed. Both generated CVs passed shared facts, contact annotations and 1/2-page checks. Live PDF checks passed on GitHub (31038/32764 bytes) and Cloudflare (31943/33666 bytes). Different file sizes mean byte equality and identical live text are not established; live checks verify status, MIME, PDF signature, origin and pages. No new qualifications asserted. Task 95 owner acceptance remains pending.
+
+Roadmap numbering correction: original Tasks 101–105 retained; additional conditional motion refinements moved to 106–110. Task 95 and contact owner acceptance remain pending.
