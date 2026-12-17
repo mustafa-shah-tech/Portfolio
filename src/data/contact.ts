@@ -4,6 +4,8 @@ import XIcon from '../assets/icons/twitter-x.svg';
 import InstagramIcon from '../assets/icons/instagram.svg';
 import FacebookIcon from '../assets/icons/facebook.svg';
 import TikTokIcon from '../assets/icons/tiktok.svg';
+import WeChatIcon from '../assets/icons/wechat.svg';
+import DiscordIcon from '../assets/icons/discord.svg';
 import { professionalIdentity } from './profile';
 
 export const contact = { email: professionalIdentity.email, whatsapp: `https://wa.me/${professionalIdentity.phone.slice(1)}`, location: professionalIdentity.location };
@@ -50,4 +52,6 @@ export const socialLinks = [
     "description": "Find me on TikTok.",
     "primary": false
   }
+  ,{ label: 'WeChat', href: professionalIdentity.wechat, Icon: WeChatIcon, description: 'Connect on WeChat.', primary: false }
 ];
+export const discordContact = { label: 'Discord', username: professionalIdentity.discord, Icon: DiscordIcon };
