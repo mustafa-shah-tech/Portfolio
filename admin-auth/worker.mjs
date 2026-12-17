@@ -431,7 +431,7 @@ return {async fetch(req,env) {
       if(!await authorize()) return response(401,'Unauthorized');
       const data=await overview(network);
       if(url.pathname==='/api/overview') return response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
-      return response(200,overviewPage(data),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      return response(200,overviewPage(data,auditEnabled),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
     if(url.pathname==='/auth/session' && req.method==='GET') {
       const auth=await authorize();
