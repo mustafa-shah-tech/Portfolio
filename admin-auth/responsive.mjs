@@ -20,6 +20,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
  h1{font-size:clamp(1.45rem,6vw,2rem)}
  main{width:100%}
  input:not([type=checkbox]):not([type=radio]),select,textarea,button{font-size:16px}
+ input[type=file]{display:block;width:100%;min-width:0;margin:.5rem 0}
+ input[type=file]::file-selector-button{max-width:100%;font:inherit;min-height:32px}
  textarea{width:100%}
  button{min-width:44px}
  table{font-size:.85rem}
