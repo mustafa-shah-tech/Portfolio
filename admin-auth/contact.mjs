@@ -6,9 +6,11 @@ export const originalContact=[
  {id:'whatsapp',value:`https://wa.me/${professionalIdentity.phone.slice(1)}`,visible:true},
  {id:'github',value:professionalIdentity.github,visible:true},
  {id:'linkedin',value:professionalIdentity.linkedin,visible:true},
+ {id:'wechat',value:professionalIdentity.wechat,visible:true},
+ {id:'discord',value:professionalIdentity.discord,visible:true},
  ...[{"id":"x","value":"https://x.com/MUSTAFASHA5028","visible":true},{"id":"instagram","value":"https://www.instagram.com/shahg0411/","visible":true},{"id":"facebook","value":"https://www.facebook.com/profile.php?id=100084870532232","visible":true},{"id":"tiktok","value":"https://www.tiktok.com/@mustafashah0411","visible":true}]
 ];
-const hosts={whatsapp:['wa.me'],github:['github.com'],linkedin:['www.linkedin.com','linkedin.com'],x:['x.com','twitter.com','www.twitter.com'],instagram:['www.instagram.com','instagram.com'],facebook:['www.facebook.com','facebook.com'],tiktok:['www.tiktok.com','tiktok.com']};
+const hosts={wechat:['u.wechat.com'],discord:['discord.com'],whatsapp:['wa.me'],github:['github.com'],linkedin:['www.linkedin.com','linkedin.com'],x:['x.com','twitter.com','www.twitter.com'],instagram:['www.instagram.com','instagram.com'],facebook:['www.facebook.com','facebook.com'],tiktok:['www.tiktok.com','tiktok.com']};
 const ids=new Set(originalContact.map(e=>e.id));
 function valueFor(id,v){
  if(typeof v!=='string'||!v.trim()||v.length>2048||/[\u0000-\u001f\u007f<>]/.test(v))throw Error('Invalid contact value');
@@ -22,6 +24,8 @@ function valueFor(id,v){
  let u;try{u=new URL(v);}catch{throw Error('Invalid URL');}
  if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||!hosts[id]?.includes(u.hostname))throw Error('Use the approved HTTPS platform domain');
  if(id==='whatsapp'){if(!/^\/[1-9]\d{7,14}$/.test(u.pathname)||u.search)throw Error('Use a WhatsApp international number URL');}
+ else if(id==='wechat'){if(!/^\/[A-Za-z0-9_-]{10,128}$/.test(u.pathname)||!/^\?s=\d{1,3}$/.test(u.search))throw Error('Use a WeChat profile sharing URL');}
+ else if(id==='discord'){if(!/^\/users\/\d{17,20}$/.test(u.pathname)||u.search)throw Error('Use a Discord user profile URL');}
  else if(id==='facebook'&&u.pathname==='/profile.php'){if(!/^\?id=\d{5,25}$/.test(u.search))throw Error('Invalid Facebook profile');}
  else {
   if(u.search)throw Error('Remove tracking and query parameters');
@@ -38,6 +42,13 @@ export function validateContact(input){
   seen.add(e.id);
   return {id:e.id,value:valueFor(e.id,e.value),visible:e.visible};
  });
+}
+// Expand only legacy stored drafts, preserving all existing values and visibility.
+export function restoreContactDraft(records){
+ if(Array.isArray(records)&&records.length===ids.size-2&&!records.some(e=>e?.id==='wechat'||e?.id==='discord')){
+  return validateContact([...records,...originalContact.filter(e=>e.id==='wechat'||e.id==='discord').map(e=>({...e}))]);
+ }
+ return validateContact(records);
 }
 export function contactPreview(records){
  const visible=records.filter(e=>e.visible);
