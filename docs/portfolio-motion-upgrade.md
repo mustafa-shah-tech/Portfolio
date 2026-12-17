@@ -308,3 +308,15 @@ Task 89 verified at 11329cfba985827a716135d29e6ddbcc47a3ea98: local QA 496104154
 
 
 Task 90 verified at d21185f9aac7eca546d01a496bbc3199529c0660: workflows 49826030118, 49826030077, 49826030235, 49826266739 passed (13 jobs); 53 admin tests passed including all five backup tests and injected partial rename rollback. Scope is six tracked data files, not D1 or media; multi-file writes are not crash-atomic.
+
+
+## Context-aware micro-interaction refinement (owner request)
+Apply these only to existing functional UI, after inspecting the relevant component. Do not introduce new functionality, fake content or controls to justify an animation. Preserve existing behavior and visual identity, keyboard/touch accessibility, reduced-motion preferences and mobile performance. Avoid duplicate listeners or animation systems. Keep security and destructive-action review intact.
+
+- [ ] 96. Dark mode wipe — enhance the existing theme toggle; retain theme persistence and reduced-motion fallback.
+- [ ] 97. Number odometer and text decode — selectively enhance existing real counters and appropriate existing headings; keep accessible text and stable layout.
+- [ ] 98. Drag lift, avatar fan-out, toast stack and swipe actions — inspect existing components first; implement only where equivalent functional components already exist; document inapplicable items instead of creating them.
+- [ ] 99. Checkmark draw, carousel depth and delete collapse — enhance existing success indicators, carousels and deletion flows only where present; preserve confirmation, focus and non-gesture alternatives.
+- [ ] 100. Verify applicable refinements with dedicated browser coverage, reduced-motion, keyboard and mobile checks; record skipped effects and reasons. No new infrastructure or purchases.
+
+Continue current Tasks 91–95 in order; do not mark any refinement complete until implementation and verification succeed.
