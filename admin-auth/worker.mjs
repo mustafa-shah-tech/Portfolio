@@ -1,3 +1,4 @@
+import { auditAction, recordAudit, auditRows, allowMutation, auditPage } from './audit.mjs';
 import { deploymentStatus, deploymentsPage } from './deployments.mjs';
 import { reviewPublish, commitPublish, readSource, publishPage, publishScript } from './publish.mjs';
 import { analytics, analyticsPage } from './analytics.mjs';
@@ -50,6 +51,23 @@ return {async fetch(req,env) {
       const row=await sql('SELECT subject, expires FROM sessions WHERE digest = ? AND expires > ?',key,now).first();
       return row?.subject===env.ADMIN_GOOGLE_SUB ? {session,key,expires:row.expires} : null;
     }
+    // Hosted schema migration is deliberately deferred; local auditing is mandatory.
+    const auditEnabled=!hosted&&env.ADMIN_AUDIT==='enabled';
+    const action=auditAction(req.method,url.pathname);
+    const callback=!hosted&&req.method==='GET'&&url.pathname==='/auth/callback';
+    if(['/admin/audit','/api/audit'].includes(url.pathname)){
+      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(!await authorize())return response(401,'Unauthorized');
+      if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
+      if(!auditEnabled)return response(503,'Audit unavailable in hosted mode');
+      const rows=await auditRows(env.DB,env.ADMIN_GOOGLE_SUB);
+      return url.pathname==='/api/audit'?response(200,JSON.stringify({events:rows}),{'Content-Type':'application/json; charset=utf-8'}):response(200,auditPage(rows),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+    }
+    const auditOwner=auditEnabled&&action?await authorize():null;
+    if(auditOwner&&sameOrigin(req)&&req.headers.get('X-CSRF-Token')===await csrf(auditOwner.session)&&!await allowMutation(env.DB,env.ADMIN_GOOGLE_SUB,now)){
+      return response(429,'Too many requests',{'Retry-After':String(60-now%60)});
+    }
+    async function route(){
     if(hosted&&(url.pathname==='/'||url.pathname==='/auth/login')&&req.method==='GET'){
       return response(200,'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portfolio Admin</title><style>body{background:#101927;color:#edf4ff;font:16px system-ui;padding:2rem}main{max-width:400px;margin:8vh auto}label,input,button{display:block;width:100%;box-sizing:border-box;margin:1rem 0}input,button{padding:14px;font:inherit;border-radius:8px}button{background:#a6c9ff;color:#102038;border:0}</style><main><h1>Portfolio Admin</h1><form method="post" action="/auth/login"><label>Username<input name="username" autocomplete="username" required maxlength="80"></label><label>Password<input type="password" name="password" autocomplete="current-password" required maxlength="256"></label><button>Sign in</button></form></main></html>',{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",'Strict-Transport-Security':'max-age=31536000'});
     }
@@ -435,6 +453,15 @@ return {async fetch(req,env) {
       return response(200,'Session rotated',{'Set-Cookie':setCookie(sessionName,next,updated.expires-now),'X-CSRF-Token':await csrf(next)});
     }
     return response(404,'Not found');
+    }
+    const result=await route();
+    if(auditEnabled&&((auditOwner&&action)||(callback&&result.status===303))){
+      // Audit after the operation: do not misrepresent an already committed mutation as failed.
+      // A failed audit write is reported without logging request contents.
+      try{await recordAudit(env.DB,env.ADMIN_GOOGLE_SUB,callback?'login':action,result.status,now);}
+      catch{result.headers.set('X-Admin-Audit','unavailable');}
+    }
+    return result;
   } catch {return response(503,'Authentication unavailable');}
 }};
 }
