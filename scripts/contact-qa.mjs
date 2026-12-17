@@ -17,8 +17,8 @@ try{
     await page.locator('html.controls-ready').waitFor({state:'attached'});
     const main=page.locator('main');
     const links=await main.locator('a[href]').evaluateAll(nodes=>nodes.map(a=>({href:a.getAttribute('href'),target:a.target,rel:a.rel,label:a.textContent.trim(),height:a.getBoundingClientRect().height})));
-    assert.equal(links.length,8);
-    for(const id of ['email','whatsapp','github','linkedin','x','instagram','facebook','tiktok']){
+    assert.equal(links.length,10);
+    for(const id of ['email','whatsapp','github','linkedin','x','instagram','facebook','tiktok','wechat','discord']){
      const link=links.find(a=>a.href===expected[id]);
      assert.ok(link,id+' missing or mismatched');
      assert.ok(link.label,id+' missing visible label');
@@ -32,13 +32,13 @@ try{
     assert.ok(await main.getByText(professionalIdentity.location,{exact:true}).isVisible());
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await main.focus();
-    for(let i=0;i<8;i++){
+    for(let i=0;i<10;i++){
      await page.keyboard.press('Tab');
      assert.ok(await page.evaluate(()=>document.activeElement.matches('main a:focus-visible')),'keyboard contact '+i);
     }
     assert.ok((await page.goto(base+'cv/',{waitUntil:'load'})).ok());
     for(const id of ['email','github','linkedin'])assert.ok(await page.locator('main a').evaluateAll((nodes,href)=>nodes.some(a=>a.getAttribute('href')===href),expected[id]),'CV '+id);
-    console.log('TASK100_PASS',width,colorScheme,'8 channels');
+    console.log('TASK100_PASS',width,colorScheme,'10 channels');
    }finally{await context.close()}
   }
  }
