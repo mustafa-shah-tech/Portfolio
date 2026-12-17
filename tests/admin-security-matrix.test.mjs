@@ -71,3 +71,30 @@ test('invalid JSON mutations leave all draft and publication records unchanged',
  }
  assert.equal(contentState(),before);
 });
+
+test('draft preview, save, conflict, session rotation and logout form a complete private lifecycle',async t=>{
+ const {req,headers,db,session,contentState,networkCalls}=setup(t);
+ const path='/api/projects/'+catalog[0].slug;
+ const initial=await (await req(path,'GET',headers)).json();
+ const before=contentState();
+ const payload=JSON.stringify({patch:{name:'QA private draft'},revision:initial.revision});
+ const preview=await req(path+'/preview','POST',headers,payload);
+ assert.equal(preview.status,200);assert.equal((await preview.json()).project.name,'QA private draft');
+ assert.equal(contentState(),before);
+ const concurrent=await Promise.all([req(path+'/draft','POST',headers,payload),req(path+'/draft','POST',headers,payload)]);
+ assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,409]);
+ const saved=await (await req(path,'GET',headers)).json();
+ assert.equal(saved.revision,initial.revision+1);assert.equal(saved.project.name,'QA private draft');
+ assert.equal(catalog[0].name,initial.project.name);
+ const rotate=await req('/auth/rotate','POST',headers);
+ assert.equal(rotate.status,200);
+ const next={...headers,Cookie:rotate.headers.get('set-cookie').split(';')[0],'X-CSRF-Token':rotate.headers.get('x-csrf-token')};
+ assert.notEqual(next.Cookie,headers.Cookie);assert.notEqual(next['X-CSRF-Token'],headers['X-CSRF-Token']);
+ assert.equal((await req(path,'GET',headers)).status,401);
+ assert.equal((await req(path+'/draft','POST',{...next,'X-CSRF-Token':headers['X-CSRF-Token']},payload)).status,403);
+ assert.equal((await req(path,'GET',next)).status,200);
+ assert.equal((await req('/auth/logout','POST',next)).status,200);
+ assert.equal((await req(path,'GET',next)).status,401);
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM project_drafts').get().n,1);
+ assert.equal(networkCalls(),0);
+});
