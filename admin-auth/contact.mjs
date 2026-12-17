@@ -3,7 +3,7 @@ import { escapeHtml } from './projects.mjs';
 export const originalContact=[
  {id:'email',value:professionalIdentity.email,visible:true},
  {id:'location',value:professionalIdentity.location,visible:true},
- {id:'whatsapp',value:"https://wa.me/923144928492",visible:true},
+ {id:'whatsapp',value:`https://wa.me/${professionalIdentity.phone.slice(1)}`,visible:true},
  {id:'github',value:professionalIdentity.github,visible:true},
  {id:'linkedin',value:professionalIdentity.linkedin,visible:true},
  ...[{"id":"x","value":"https://x.com/MUSTAFASHA5028","visible":true},{"id":"instagram","value":"https://www.instagram.com/shahg0411/","visible":true},{"id":"facebook","value":"https://www.facebook.com/profile.php?id=100084870532232","visible":true},{"id":"tiktok","value":"https://www.tiktok.com/@mustafashah0411","visible":true}]
