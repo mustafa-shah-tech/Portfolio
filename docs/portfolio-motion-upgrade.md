@@ -232,7 +232,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 89. Deployment status — display real workflow status and failures.
 - [x] 90. Backups — Git history and tested restoration of content.
 - [x] 91. Security and audit — record edits without secrets; test abuse cases.
-- [ ] 92. Responsive admin — mobile and desktop browser tests.
+- [x] 92. Responsive admin — mobile and desktop browser tests.
 - [ ] 93. Accessibility and themes — keyboard, contrast and reduced-motion checks.
 - [ ] 94. Security and functional QA — unauthorized access, injection, publishing and regression tests.
 - [ ] 95. Deployment and acceptance — verify chosen admin operating mode and public hosts; owner acceptance.
@@ -323,3 +323,6 @@ Continue current Tasks 91–95 in order; do not mark any refinement complete unt
 
 
 Task 91 verified: implementation 7e32d162636c04204fc33efdc36a4b289bf43e81 (runs 49982497527, 49982497588, 49982497509, 49982702371) and documentation 5b8b4987bd08ce402972d3f87e609b354f91a778 (runs 49982899323, 49982899379, 49982899354, 49983013032) passed. Local owner-scoped audit, bounded retention and mutation quota; 58 tests passed. Hosted audit migration deferred; audit is not an immutable or comprehensive forensic log.
+
+
+Task 92 verified at d289dc86c0874dbccd96a1f95ecaa6ed2759762a: workflows 49988166747, 49988166751, 49988166775 and 49988401192 passed (13 jobs). Both responsive configurations passed all 60 authenticated admin checks at 320, 390, 768 and 1440px; media upload overflow fixed. Local browser fixture, not hosted admin or physical-device acceptance.
