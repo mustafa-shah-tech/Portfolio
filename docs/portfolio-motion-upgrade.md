@@ -241,7 +241,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 
 - [x] 96. Project inventory — reconcile curated and automatic directory with actual repositories.
 - [x] 97. Case studies — improve verified project facts and limitations.
-- [ ] 98. Demonstrations — reuse three existing demos; add only justified gaps and tests.
+- [x] 98. Demonstrations — reuse three existing demos; add only justified gaps and tests.
 - [ ] 99. CV review — verify factual content and generated downloads.
 - [ ] 100. Contact verification — test existing links and owner acceptance.
 - [ ] 101. Credentials — verify existing records and issuer links.
@@ -340,3 +340,6 @@ Task 96 verified at fe29a1627d6e529e074ba5cca3cffd0eed345b62: runs 50025590087, 
 
 
 Task 97 verified: implementation/test commit 7c294c73bfa507ea80f5fdced4d9d192e66bf42c passed all four workflows and 111 tests, including five dedicated case-study tests. Documentation commit 5121ae3220183ea87231574b108df15f4f2d57dc passed runs 50056949900, 50056949855, 50056949834 and 50057136054 (13 jobs). All 16 curated projects retained; documentation and limitations updated using repository evidence. See docs/project-case-study-evidence.md. Independent runtime and owner acceptance are not implied.
+
+
+Task 98 verified at 71154b8a8c3636fdedeb29e352253c2482156d2e: runs 50123680154, 50123680217, 50123680331 and 50123903948 all passed (13 jobs). Dedicated demo regression logs TASK98_PASS at 320, 390 and 1440px in both hosting configurations (18 demo/viewport/host combinations). Existing ledger bounds and decimal arithmetic, JSON precision/input bounds, repayment validation and reset flows verified. These are isolated illustrative demos; no live account, loan offer or new demo introduced.
