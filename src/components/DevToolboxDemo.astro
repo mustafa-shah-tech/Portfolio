@@ -63,6 +63,12 @@ const sample = '{"project":"DevToolbox","tools":["JSON formatter","URL encoder"]
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       clearResult();
+      if (source.value.length > 20000) {
+        source.setAttribute('aria-invalid', 'true');
+        status.textContent = 'Enter no more than 20,000 characters of JSON.';
+        source.focus();
+        return;
+      }
       try {
         JSON.parse(source.value);
       } catch {
