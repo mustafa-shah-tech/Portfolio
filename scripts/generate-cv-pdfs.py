@@ -88,7 +88,7 @@ class ResumePdf:
         if not continuation:
             self.line(self.identity['location'], color=MUTED, leading=14)
             self.line('Email: ' + self.identity['email'], size=8.5, color=INK, href='mailto:' + self.identity['email'], leading=12)
-            self.line('Phone: +92 314 4928492', size=8.5, color=INK, href='tel:+923144928492', leading=12)
+            self.line('Phone: ' + self.identity['phone'], size=8.5, color=INK, href='tel:' + self.identity['phone'], leading=12)
             for label, href in self.profile_links:
                 self.line(f'{label}: {href.removeprefix("https://")}', size=8.5, color=INK, href=href, leading=12)
 
