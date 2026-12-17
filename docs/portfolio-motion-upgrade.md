@@ -239,7 +239,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 
 ## Phase 4 — Remaining portfolio improvements
 
-- [ ] 96. Project inventory — reconcile curated and automatic directory with actual repositories.
+- [x] 96. Project inventory — reconcile curated and automatic directory with actual repositories.
 - [ ] 97. Case studies — improve verified project facts and limitations.
 - [ ] 98. Demonstrations — reuse three existing demos; add only justified gaps and tests.
 - [ ] 99. CV review — verify factual content and generated downloads.
@@ -334,3 +334,6 @@ Task 93 verified at 1f7ce43675077e284041c419dd436f3aa050485a: runs 49996620957, 
 Task 94 verified at 1010e50cf989a73827ff4dd5da7cba1608eec779: local QA 50006951534, build/deploy 50006951642, browser QA 50006951475 and production QA 50007159013 and 50010091731 all passed (15 jobs). 63 admin tests passed, including all five cross-module security and functional lifecycle tests. Disposable database and mocked external services; no hosted authenticated acceptance or comprehensive penetration-test claim.
 
 Task 95 remains open for owner acceptance; existing hosted Worker and password secret verified by read-only Cloudflare inspection. Original tasks 96–100 retained, conditional refinements renumbered 101–105.
+
+
+Task 96 verified at fe29a1627d6e529e074ba5cca3cffd0eed345b62: runs 50025590087, 50025589990, 50025590131, 50025792484 passed (13 jobs); 106 tests passed, including six inventory tests, and zero type errors. Connected inventory reviewed 2026-12-17: 37 repositories (29 public, 8 private), all 16 curated names and visibility flags matched (13 public sources, 3 private sources). Public release records checked: LabTech Pro v1.0.29 with LabTech.Pro-v1.0.29.zip; Android Inspector Pro v1.1.1 with AndroidInspectorPro_v1.1.1.exe. Release mapping and privacy filtering verified; binary execution and individual external live URLs not established. Task 95 owner acceptance remains pending.
