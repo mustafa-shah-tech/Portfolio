@@ -6,7 +6,7 @@ import { analytics, analyticsPage } from './analytics.mjs';
 import { originalSeo, validateSeo, seoPreview, seoPage, seoScript } from './seo.mjs';
 import { validateMedia, mediaPage, mediaScript, MAX_MEDIA_COUNT } from './media.mjs';
 import { originalCv, validateCv, cvPreview, cvPage, cvScript } from './cv.mjs';
-import { originalContact, validateContact, contactPreview, contactPage, contactScript } from './contact.mjs';
+import { originalContact, validateContact, restoreContactDraft, contactPreview, contactPage, contactScript } from './contact.mjs';
 import { approvedCertificates, originalCertificates, validateCertificates, certificatesPreview, certificatesPage, certificatesScript } from './certificates.mjs';
 import { originalHistory, validateHistory, historyPreview, historyPage, historyScript } from './history.mjs';
 import { projectRefs, originalSkills, validateSkills, skillsPreview, skillsPage, skillsScript } from './skills.mjs';
@@ -266,7 +266,7 @@ return {async fetch(req,env) {
       if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
       const row=await sql('SELECT payload,revision FROM contact_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();
       const revision=row?.revision??0;
-      if(!action)return json(200,{contact:row?validateContact(JSON.parse(row.payload)):originalContact,revision});
+      if(!action)return json(200,{contact:row?restoreContactDraft(JSON.parse(row.payload)):originalContact,revision});
       let body,contact;
       try{body=await readBody(req);if(!body||Object.keys(body).length!==2||!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Invalid revision or request');contact=validateContact(body.contact);}catch(e){return json(400,{error:e.message});}
       if(body.revision!==revision)return json(409,{error:'Draft changed; reload'});
