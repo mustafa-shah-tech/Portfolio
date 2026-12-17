@@ -65,6 +65,7 @@ try{
     assert.ok(colors.body>=4.5&&colors.min>=4.5,route+' contrast '+JSON.stringify(colors));
     assert.ok(parseFloat(colors.motion)<=.00002,route+' reduced motion');
     await page.keyboard.press('Tab');
+    await page.waitForFunction(()=>{const e=document.activeElement;return e.matches(':focus-visible')&&parseFloat(getComputedStyle(e).outlineWidth)>=3},{},{timeout:3000});
     const focus=await page.evaluate(()=>{const e=document.activeElement,s=getComputedStyle(e);return {tag:e.tagName,visible:e.matches(':focus-visible'),style:s.outlineStyle,width:parseFloat(s.outlineWidth)}});
     assert.ok(focus.visible&&focus.style!=='none'&&focus.width>=3,route+' keyboard focus '+JSON.stringify(focus));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),route+' theme overflow');
