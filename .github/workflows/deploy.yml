@@ -67,6 +67,9 @@ jobs:
               print(name, count, 'pages; text and email link verified')
           PY
 
+      - name: Task 99 verify generated CV facts and links
+        run: /tmp/cv-venv/bin/python scripts/verify-cv-pdfs.py
+
       - name: Verify isolated CV draft export
         run: |
           node --input-type=module -e 'import {originalCv} from "./admin-auth/cv.mjs"; console.log(JSON.stringify(originalCv))' > /tmp/cv-draft-test.json
