@@ -231,7 +231,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 88. GitHub publishing — least privilege, review diffs, commit or PR, rollback; no browser tokens.
 - [x] 89. Deployment status — display real workflow status and failures.
 - [x] 90. Backups — Git history and tested restoration of content.
-- [ ] 91. Security and audit — record edits without secrets; test abuse cases.
+- [x] 91. Security and audit — record edits without secrets; test abuse cases.
 - [ ] 92. Responsive admin — mobile and desktop browser tests.
 - [ ] 93. Accessibility and themes — keyboard, contrast and reduced-motion checks.
 - [ ] 94. Security and functional QA — unauthorized access, injection, publishing and regression tests.
@@ -320,3 +320,6 @@ Apply these only to existing functional UI, after inspecting the relevant compon
 - [ ] 100. Verify applicable refinements with dedicated browser coverage, reduced-motion, keyboard and mobile checks; record skipped effects and reasons. No new infrastructure or purchases.
 
 Continue current Tasks 91–95 in order; do not mark any refinement complete until implementation and verification succeed.
+
+
+Task 91 verified: implementation 7e32d162636c04204fc33efdc36a4b289bf43e81 (runs 49982497527, 49982497588, 49982497509, 49982702371) and documentation 5b8b4987bd08ce402972d3f87e609b354f91a778 (runs 49982899323, 49982899379, 49982899354, 49983013032) passed. Local owner-scoped audit, bounded retention and mutation quota; 58 tests passed. Hosted audit migration deferred; audit is not an immutable or comprehensive forensic log.
