@@ -40,4 +40,40 @@ try{
    console.log('TASK92_PASS',width,routes.length);
   }finally{await context.close()}
  }
+ // Task 93: actual pages, system theme preferences and keyboard focus.
+ for(const colorScheme of ['dark','light']){
+  const context=await browser.newContext({viewport:{width:390,height:850},colorScheme,reducedMotion:'reduce'});
+  try{
+   await context.addCookies([{name:'admin_session',value:token,url:origin,httpOnly:true,sameSite:'Lax'}]);
+   const page=await context.newPage();
+   for(const route of routes){
+    assert.equal((await page.goto(origin+route)).status(),200,route);
+    const colors=await page.evaluate(()=>{
+     const rgb=s=>s.match(/\d+(?:\.\d+)?/g).slice(0,3).map(Number);
+     const luminance=rgb=>rgb.map(c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4}).reduce((s,c,i)=>s+c*[.2126,.7152,.0722][i],0);
+     const contrast=(a,b)=>{const x=luminance(rgb(a)),y=luminance(rgb(b));return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+     const body=getComputedStyle(document.body);
+     const nodes=[...document.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])')].filter(n=>n.getClientRects().length);
+     const ratios=nodes.map(n=>{
+      const s=getComputedStyle(n);let bg=s.backgroundColor,p=n;
+      while(bg==='rgba(0, 0, 0, 0)'&&p.parentElement){p=p.parentElement;bg=getComputedStyle(p).backgroundColor}
+      return contrast(s.color,bg)
+     });
+     return {scheme:getComputedStyle(document.documentElement).colorScheme,body:contrast(body.color,body.backgroundColor),min:Math.min(...ratios),motion:getComputedStyle(document.body).animationDuration};
+    });
+    assert.equal(colors.scheme,colorScheme,route);
+    assert.ok(colors.body>=4.5&&colors.min>=4.5,route+' contrast '+JSON.stringify(colors));
+    assert.ok(parseFloat(colors.motion)<=.00002,route+' reduced motion');
+    await page.keyboard.press('Tab');
+    const focus=await page.evaluate(()=>{const e=document.activeElement,s=getComputedStyle(e);return {tag:e.tagName,visible:e.matches(':focus-visible'),style:s.outlineStyle,width:parseFloat(s.outlineWidth)}});
+    assert.ok(focus.visible&&focus.style!=='none'&&focus.width>=3,route+' keyboard focus '+JSON.stringify(focus));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),route+' theme overflow');
+   }
+   await page.emulateMedia({forcedColors:'active'});
+   await page.goto(origin+'/admin/projects');
+   await page.keyboard.press('Tab');
+   assert.ok(await page.evaluate(()=>matchMedia('(forced-colors: active)').matches&&getComputedStyle(document.activeElement).outlineStyle==='solid'));
+   console.log('TASK93_PASS',colorScheme,routes.length);
+  }finally{await context.close()}
+ }
 }finally{await browser?.close();await new Promise(r=>server.close(r));db.close()}
