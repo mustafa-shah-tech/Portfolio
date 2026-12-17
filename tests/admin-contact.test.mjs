@@ -1,3 +1,4 @@
+import { professionalIdentity } from '../src/data/profile.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -20,7 +21,10 @@ function setup(){
 test('contact schema validates original channels, platform URLs and privacy controls',()=>{
  assert.equal(validateContact(originalContact).length,9);
  const source=readFileSync(new URL('../src/data/contact.ts',import.meta.url),'utf8');
- for(const e of originalContact.filter(e=>['whatsapp','x','instagram','facebook','tiktok'].includes(e.id)))assert.ok(source.includes(e.value));
+ for(const e of originalContact.filter(e=>['x','instagram','facebook','tiktok'].includes(e.id)))assert.ok(source.includes(e.value));
+ assert.match(professionalIdentity.phone,/^\+[1-9]\d{7,14}$/);
+ assert.equal(originalContact.find(e=>e.id==='whatsapp').value,'https://wa.me/'+professionalIdentity.phone.slice(1));
+ assert.ok(source.includes('`https://wa.me/${professionalIdentity.phone.slice(1)}`'));
  for(const [id,value] of [['email','bad'],['location','123 Street'],['github','javascript:alert(1)'],['github','https://github.com.evil.example/user'],['linkedin','https://user:pass@linkedin.com/in/test'],['whatsapp','https://wa.me/123'],['instagram','https://instagram.com/test?tracking=1'],['facebook','https://facebook.com/profile.php?id=123&other=1'],['tiktok','https://tiktok.com/video/123']]){
  const d=structuredClone(originalContact);d.find(e=>e.id===id).value=value;assert.throws(()=>validateContact(d));
  }
