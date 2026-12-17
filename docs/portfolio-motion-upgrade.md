@@ -240,7 +240,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 ## Phase 4 — Remaining portfolio improvements
 
 - [x] 96. Project inventory — reconcile curated and automatic directory with actual repositories.
-- [ ] 97. Case studies — improve verified project facts and limitations.
+- [x] 97. Case studies — improve verified project facts and limitations.
 - [ ] 98. Demonstrations — reuse three existing demos; add only justified gaps and tests.
 - [ ] 99. CV review — verify factual content and generated downloads.
 - [ ] 100. Contact verification — test existing links and owner acceptance.
@@ -337,3 +337,6 @@ Task 95 remains open for owner acceptance; existing hosted Worker and password s
 
 
 Task 96 verified at fe29a1627d6e529e074ba5cca3cffd0eed345b62: runs 50025590087, 50025589990, 50025590131, 50025792484 passed (13 jobs); 106 tests passed, including six inventory tests, and zero type errors. Connected inventory reviewed 2026-12-17: 37 repositories (29 public, 8 private), all 16 curated names and visibility flags matched (13 public sources, 3 private sources). Public release records checked: LabTech Pro v1.0.29 with LabTech.Pro-v1.0.29.zip; Android Inspector Pro v1.1.1 with AndroidInspectorPro_v1.1.1.exe. Release mapping and privacy filtering verified; binary execution and individual external live URLs not established. Task 95 owner acceptance remains pending.
+
+
+Task 97 verified: implementation/test commit 7c294c73bfa507ea80f5fdced4d9d192e66bf42c passed all four workflows and 111 tests, including five dedicated case-study tests. Documentation commit 5121ae3220183ea87231574b108df15f4f2d57dc passed runs 50056949900, 50056949855, 50056949834 and 50057136054 (13 jobs). All 16 curated projects retained; documentation and limitations updated using repository evidence. See docs/project-case-study-evidence.md. Independent runtime and owner acceptance are not implied.
