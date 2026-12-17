@@ -234,7 +234,7 @@ Owner prioritizes Phase 3 (71–95), then Phase 2 (41–70), then Phase 4 (96–
 - [x] 91. Security and audit — record edits without secrets; test abuse cases.
 - [x] 92. Responsive admin — mobile and desktop browser tests.
 - [x] 93. Accessibility and themes — keyboard, contrast and reduced-motion checks.
-- [ ] 94. Security and functional QA — unauthorized access, injection, publishing and regression tests.
+- [x] 94. Security and functional QA — unauthorized access, injection, publishing and regression tests.
 - [ ] 95. Deployment and acceptance — verify chosen admin operating mode and public hosts; owner acceptance.
 
 ## Phase 4 — Remaining portfolio improvements
@@ -329,3 +329,6 @@ Task 92 verified at d289dc86c0874dbccd96a1f95ecaa6ed2759762a: workflows 49988166
 
 
 Task 93 verified at 1f7ce43675077e284041c419dd436f3aa050485a: runs 49996620957, 49996621138, 49996620976, 49996855280 all passed; 60 accessibility and 120 responsive page checks. Fix commit 7dd49140b3645e9f18f0abb64acb775677584aa5 passed browser and local QA; cancelled build and skipped production superseded by final commit. Targeted checks only, not full WCAG or physical-device acceptance.
+
+
+Task 94 verified at 1010e50cf989a73827ff4dd5da7cba1608eec779: local QA 50006951534, build/deploy 50006951642, browser QA 50006951475 and production QA 50007159013 and 50010091731 all passed (15 jobs). 63 admin tests passed, including all five cross-module security and functional lifecycle tests. Disposable database and mocked external services; no hosted authenticated acceptance or comprehensive penetration-test claim.
