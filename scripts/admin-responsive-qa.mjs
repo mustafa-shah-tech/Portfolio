@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync,readdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {createWorker} from '../admin-auth/worker.mjs';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'/tmp/portfolio-qa/node_modules/playwright/index.mjs');
+const db=new DatabaseSync(':memory:');
+const migrations=new URL('../admin-auth/migrations/',import.meta.url);
+for(const f of readdirSync(migrations).filter(x=>x.endsWith('.sql')).sort())db.exec(readFileSync(new URL(f,migrations),'utf8'));
+const token='a'.repeat(64),subject='qa-owner',origin='http://127.0.0.1:8787';
+db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),subject,Math.floor(Date.now()/1000)+3600);
+const DB={prepare(q){return{bind(...a){return{first:async()=>db.prepare(q).get(...a),all:async()=>({results:db.prepare(q).all(...a)}),run:async()=>db.prepare(q).run(...a)}}}}};
+const env={DB,ADMIN_AUDIT:'enabled',ADMIN_GOOGLE_SUB:subject,GOOGLE_CLIENT_ID:'fixture',GOOGLE_CLIENT_SECRET:'fixture'};
+const worker=createWorker(async()=>new Response('',{status:503}));
+const server=createServer(async(req,res)=>{
+ try{
+  const response=await worker.fetch(new Request(origin+req.url,{method:req.method,headers:req.headers}),env);
+  res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
+ }catch{res.writeHead(500);res.end();}
+});
+await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(8787,'127.0.0.1',resolve)});
+let browser;
+try{
+ browser=await chromium.launch();
+ const routes=['/admin','/admin/projects','/admin/blog','/admin/profile','/admin/skills','/admin/history','/admin/certificates','/admin/contact','/admin/cv','/admin/media','/admin/seo','/admin/analytics','/admin/publish','/admin/deployments','/admin/audit'];
+ for(const width of [320,390,768,1440]){
+  const context=await browser.newContext({viewport:{width,height:850},hasTouch:width<768,isMobile:width<768,reducedMotion:'reduce'});
+  try{
+   await context.addCookies([{name:'admin_session',value:token,url:origin,httpOnly:true,sameSite:'Lax'}]);
+   const page=await context.newPage();
+   for(const route of routes){
+    const response=await page.goto(origin+route,{waitUntil:'load'});
+    assert.equal(response.status(),200,route);
+    assert.ok(await page.locator('main').isVisible(),route);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),width+' overflow '+route);
+    const small=await page.locator('button:visible:not([disabled])').evaluateAll(nodes=>nodes.filter(n=>n.getBoundingClientRect().height<43.5).length);
+    assert.equal(small,0,width+' small buttons '+route);
+   }
+   console.log('TASK92_PASS',width,routes.length);
+  }finally{await context.close()}
+ }
+}finally{await browser?.close();await new Promise(r=>server.close(r));db.close()}
