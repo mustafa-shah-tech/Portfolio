@@ -352,7 +352,7 @@ export const projects: readonly Project[] = [
     "context": "The portfolio presents development work to recruiters and collaborators through project evidence and technical writing.",
     "architecture": "Astro generates static routes from shared TypeScript data and content collections. GitHub Actions builds and deploys the site to GitHub Pages.",
     "decision": "Static generation keeps public content available without client-side data fetching; interactive tools progressively enhance the pages.",
-    "limitations": "Content currently lives in repository files. An administration interface is planned, not yet implemented.",
+    "limitations": "Published content remains in repository files. A separate authenticated administration interface supports private drafts; hosted owner acceptance is pending.",
     "contribution": "I maintain the portfolio repository and its published content.",
     "liveUrl": "https://mustafa-shah-tech.github.io/Portfolio/"
   },
