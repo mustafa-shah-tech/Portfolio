@@ -51,6 +51,7 @@ jobs:
           done
           curl -fsS "http://127.0.0.1:4321${BASE}" >/dev/null
           node scripts/project-demo-qa.mjs
+          node scripts/contact-qa.mjs
       - name: Lighthouse mobile and desktop audits
         run: |
           npm run preview -- --host 127.0.0.1 &
