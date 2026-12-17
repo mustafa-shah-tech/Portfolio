@@ -1,7 +1,7 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import WhatsAppIcon from '../assets/icons/whatsapp.svg';
-import { contact, socialLinks } from '../data/contact';
+import { contact, socialLinks, discordContact } from '../data/contact';
 
 const professionalLinks = socialLinks.filter(({ primary }) => primary);
 const otherLinks = socialLinks.filter(({ primary }) => !primary);
@@ -48,7 +48,10 @@ const otherLinks = socialLinks.filter(({ primary }) => !primary);
         {otherLinks.map((social) => (
           <li><a href={social.href} target="_blank" rel="me noopener noreferrer"><social.Icon width="18" height="18" aria-hidden="true" focusable="false" />{social.label}</a></li>
         ))}
+        <li><button type="button" data-discord-copy={discordContact.username} aria-label="Copy Discord username"><discordContact.Icon width="18" height="18" aria-hidden="true" focusable="false" />Discord</button></li>
+      
       </ul>
+      <p class="discord-status" role="status" data-discord-status></p>
     </section>
   </main>
 </SiteLayout>
@@ -79,10 +82,28 @@ const otherLinks = socialLinks.filter(({ primary }) => !primary);
   .other-profiles { margin-top: clamp(2rem, 6vw, 4rem); padding-top: 1.1rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; }
   .other-profiles h2 { font-size: 1rem; }
   .other-profiles ul { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; }
-  .other-profiles a { display: inline-flex; align-items: center; gap: .38rem; min-height: 44px; color: var(--muted); font-size: .88rem; font-weight: 700; }
-  .other-profiles a:is(:hover, :focus-visible) { color: var(--teal); }
+  .other-profiles :is(a, button) { display: inline-flex; align-items: center; gap: .38rem; min-height: 44px; color: var(--muted); font-size: .88rem; font-weight: 700; }
+  .other-profiles :is(a, button):is(:hover, :focus-visible) { color: var(--teal); }
+  .other-profiles button { border: 0; background: none; padding: 0; font-family: inherit; cursor: pointer; }
+  .discord-status { margin: 0; font-size: .88rem; color: var(--muted); overflow-wrap: anywhere; }
+  .discord-status:empty { display: none; }
   @media (max-width: 760px) {
     .contact-layout { grid-template-columns: minmax(0, 1fr); }
     .other-profiles { align-items: start; flex-direction: column; }
   }
 </style>
+
+<script>
+  const discord = document.querySelector<HTMLButtonElement>('[data-discord-copy]');
+  const status = document.querySelector<HTMLElement>('[data-discord-status]');
+  discord?.addEventListener('click', async () => {
+    const username = discord.dataset.discordCopy ?? '';
+    if (!status) return;
+    try {
+      await navigator.clipboard.writeText(username);
+      status.textContent = 'Discord username copied: ' + username;
+    } catch {
+      status.textContent = 'Discord username: ' + username;
+    }
+  });
+</script>
