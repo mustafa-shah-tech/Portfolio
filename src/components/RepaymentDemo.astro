@@ -31,7 +31,7 @@ const sampleResults = [estimate.payment, estimate.interest, estimate.total];
         <div><dt>{label}</dt><dd>PKR {currency.format(sampleResults[index])}</dd></div>
       ))}
     </dl>
-    <p class="demo-note">Estimates assume a constant interest rate and exclude fees. Each figure is rounded to the nearest rupee.</p>
+    <p class="demo-note">Illustrative estimates only, not loan offers. Estimates assume a constant interest rate and exclude fees. Each figure is rounded to the nearest rupee.</p>
     <p class="demo-status" role="status" data-repayment-status></p>
   </div>
 </section>
@@ -60,7 +60,16 @@ const sampleResults = [estimate.payment, estimate.interest, estimate.total];
     });
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      calculate(new FormData(form));
+      const values = new FormData(form);
+      const principal = Number(values.get('principal'));
+      const rate = Number(values.get('rate'));
+      const years = Number(values.get('years'));
+      if (!form.checkValidity() || !Number.isInteger(principal) || principal < 50000 || principal > 5000000 || !Number.isFinite(rate) || rate < 0 || rate > 100 || !Number.isInteger(years) || years < 1 || years > 10) {
+        amounts.forEach(amount => { amount.textContent = '—'; });
+        status.textContent = 'Enter a loan amount, interest rate and term within the stated limits.';
+        return;
+      }
+      calculate(values);
     });
     form.addEventListener('reset', () => calculate(sampleValues, true));
     form.hidden = false;
