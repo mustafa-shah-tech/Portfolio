@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS audit_events(id INTEGER PRIMARY KEY, subject TEXT NOT NULL, action TEXT NOT NULL, status INTEGER NOT NULL, created INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS audit_owner_idx ON audit_events(subject,id);
+CREATE TABLE IF NOT EXISTS audit_limits(subject TEXT PRIMARY KEY, bucket INTEGER NOT NULL, attempts INTEGER NOT NULL);
