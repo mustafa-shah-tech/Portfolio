@@ -38,6 +38,19 @@ jobs:
           node admin-auth/generate-counts.mjs
           node admin-auth/generate-blog.mjs
           node scripts/admin-responsive-qa.mjs
+      - name: Task 98 project demonstration regression tests
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4321 &
+          PREVIEW_PID=$!
+          trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
+          BASE=/Portfolio/
+          if [ "$PORTFOLIO_HOST" = cloudflare ]; then BASE=/; fi
+          for i in $(seq 1 60); do
+            if curl -fsS "http://127.0.0.1:4321${BASE}" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "http://127.0.0.1:4321${BASE}" >/dev/null
+          node scripts/project-demo-qa.mjs
       - name: Lighthouse mobile and desktop audits
         run: |
           npm run preview -- --host 127.0.0.1 &
