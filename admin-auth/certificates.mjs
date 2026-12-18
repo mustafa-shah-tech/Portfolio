@@ -12,9 +12,9 @@ export function validateCertificates(input,today=new Date().toISOString().slice(
   const title=text(e.title,200),issuer=text(e.issuer,200),evidenceNote=text(e.evidenceNote,2000);
   if(e.approved!==true)throw Error('Explicit owner approval required');
   if(e.issued!==null&&(typeof e.issued!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(e.issued)||!Number.isFinite(Date.parse(e.issued))||new Date(e.issued).toISOString().slice(0,10)!==e.issued||e.issued<'1900-01-01'||e.issued>today))throw Error('Invalid issue date');
-  if(typeof e.verificationUrl!=='string'||e.verificationUrl.length>2048||/\s/.test(e.verificationUrl))throw Error('Issuer evidence URL required');
+  if(typeof e.verificationUrl!=='string'||e.verificationUrl.length>2048||/[\s\\\u0000-\u001f\u007f]/.test(e.verificationUrl))throw Error('Issuer evidence URL required');
   let u;try{u=new URL(e.verificationUrl);}catch{throw Error('Invalid evidence URL');}
-  if(u.protocol!=='https:'||u.username||u.password||u.port||!u.hostname.includes('.')||u.hostname.endsWith('.')||/^(?:\d+\.)+\d+$/.test(u.hostname)||u.hostname.endsWith('.local')||u.hostname.endsWith('.localhost'))throw Error('Use a public HTTPS issuer verification URL');
+  if(u.protocol!=='https:'||u.username||u.password||u.port||!u.hostname.includes('.')||u.hostname.endsWith('.')||/^(?:\d+\.)+\d+$/.test(u.hostname)||u.hostname.endsWith('.local')||u.hostname.endsWith('.localhost')||u.hostname.endsWith('.internal')||u.hostname.endsWith('.test')||u.hostname.endsWith('.invalid')||u.hostname.endsWith('.onion')||u.hostname.includes(':'))throw Error('Use a public HTTPS issuer verification URL');
   const key=JSON.stringify([title.toLowerCase(),issuer.toLowerCase(),e.issued]);
   if(seen.has(key))throw Error('Duplicate certificate');seen.add(key);
   return {title,issuer,issued:e.issued,verificationUrl:u.href,evidenceNote,approved:true};
