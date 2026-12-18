@@ -46,3 +46,18 @@ test('certificate drafts isolate proposals, require approval and reject stale re
  env.ADMIN_GOOGLE_SUB='other';assert.equal((await req('/api/certificates',headers)).status,401);
  assert.equal(db.prepare('SELECT count(*) n FROM certificates_drafts').get().n,1);
 });
+
+test('issuer evidence rejects special-use hosts and malformed URL syntax',()=>{
+ for(const verificationUrl of ['https://issuer.internal/verify','https://issuer.local/verify','https://issuer.localhost/verify','https://issuer.test/verify','https://issuer.invalid/verify','https://issuer.onion/verify','https://[::1]/verify','https://2130706433/verify','https://example.org:8443/verify','https://example.org\\verify','https://example.org/verify\u0001']){
+  assert.throws(()=>validateCertificates([{...example,verificationUrl}]),verificationUrl);
+ }
+ const valid=validateCertificates([{...example,verificationUrl:'https://example.org/verify?id=123'}]);
+ assert.equal(valid[0].verificationUrl,'https://example.org/verify?id=123');
+ assert.match(certificatesPreview(valid),/not been independently verified/);
+});
+test('unapproved certificate drafts never populate the public catalog',()=>{
+ const before=JSON.stringify(approvedCertificates);
+ validateCertificates([example]);
+ assert.equal(JSON.stringify(approvedCertificates),before);
+ assert.deepEqual(originalCertificates,[]);
+});
