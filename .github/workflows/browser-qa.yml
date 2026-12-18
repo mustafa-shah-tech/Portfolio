@@ -838,7 +838,7 @@ jobs:
                 const page = await context.newPage();
                 await page.goto(origin+base,{waitUntil:'load'});
                 const links = page.locator('.social-links a');
-                assert.equal(await links.count(),6,'Six social profile links');
+                assert.equal(await links.count(),8,'Eight social profile links');
                 const link = links.first();
                 await link.scrollIntoViewIfNeeded();
                 assert.ok(await link.getAttribute('aria-label'),'Social link has accessible name');
@@ -871,7 +871,7 @@ jobs:
               try {
                 const page=await context.newPage();
                 await page.goto(origin+base);
-                assert.equal(await page.locator('.social-links a').count(),6,'Social links available without JavaScript');
+                assert.equal(await page.locator('.social-links a').count(),8,'Social links available without JavaScript');
                 assert.ok(await page.locator('.social-links a').first().isVisible());
               } finally { await context.close(); }
             }
