@@ -23,6 +23,45 @@ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(8
 let browser;
 try{
  browser=await chromium.launch();
+
+ // Hosted login: native browser form submission against the actual Worker,
+ // intercepted locally so no production credentials or database are used.
+ const hostedOrigin='https://portfolio-admin.musstafashah.workers.dev';
+ const password='Fixture +&=% password';
+ const {pbkdf2Sync}=await import('node:crypto');
+ const salt=Buffer.alloc(16,7);
+ const hostedEnv={DB,ADMIN_MODE:'password',ADMIN_GOOGLE_SUB:'portfolio-owner',
+ ADMIN_PASSWORD_HASH:salt.toString('hex')+':'+pbkdf2Sync(password,salt,100000,32,'sha256').toString('hex')};
+ for(const width of [360,1440]){
+  const context=await browser.newContext({viewport:{width,height:800},isMobile:width===360,hasTouch:width===360});
+  try{
+   let status,submitted=false;
+   await context.route(hostedOrigin+'/**',async route=>{
+    const req=route.request();
+    const headers=await req.allHeaders();
+    const body=req.postDataBuffer();
+    const response=await worker.fetch(new Request(req.url(),{method:req.method(),headers,...(body?{body}:{})}),hostedEnv);
+    if(req.method()==='POST'){
+     submitted=true;status=response.status;
+     assert.equal(new URLSearchParams(body.toString()).get('username'),'admin');
+     assert.equal(new URLSearchParams(body.toString()).get('password'),password);
+     // Stop at the redirect; cookie and dashboard tests are separate.
+     await route.fulfill({status:200,body:'Login response captured'});
+    }else await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
+   });
+   const page=await context.newPage();
+   await page.goto(hostedOrigin+'/');
+   assert.equal(await page.locator('[name=username]').inputValue(),'admin');
+   assert.equal(await page.locator('[name=username]').getAttribute('readonly'),'');
+   await page.locator('[name=password]').fill(password);
+   await page.getByRole('button',{name:'Sign in'}).click();
+   await page.getByText('Login response captured').waitFor();
+   assert.ok(submitted);
+   assert.equal(status,303);
+   console.log('HOSTED_LOGIN_FORM_PASS',width);
+  }finally{await context.close()}
+ }
+
  const routes=['/admin','/admin/projects','/admin/blog','/admin/profile','/admin/skills','/admin/history','/admin/certificates','/admin/contact','/admin/cv','/admin/media','/admin/seo','/admin/analytics','/admin/publish','/admin/deployments','/admin/audit'];
  for(const width of [320,390,768,1440]){
   const context=await browser.newContext({viewport:{width,height:850},hasTouch:width<768,isMobile:width<768,reducedMotion:'reduce'});
