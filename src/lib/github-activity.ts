@@ -1,4 +1,4 @@
-import { GITHUB_OWNER } from './github-repositories.mjs';
+import { GITHUB_OWNER, loadPublicRepositories } from './github-repositories.mjs';
 
 const eventLabels = new Map([
   ['PushEvent', 'Pushed updates'],
@@ -38,7 +38,7 @@ function readActivity(item: unknown): Activity | undefined {
   };
 }
 
-export async function loadGitHubActivity(fetcher: typeof fetch = fetch) {
+export async function loadGitHubActivity(fetcher: typeof fetch = fetch, loadDirectory = () => loadPublicRepositories({ fetchImpl: fetcher })) {
   const checkedAt = new Date().toISOString();
   const request = () => fetcher(`https://api.github.com/users/${GITHUB_OWNER}/events/public?per_page=30`, {
     headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10' },
@@ -54,7 +54,13 @@ export async function loadGitHubActivity(fetcher: typeof fetch = fetch) {
     const items: unknown = await response.json();
     if (!Array.isArray(items)) return { checkedAt, events: null };
     const events = items.map(readActivity).filter((event): event is Activity => event !== undefined);
-    const unique = [...new Map(events.map((event) => [event.id, event])).values()];
+    // Public events can outlive a deleted or newly private repository. Only link
+    // to repositories in the current verified public inventory.
+    if (!events.length) return { checkedAt, events: [] };
+    const directory = await loadDirectory();
+    if (directory.status !== 'available') return { checkedAt, events: null };
+    const current = new Set(directory.repositories.map((repo) => repo.name.toLowerCase()));
+    const unique = [...new Map(events.filter((event) => current.has(event.repository.toLowerCase())).map((event) => [event.id, event])).values()];
     return { checkedAt, events: unique.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6) };
   } catch {
     return { checkedAt, events: null };

@@ -66,7 +66,6 @@ export const skillGroups: readonly SkillCategory[] = [
     title: 'Application capabilities',
     icon: 'API',
     entries: [
-      { name: 'Gemini API', use: 'Model integration for an explanation workflow.', projects: ['medlab-ai'], terms: 'AI Google Gemini' },
       { name: 'Progressive Web Apps', use: 'App manifest and installable interface for a mobile ledger.', projects: ['khaata'], terms: 'PWA' },
       { name: 'Chart.js', use: 'Charts for a storefront administration dashboard.', projects: ['lovcus'] },
     ],
@@ -79,7 +78,6 @@ export const skillGroups: readonly SkillCategory[] = [
       { name: 'Git & GitHub', use: 'Source control, pull requests and release history.', projects: ['portfolio', 'pixel-inspector-pro'] },
       { name: 'GitHub Actions & Pages', use: 'Automated type checks, tests and static deployment.', projects: ['portfolio'], terms: 'CI CD deploy' },
       { name: 'npm', use: 'Project scripts, dependency management and lockfiles.', projects: ['portfolio', 'alfaisal-perfumes'] },
-      { name: 'Vite', use: 'Development and production build configuration for a React application.', projects: ['medlab-ai'] },
     ],
   },
 ];

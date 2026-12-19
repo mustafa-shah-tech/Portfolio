@@ -186,7 +186,7 @@ const toolkit = coreSkills.slice(0, 8);
 .home-journal .home-section-head { margin-bottom: 1rem; }
 .home-gallery { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; }
 .home-project { position: relative; display: flex; flex-direction: column; grid-column: span 2; min-width: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
-.home-project:nth-child(-n+2) { grid-column: span 3; }
+.home-project:nth-child(-n+2), .home-project:nth-child(3):nth-last-child(2), .home-project:nth-child(4):last-child { grid-column: span 3; }
 .home-project-art { display: grid; border-bottom: 1px solid var(--line); min-height: 8rem; }
 .home-project:nth-child(-n+2) .home-project-art { min-height: clamp(9rem, 17vw, 13.5rem); }
 .home-project-copy { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: clamp(1rem, 2.5vw, 1.5rem); }

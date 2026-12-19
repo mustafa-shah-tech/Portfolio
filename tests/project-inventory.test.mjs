@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { projects,repositoryTypes,githubOwnerUrl } from '../src/data/projects.ts';
+import { resume } from '../src/data/profile.ts';
+import { skillGroups } from '../src/data/skills.ts';
 import { describeRepository } from '../src/lib/project-inventory.mjs';
 import { loadPublicRepositories,GITHUB_OWNER } from '../src/lib/github-repositories.mjs';
 
@@ -14,9 +16,9 @@ test('curated repository names and route slugs are unique and valid',()=>{
  assert.ok(projects.every(p=>typeof p.sourceAvailable==='boolean'));
 });
 test('verified inventory snapshot matches curated source availability without publishing other private names',()=>{
- // Verified against the owner repository inventory on 2026-12-17.
- const publicNames=['khaata','Pixel-Inspector-Pro','LOVCUS','alfaisal-perfumes','LabRef','devtoolbox','LanDrop','student-finance-and-scholarship','my-demos','BazUp-Media','chess-mini','Portfolio','madrasa-madinatul-ilm'];
- const privateNames=['LabTech-Pro','medlab-ai','savemedia'];
+ // Verified against the owner repository inventory on 2026-12-19.
+ const publicNames=['khaata','Pixel-Inspector-Pro','LOVCUS','alfaisal-perfumes','devtoolbox','LanDrop','student-finance-and-scholarship','BazUp-Media','chess-mini','Portfolio','madrasa-madinatul-ilm'];
+ const privateNames=['LabTech-Pro','savemedia'];
  for(const name of publicNames)assert.equal(projects.find(p=>p.repo===name)?.sourceAvailable,true,name);
  for(const name of privateNames)assert.equal(projects.find(p=>p.repo===name)?.sourceAvailable,false,name);
  assert.equal(projects.length,publicNames.length+privateNames.length,'Reconcile newly curated projects with actual repository visibility');
@@ -38,7 +40,7 @@ test('directory keeps repository descriptions and classification priority',()=>{
  assert.equal(describeRepository(repo('khaata',{description:'GitHub description'}),projects,repositoryTypes).summary,'GitHub description');
  assert.equal(describeRepository(repo('khaata',{fork:true}),projects,repositoryTypes).type,'Fork');
  assert.equal(describeRepository(repo('khaata',{fork:true,archived:true}),projects,repositoryTypes).type,'Archived');
- assert.equal(describeRepository(repo('Macroeconomics'),projects,repositoryTypes).type,'Learning resource');
+ assert.equal(describeRepository(repo('mustafa-shah-tech'),projects,repositoryTypes).type,'Other public repository');
  assert.equal(describeRepository(repo('constructor'),projects,repositoryTypes).type,'Other public repository');
 });
 test('public inventory fetch and curated mapping preserve privacy and deduplicate IDs',async()=>{
@@ -56,4 +58,10 @@ test('portfolio case study reflects actual private draft administration',()=>{
  assert.match(p.limitations,/authenticated administration interface/);
  assert.match(p.limitations,/owner acceptance is pending/);
  assert.doesNotMatch(p.limitations,/not yet implemented/);
+});
+
+test('all CV and skill project references resolve to the remaining case studies',()=>{
+ const slugs=new Set(projects.map(p=>p.slug));
+ for(const slug of [...resume.projectSlugs,...resume.extendedProjectSlugs,...skillGroups.flatMap(g=>g.entries.flatMap(e=>e.projects))])assert.ok(slugs.has(slug),slug);
+ assert.deepEqual(Object.keys(repositoryTypes),['labtech-pro-releases']);
 });

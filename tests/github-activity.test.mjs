@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { loadGitHubActivity } from '../src/lib/github-activity.ts';
 
 const owner = 'mustafa-shah-tech';
+const directory = async () => ({ status: 'available', repositories: [{ name: 'Portfolio' }] });
 const event = (id, data = {}) => ({
   id: String(id), type: 'PushEvent', public: true,
   created_at: '2026-12-06T12:00:00Z', actor: { login: owner },
@@ -20,8 +21,9 @@ test('returns an ordered, capped, deduplicated snapshot of eligible public event
       event(9, { public: false }), event(10, { repo: { name: 'other/mine' } }),
       event(11, { repo: { name: `${owner}/..` } }), event(12, { actor: { login: 'other' } }),
       event(13, { type: 'UnknownEvent' }), event(14, { created_at: 'invalid' }),
+      event(15, { repo: { name: `${owner}/retired-project` }, created_at: '2026-12-07T12:00:00Z' }),
     ]));
-  });
+  }, directory);
   assert.equal(events.length, 6);
   assert.deepEqual(events[0], {
     id: '8', label: 'Release activity', repository: 'Portfolio',
@@ -42,7 +44,7 @@ test('retries a transient failure once and skips retries when rate limited', asy
   const recovered = await loadGitHubActivity(() => {
     attempts += 1;
     return Promise.resolve(attempts === 1 ? new Response(null, { status: 503 }) : Response.json([event(1)]));
-  });
+  }, directory);
   assert.equal(attempts, 2);
   assert.equal(recovered.events.length, 1);
 
@@ -53,4 +55,9 @@ test('retries a transient failure once and skips retries when rate limited', asy
   });
   assert.equal(attempts, 1);
   assert.equal(limited.events, null);
+});
+
+test('never exposes stale activity when the public repository inventory cannot be verified', async () => {
+  const result = await loadGitHubActivity(async () => Response.json([event(1)]), async () => ({status:'unavailable',repositories:[]}));
+  assert.equal(result.events, null);
 });

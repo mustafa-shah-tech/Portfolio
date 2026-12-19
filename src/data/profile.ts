@@ -33,6 +33,6 @@ export const resume = {
     { title: 'APIs and data', technologies: ['Node.js', 'Express', 'REST APIs', 'SQLite', 'Supabase', 'Firebase'] },
     { title: 'Desktop and delivery', technologies: ['Python', 'PySide6', 'ADB', 'Git', 'GitHub Actions', 'npm', 'GitHub Pages'] },
   ],
-  projectSlugs: ['labtech-pro', 'khaata', 'medlab-ai', 'pixel-inspector-pro', 'savemedia'],
+  projectSlugs: ['labtech-pro', 'khaata', 'pixel-inspector-pro', 'savemedia'],
   extendedProjectSlugs: ['alfaisal-perfumes', 'chess-mini', 'portfolio', 'devtoolbox'],
 } as const;
