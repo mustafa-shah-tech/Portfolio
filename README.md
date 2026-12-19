@@ -1,6 +1,10 @@
 # Mustafa Shah | Software & Web Developer
 
+<p align="center"><img src="public/favicon.svg" alt="Mustafa Shah MS monogram" width="96" /></p>
+
 **Building Technology. Solving Real Problems.**
+
+![Astro](https://img.shields.io/badge/Astro-BC52EE?style=flat-square&logo=astro&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white) ![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-181717?style=flat-square&logo=github&logoColor=white)
 
 A personal portfolio for Mustafa Shah, a Software Developer & Web Developer building practical web applications, desktop utilities and digital products.
 
