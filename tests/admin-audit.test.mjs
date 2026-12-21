@@ -4,7 +4,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createWorker } from '../admin-auth/worker.mjs';
-import { auditAction, recordAudit, auditRows, allowMutation, auditPage } from '../admin-auth/audit.mjs';
+import { auditAction, recordAudit, auditRows, allowMutation } from '../admin-auth/audit.mjs';
+import { auditPage } from '../admin-auth/audit-page.mjs';
 const origin='http://127.0.0.1:8787';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 function setup(t){

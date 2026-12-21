@@ -1,7 +1,8 @@
 import { responsiveHtml } from './responsive.mjs';
 import { appearancePage, wrapAdminPage, shellScript } from './shell.mjs';
 import { adminSearch } from './admin-search.mjs';
-import { auditAction, recordAudit, auditRows, allowMutation, auditPage } from './audit.mjs';
+import { auditAction, recordAudit, auditRows, allowMutation } from './audit.mjs';
+import { auditPage, auditScript } from './audit-page.mjs';
 import { deploymentStatus, deploymentsPage } from './deployments.mjs';
 import { createLiveMonitor, monitorScript } from './live-monitor.mjs';
 import { reviewPublish, commitPublish, readSource, publishPage, publishScript } from './publish.mjs';
@@ -179,11 +180,12 @@ return {async fetch(req,env,ctx) {
     const action=auditAction(req.method,url.pathname);
     const callback=!hosted&&req.method==='GET'&&url.pathname==='/auth/callback';
     let publicAudit=null,ownerAction=null;
-    if(['/admin/audit','/api/audit'].includes(url.pathname)){
+    if(['/admin/audit','/api/audit','/admin/audit.js'].includes(url.pathname)){
       if(rejectForeignSite)return response(403,'Invalid origin');
       if(!await authorize())return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
       if(!auditEnabled)return response(503,'Audit unavailable');
+      if(url.pathname.endsWith('.js'))return response(200,auditScript,{'Content-Type':'text/javascript; charset=utf-8'});
       const rows=await auditRows(env.DB,env.ADMIN_GOOGLE_SUB);
       return url.pathname==='/api/audit'?response(200,JSON.stringify({events:rows}),{'Content-Type':'application/json; charset=utf-8'}):response(200,auditPage(rows),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
@@ -407,14 +409,14 @@ return {async fetch(req,env,ctx) {
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       if(url.pathname!=='/api/account'){
         if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
-        return url.pathname.endsWith('.js')?response(200,accountScript,{'Content-Type':'text/javascript; charset=utf-8'}):response(200,accountPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+        return url.pathname.endsWith('.js')?response(200,accountScript,{'Content-Type':'text/javascript; charset=utf-8'}):response(200,accountPage(auditEnabled),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
       }
       const json=(status,body,headers={})=>response(status,JSON.stringify(body),{'Content-Type':'application/json; charset=utf-8',...headers});
       if(req.method==='GET'){
         const owner=await credentials();
         if(!owner)return json(503,{message:'Account credentials unavailable.'});
         const sessions=await listOwnerSessions(sql,digest,auth,now);
-        return json(200,{username:owner.username,initialized:owner.version!==0,updated:owner.updated||null,sessions,recoveryEmail:owner.recovery_email||null,recoveryAvailable:mailEnabled},{'X-CSRF-Token':await csrf(auth.session)});
+        return json(200,{username:owner.username,initialized:owner.version!==0,updated:owner.updated||null,sessions,recoveryEmail:owner.recovery_email||null,recoveryAvailable:mailEnabled,googleConfigured:Boolean(google&&owner.version)},{'X-CSRF-Token':await csrf(auth.session)});
       }
       if(req.method!=='POST')return response(405,'Method not allowed',{Allow:'GET, POST'});
       if(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session))return json(403,{message:'Invalid CSRF or origin.'});

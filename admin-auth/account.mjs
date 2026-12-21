@@ -121,7 +121,7 @@ export async function updateOwner({sql,digest,auth,account,body,now}) {
 }
 
 const currentPasswordField='<label>Current password<input type="password" name="currentPassword" autocomplete="current-password" required maxlength="256"></label>';
-export function accountPage() {
+export function accountPage(auditEnabled) {
   return `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -134,6 +134,15 @@ main{max-width:48rem;margin:auto}
 a{color:#a6c9ff}
 form{display:grid;gap:.75rem;margin-block:1rem;padding:1rem;border:1px solid #52647d;border-radius:.75rem}
 form[hidden]{display:none}
+form h2,form h3{margin:.1rem 0;font-size:1.1rem}
+.account-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start}
+.account-columns form{margin:0;background:var(--admin-panel)}
+.account-panel{margin-top:1rem;padding:1rem}
+.account-panel h2{margin:.15rem 0;font-size:1.1rem}
+.account-actions{display:flex;gap:.6rem;flex-wrap:wrap}
+#account-controls{background:none}
+#account-sessions li{margin:.45rem 0}
+@media(max-width:900px){.account-columns{grid-template-columns:1fr}}
 label{display:grid;gap:.25rem}
 input,button{box-sizing:border-box;min-height:44px;font:inherit;padding:.5rem}
 ul{padding-inline-start:1.5rem}
@@ -141,7 +150,7 @@ ul{padding-inline-start:1.5rem}
 <main>
   <a href="/admin">Dashboard</a>
   <h1>Account settings</h1>
-  <p id="account-security">Loading account details…</p>
+  <p id="account-security" class="admin-card">Loading account details…</p>
   <p id="account-status" role="status"></p>
   <form data-action="initialize" hidden>
     <h2>Initialize owner account</h2>
@@ -150,6 +159,7 @@ ul{padding-inline-start:1.5rem}
     <button type="submit">Initialize account</button>
   </form>
   <section id="account-controls" hidden>
+    <div class="account-columns">
     <form data-action="username">
       <h2>Change username</h2>
       <label>New username<input name="username" autocomplete="username" required maxlength="40" autocapitalize="none" spellcheck="false"></label>
@@ -163,6 +173,8 @@ ul{padding-inline-start:1.5rem}
       <label>Confirm new password<input type="password" name="confirmation" autocomplete="new-password" required minlength="15" maxlength="256"></label>
       <button type="submit">Change password</button>
     </form>
+    </div>
+    <div class="account-panel admin-card">
     <h2>Recovery email</h2>
     <p id="account-recovery"></p>
     <form data-action="recovery-email" hidden>
@@ -170,6 +182,10 @@ ul{padding-inline-start:1.5rem}
       ${currentPasswordField}
       <button type="submit">Send verification email</button>
     </form>
+    <h2>Google sign-in</h2>
+    <p id="account-google"></p>
+    </div>
+    <div class="account-panel admin-card">
     <h2>Active sessions</h2>
     <ul id="account-sessions"></ul>
     <form data-action="revoke" hidden>
@@ -183,6 +199,11 @@ ul{padding-inline-start:1.5rem}
       ${currentPasswordField}
       <button type="submit">Sign out everywhere</button>
     </form>
+    </div>
+    <div class="account-panel admin-card">
+      <h2>Security and preferences</h2>
+      <div class="account-actions">${auditEnabled?'<a class="admin-button" href="/admin/audit">Security audit</a>':''}<a class="admin-button" href="/admin/appearance">Appearance</a></div>
+    </div>
   </section>
 </main>
 <script src="/admin/account.js" defer></script>
@@ -208,6 +229,7 @@ async function loadAccount(){
   formFor('recovery-email').hidden=!account.recoveryAvailable;
   document.querySelector('#account-recovery').textContent=account.recoveryEmail?'Verified address: '+account.recoveryEmail:
     (account.recoveryAvailable?'Add a verified recovery email.':'Recovery email delivery is unavailable.');
+  document.querySelector('#account-google').textContent=account.googleConfigured?'Configured for the provisioned owner.':'Requires owner OAuth configuration.';
   const sessions=document.querySelector('#account-sessions');
   sessions.replaceChildren();
   for(const session of account.sessions){

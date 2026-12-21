@@ -382,6 +382,22 @@ try{
   await page.getByText('Live page unavailable (HTTP 503).').waitFor();
   console.log('V2_SEO_WORKSPACE_PASS');
  }finally{await seo.close()}
+ const auditContext=await browser.newContext({viewport:{width:390,height:850},reducedMotion:'reduce'});
+ try{
+  await auditContext.addCookies([{name:'admin_session',value:token,url:origin,httpOnly:true,sameSite:'Lax'}]);
+  const page=await auditContext.newPage();
+  await page.goto(origin+'/admin/audit');
+  await page.getByRole('searchbox',{name:'Search events'}).fill('mutation:profile');
+  await page.getByRole('cell',{name:'mutation:profile',exact:true}).first().waitFor();
+  const exported=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Export filtered CSV'}).click();
+  assert.equal((await exported).suggestedFilename(),'portfolio-audit.csv');
+  await page.getByRole('searchbox',{name:'Search events'}).fill('no-such-fixture-event');
+  await page.getByText('No events match these filters.').waitFor();
+  await page.goto(origin+'/admin/analytics');
+  await page.getByText('Requires a Cloudflare Web Analytics connection.').waitFor();
+  console.log('V2_SECURITY_AND_REPORTING_PASS');
+ }finally{await auditContext.close()}
 }finally{
  await browser?.close();
  if(hostedServer)await new Promise(r=>hostedServer.close(r));
