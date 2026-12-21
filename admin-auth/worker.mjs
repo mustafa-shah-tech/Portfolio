@@ -30,6 +30,8 @@ import { ownerId, legacyOwner, readOwner, normalizedUsername, matchesPassword, n
 import { recoveryActions, recoveryAvailable, requestRecoveryEmail, sendPasswordReset, redeemRecovery, recoveryPage, recoveryScript, notifyCredentialChange } from './recovery.mjs';
 import { googleSettings, googleCookie, googleLifetime, startGoogle, completeGoogle } from './hosted-google.mjs';
 import { reviewHostedPublish, submitHostedPublish, hostedPublicationStatus } from './hosted-publish.mjs';
+import { contentHistory, contentReview, contentStatus, contentSubmit } from './content-publications.mjs';
+import { contentPublishingScript } from './content-publishing-page.mjs';
 const localOrigin = 'http://127.0.0.1:8787';
 const hostedOrigin = 'https://portfolio-admin.musstafashah.workers.dev';
 const random = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2,'0')).join('');
@@ -185,6 +187,35 @@ return {async fetch(req,env,ctx) {
       return response(429,'Too many requests',{'Retry-After':String(60-now%60)});
     }
     async function route(){
+    if(['/api/content-publish/history','/api/content-publish/status','/api/content-publish/review','/api/content-publish/submit','/admin/content-publishing.js'].includes(url.pathname)){
+      if(rejectForeignSite)return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
+      if(!hosted)return response(404,'Not found');
+      const owner=env.ADMIN_GOOGLE_SUB;
+      const operation=url.pathname.split('/').at(-1);
+      if(['history','status','content-publishing.js'].includes(operation)){
+        if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
+        if(operation==='content-publishing.js')return response(200,contentPublishingScript,{'Content-Type':'text/javascript; charset=utf-8'});
+        if(operation==='history')return json(200,{items:await contentHistory(sql,owner)});
+        try{
+          const result=await contentStatus({sql,network,credential:publishCredential,owner,id:url.searchParams.get('id')||'',digest});
+          return result?json(200,result):json(404,{message:'Publication status unavailable.'});
+        }catch{return json(503,{message:'GitHub or live status is unavailable.'});}
+      }
+      if(req.method!=='POST')return response(405,'Method not allowed',{Allow:'POST'});
+      if(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session))return response(403,'Invalid CSRF or origin');
+      if(!publishCredential)return response(503,'Publishing disabled');
+      let body;
+      try{body=await readBody(req);}catch{return response(400,'Invalid request');}
+      if(!body||typeof body!=='object'||Array.isArray(body))return response(400,'Invalid request');
+      ownerAction=operation==='submit'?'publication:submit':body.rollback?'publication:rollback-review':'publication:review';
+      try{
+        if(operation==='review')return json(200,await contentReview({sql,network,credential:publishCredential,owner,body,id:random(),now,digest}));
+        const result=await contentSubmit({sql,network,credential:publishCredential,owner,body,now});
+        return json(result.status,result);
+      }catch(error){return json(409,{message:operation==='review'&&error.message.startsWith('Save the ')?error.message:'Publication could not be confirmed. Check the selected drafts and repository status.'});}
+    }
     const workspaceSeo=seoWorkspacePath.exec(url.pathname);
     if(workspaceSeo||url.pathname==='/admin/seo-workspace.js'){
       if(rejectForeignSite)return response(403,'Invalid origin');

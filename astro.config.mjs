@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { canonicalHome } from './src/data/canonical.mjs';
+import { canonicalPageKey, pageMetadata } from './src/data/portfolio-content.mjs';
 
 const cloudflare = process.env.WORKERS_CI === '1' || process.env.WORKERS_CI === 'true' || process.env.PORTFOLIO_HOST === 'cloudflare';
 
@@ -11,7 +12,11 @@ export default defineConfig({
   trailingSlash: 'always',
   integrations: [sitemap({
     serialize: (item) => ({ ...item, url: cloudflare ? new URL(new URL(item.url).pathname.slice(1), canonicalHome).href : item.url }),
-    filter: (url) => !/\/404(?:\.html)?\/?$/.test(new URL(url).pathname),
+    filter: (url) => {
+      const path = new URL(url).pathname;
+      const route = cloudflare ? path : path.replace(/^\/Portfolio(?=\/|$)/, '');
+      return !/\/404(?:\.html)?\/?$/.test(route) && pageMetadata[canonicalPageKey(route)]?.sitemap !== false;
+    },
   })],
   build: {
     format: 'directory',

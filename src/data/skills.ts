@@ -1,3 +1,5 @@
+import { skillsOverride } from './portfolio-content.mjs';
+
 interface Skill {
   name: string;
   use: string;
@@ -12,7 +14,7 @@ interface SkillCategory {
   entries: readonly Skill[];
 }
 
-export const skillGroups: readonly SkillCategory[] = [
+const defaultSkillGroups: readonly SkillCategory[] = [
   {
     id: 'frontend',
     title: 'Web interfaces',
@@ -82,7 +84,10 @@ export const skillGroups: readonly SkillCategory[] = [
   },
 ];
 
-export const coreSkills = [
+const defaultCoreSkills = [
   'JavaScript', 'TypeScript', 'Python', 'HTML & CSS', 'React', 'Next.js', 'Astro',
   'Node.js', 'Express', 'SQLite', 'Firebase', 'Supabase', 'Git & GitHub',
 ];
+
+export const skillGroups: readonly SkillCategory[] = skillsOverride.groups ?? defaultSkillGroups;
+export const coreSkills: readonly string[] = skillsOverride.core ?? defaultCoreSkills;

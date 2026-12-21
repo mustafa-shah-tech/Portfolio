@@ -6,6 +6,8 @@ import manropeFont from '../assets/fonts/manrope-latin.woff2?url';
 import { socialLinks } from '../data/contact';
 import { siteMetadata } from '../data/site';
 import { canonicalHome } from '../data/canonical.mjs';
+import { createHash } from 'node:crypto';
+import { canonicalPageKey, pageMetadata, publishedContentJson } from '../data/portfolio-content.mjs';
 
 interface Props {
   title?: string;
@@ -16,11 +18,11 @@ interface Props {
 }
 
 const {
-  title = siteMetadata.title,
-  description = siteMetadata.description,
+  title: defaultTitle = siteMetadata.title,
+  description: defaultDescription = siteMetadata.description,
   pageType = 'WebPage',
   published,
-  noIndex = false,
+  noIndex: forceNoIndex = false,
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -42,6 +44,14 @@ const navigationLinks = [
 if (!Astro.site) throw new Error('Set the public site URL in astro.config.mjs.');
 const home = new URL(canonicalHome);
 const canonical = new URL(Astro.url.pathname.slice(base.length), home);
+const metadata = pageMetadata[canonicalPageKey(Astro.url.pathname.slice(base.length))];
+const title = metadata?.title || defaultTitle;
+const description = metadata?.description || defaultDescription;
+const socialTitle = metadata?.socialTitle || title;
+const socialDescription = metadata?.socialDescription || description;
+const imageAlt = metadata?.imageAlt || siteMetadata.socialImageAlt;
+const noIndex = forceNoIndex || metadata?.index === false;
+const contentRelease = createHash('sha256').update(publishedContentJson).digest('hex');
 const personId = `${home.href}#person`;
 const websiteId = `${home.href}#website`;
 const socialImage = new URL(siteMetadata.socialImage, home);
@@ -95,6 +105,7 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     <meta name="theme-color" content="#0d1623" />
     <meta name="description" content={description} />
     <meta name="author" content={siteMetadata.name} />
+    <meta name="portfolio-content-release" content={contentRelease} />
     <meta name="robots" content={noIndex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
     <!-- Keep Google's issued tag deployed for ongoing ownership verification. -->
     <meta name="google-site-verification" content="2atb3w2rKleAuR4HUw4T8SjuD6y237OwVqbJrCCSS_s" />
@@ -108,20 +119,20 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     <meta property="og:type" content={published ? 'article' : 'website'} />
     {published && <meta property="article:published_time" content={published.toISOString()} />}
     <meta property="og:site_name" content={siteMetadata.name} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:title" content={socialTitle} />
+    <meta property="og:description" content={socialDescription} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={socialImage} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={siteMetadata.socialImageAlt} />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content={siteMetadata.twitterHandle} />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
+    <meta name="twitter:title" content={socialTitle} />
+    <meta name="twitter:description" content={socialDescription} />
     <meta name="twitter:image" content={socialImage} />
-    <meta name="twitter:image:alt" content={siteMetadata.socialImageAlt} />
+    <meta name="twitter:image:alt" content={imageAlt} />
     {!noIndex && <script type="application/ld+json" set:html={schemaJson} />}
     <title>{title}</title>
     <style is:inline>

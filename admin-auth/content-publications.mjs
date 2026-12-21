@@ -1,0 +1,180 @@
+import { Buffer } from 'node:buffer';
+import { github, mainHead, pullRequest, readPullRequest } from './hosted-publish.mjs';
+import { validateProfile } from './profile.mjs';
+import { validateSkills } from './skills.mjs';
+import { validateCertificates } from './certificates.mjs';
+import { seoPages } from './seo-workspace.mjs';
+
+export const contentPath='src/data/portfolio-content.json';
+const file='/contents/'+contentPath;
+const pointer=/^[a-f0-9]{40}$/;
+const reviewId=/^[a-f0-9]{64}$/;
+const branchFor=id=>'portfolio-admin/content-'+id.slice(0,32);
+const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
+const adapters={
+  profile:{table:'profile_drafts',project(payload){
+    const {intro,approach,priorities,careerDirection}=validateProfile(payload);
+    return {intro,approach,priorities,careerDirection};
+  }},
+  skills:{table:'skills_drafts',project:validateSkills},
+  certificates:{table:'certificates_drafts',project(payload){
+    return validateCertificates(payload).map(({title,issuer,issued,verificationUrl})=>({title,issuer,...(issued?{issued}:{}),verificationUrl}));
+  }},
+  seo:{table:'seo_page_drafts',keyed:true,project(value){
+    const {title,description,socialTitle,socialDescription,socialImage,imageAlt,index,sitemap}=value;
+    if(socialImage)throw Error('Choose the default public image before publishing this SEO draft.');
+    for(const [text,max] of [[title,120],[description,320],[socialTitle,120],[socialDescription,320],[imageAlt,300]]){
+      if(typeof text!=='string'||text.length>max||/[\x00-\x1f\x7f<>]/.test(text))throw Error('Invalid SEO draft.');
+    }
+    if(!title||!description||typeof index!=='boolean'||typeof sitemap!=='boolean'||(!index&&sitemap))throw Error('Invalid SEO draft.');
+    return {title,description,socialTitle,socialDescription,imageAlt,index,sitemap};
+  }},
+};
+
+function selection(targets){
+  if(!Array.isArray(targets)||!targets.length||targets.length>8)throw Error('Choose between one and eight saved drafts.');
+  const seen=new Set();
+  return targets.map(target=>{
+    if(!object(target)||!Object.hasOwn(adapters,target.module))throw Error('Unsupported publication target.');
+    const {module}=target;
+    const page=target.page??'';
+    if(module==='seo'?!seoPages.some(item=>item.id===page):page!=='')throw Error('Invalid publication page.');
+    const key=module+':'+page;
+    if(seen.has(key))throw Error('Choose each draft once.');
+    seen.add(key);
+    return {module,page};
+  }).sort((a,b)=>(a.module+':'+a.page).localeCompare(b.module+':'+b.page));
+}
+
+async function readContent(network,credential,ref){
+  const response=await github(network,credential,file+'?ref='+ref);
+  if(response.path!==contentPath||response.type!=='file'||response.encoding!=='base64'||!pointer.test(response.sha)||
+    typeof response.content!=='string'||response.content.length>130000)throw Error('Invalid portfolio publication file.');
+  const text=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.from(response.content,'base64'));
+  const manifest=JSON.parse(text);
+  if(!object(manifest)||Object.keys(manifest).some(key=>!Object.hasOwn(adapters,key)))throw Error('Unknown portfolio publication fields.');
+  return {sha:response.sha,text,manifest};
+}
+
+export async function contentReview({sql,network,credential,owner,body,id,now,digest}){
+  const base=await mainHead(network,credential);
+  const current=await readContent(network,credential,base);
+  let after,versions=[],kind='publish';
+  if(body.rollback){
+    if(typeof body.rollback!=='string'||!reviewId.test(body.rollback))throw Error('Invalid rollback request.');
+    const old=await sql("SELECT id,payload,pull_request FROM content_publications WHERE id=? AND subject=? AND state='submitted'",body.rollback,owner).first();
+    if(!old)throw Error('Publication unavailable.');
+    const pr=await readPullRequest(network,credential,old.pull_request,branchFor(old.id));
+    const prior=JSON.parse(old.payload);
+    if(!pr.merged||prior.after!==current.text)throw Error('Rollback requires the published content to still match the reviewed release.');
+    after=prior.before;
+    kind='rollback';
+  }else{
+    const chosen=selection(body.targets);
+    const next={...current.manifest};
+    for(const {module,page} of chosen){
+      const adapter=adapters[module];
+      const row=await sql('SELECT payload,revision FROM '+adapter.table+' WHERE subject=?'+(adapter.keyed?' AND page=?':''),owner,...(adapter.keyed?[page]:[])).first();
+      if(!row)throw Error('Save the '+module+(page?' / '+page:'')+' draft before requesting a review.');
+      const projected=adapter.project(JSON.parse(row.payload));
+      if(adapter.keyed)next[module]={...next[module],[page]:projected};
+      else next[module]=projected;
+      versions.push({module,page,revision:row.revision});
+    }
+    if(JSON.stringify(current.manifest)===JSON.stringify(next))throw Error('No content changes to publish.');
+    after=JSON.stringify(next,null,2)+'\n';
+  }
+  const review={base,sha:current.sha,before:current.text,after,versions};
+  const fingerprint=await digest(JSON.stringify([kind,review.before,after,versions]));
+  await sql("DELETE FROM content_publications WHERE subject=? AND state='review' AND expires<=?",owner,now).run();
+  await sql("INSERT INTO content_publications(id,subject,kind,state,fingerprint,payload,created,expires) VALUES(?,?,?,'review',?,?,?,?)",
+    id,owner,kind,fingerprint,JSON.stringify(review),now,now+300).run();
+  return {id,kind,path:contentPath,before:review.before,after,expires:now+300};
+}
+
+export async function contentSubmit({sql,network,credential,owner,body,now}){
+  if(!object(body)||body.approved!==true||typeof body.id!=='string'||!reviewId.test(body.id))return {status:400,message:'Explicit approval required.'};
+  const row=await sql("SELECT kind,payload FROM content_publications WHERE id=? AND subject=? AND state='review' AND expires>?",body.id,owner,now).first();
+  if(!row)return {status:409,message:'The review expired or was already used.'};
+  const review=JSON.parse(row.payload);
+  const args=[];
+  const conditions=review.versions.map(({module,page,revision})=>{
+    const adapter=adapters[module];
+    args.push(owner,revision,...(adapter.keyed?[page]:[]));
+    return ' AND EXISTS(SELECT 1 FROM '+adapter.table+' WHERE subject=? AND revision=?'+(adapter.keyed?' AND page=?':'')+')';
+  });
+  const claimed=await sql("UPDATE OR IGNORE content_publications SET state='pending' WHERE id=? AND subject=? AND expires>? AND state='review'"+
+    conditions.join('')+' RETURNING id',body.id,owner,now,...args).first();
+  if(!claimed)return {status:409,message:'The reviewed drafts changed or a matching publication is already recorded.'};
+  const branch=branchFor(body.id);
+  let started=false;
+  try{
+    if(await mainHead(network,credential)!==review.base)throw Error('Main changed.');
+    const current=await readContent(network,credential,review.base);
+    if(current.sha!==review.sha||current.text!==review.before)throw Error('Reviewed content changed.');
+    started=true;
+    const ref=await github(network,credential,'/git/refs',{method:'POST',body:{ref:'refs/heads/'+branch,sha:review.base}});
+    if(ref.ref!=='refs/heads/'+branch||ref.object?.sha!==review.base)throw Error('Branch could not be confirmed.');
+    const commit=await github(network,credential,file,{method:'PUT',body:{
+      branch,sha:review.sha,content:Buffer.from(review.after,'utf8').toString('base64'),
+      message:row.kind==='rollback'?'Roll back reviewed portfolio content':'Publish reviewed portfolio content',
+    }});
+    if(!pointer.test(commit.commit?.sha)||commit.content?.path!==contentPath)throw Error('Commit could not be confirmed.');
+    if(await mainHead(network,credential)!==review.base)throw Error('Main changed before opening the pull request.');
+    const created=await github(network,credential,'/pulls',{method:'POST',body:{
+      head:branch,base:'main',title:row.kind==='rollback'?'Roll back reviewed portfolio content':'Publish reviewed portfolio content',
+      body:'The portfolio owner approved the reviewed data change. Merge through normal repository checks.',
+    }});
+    const pr=pullRequest(created,branch);
+    if(pr.headSha!==commit.commit.sha||pr.state!=='open'||pr.merged)throw Error('Pull request could not be confirmed.');
+    await sql("UPDATE content_publications SET state='submitted',pull_request=?,head_sha=? WHERE id=? AND subject=?",pr.number,pr.headSha,body.id,owner).run();
+    return {status:201,pullRequestUrl:pr.url,message:'Pull request created. Merge and deployment are pending.'};
+  }catch{
+    await sql('UPDATE content_publications SET state=? WHERE id=? AND subject=?',started?'uncertain':'failed',body.id,owner).run();
+    return {status:409,message:started?'GitHub confirmation is unavailable. Check the listed branch before retrying.':'The repository changed or could not be reached. Review the drafts again.'};
+  }
+}
+
+export async function contentHistory(sql,owner){
+  const {results}=await sql("SELECT id,kind,state,created,pull_request,head_sha FROM content_publications WHERE subject=? AND state<>'review' ORDER BY created DESC LIMIT 25",owner).all();
+  return results.map(({id,kind,state,created,pull_request,head_sha})=>({
+    id,kind,state,created,commit:head_sha,branchUrl:'https://github.com/mustafa-shah-tech/Portfolio/tree/'+branchFor(id),
+    url:pull_request?'https://github.com/mustafa-shah-tech/Portfolio/pull/'+pull_request:null,
+  }));
+}
+
+export async function contentStatus({sql,network,credential,owner,id,digest}){
+  if(!reviewId.test(id))return null;
+  const row=await sql("SELECT state,payload,pull_request,head_sha FROM content_publications WHERE subject=? AND id=? AND state='submitted'",owner,id).first();
+  if(!row||!credential)return null;
+  const pr=await readPullRequest(network,credential,row.pull_request,branchFor(id));
+  const commit=pr.merged?pr.mergedSha:pr.headSha;
+  const result={commit,pullRequest:pr.merged?'merged':pr.state,workflow:null,hosts:null};
+  if(!commit)return result;
+  const runs=await github(network,credential,'/actions/workflows/deploy.yml/runs?head_sha='+commit+'&per_page=5');
+  const run=runs.workflow_runs?.find(item=>item.head_sha===commit&&item.head_branch===(pr.merged?'main':branchFor(id))&&Number.isSafeInteger(item.id)&&item.id>0);
+  if(run)result.workflow={status:run.status,conclusion:run.conclusion,url:'https://github.com/mustafa-shah-tech/Portfolio/actions/runs/'+run.id};
+  if(!pr.merged||run?.status!=='completed'||run.conclusion!=='success')return result;
+  const expected=await digest(JSON.stringify(JSON.parse(JSON.parse(row.payload).after)));
+  const hosts=['https://mustafa-shah-tech.github.io/Portfolio/','https://portfolio.musstafashah.workers.dev/'];
+  result.hosts=await Promise.all(hosts.map(async url=>{
+    try{
+      const response=await network(url,{redirect:'error',signal:AbortSignal.timeout(5000)});
+      if(!response.ok)return {url,status:'unavailable'};
+      const reader=response.body?.getReader();
+      if(!reader)return {url,status:'unavailable'};
+      const decoder=new TextDecoder();
+      let html='';
+      try{
+        while(html.length<6000){
+          const {done,value}=await reader.read();
+          if(done)break;
+          html+=decoder.decode(value.subarray(0,6000-html.length),{stream:true});
+        }
+      } finally{await reader.cancel().catch(()=>{});}
+      const observed=html.match(/<meta name="portfolio-content-release" content="([a-f0-9]{64})"/)?.[1];
+      return {url,status:observed===expected?'verified':'pending'};
+    }catch{return {url,status:'unavailable'};}
+  }));
+  return result;
+}

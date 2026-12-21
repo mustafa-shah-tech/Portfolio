@@ -1,0 +1,112 @@
+import { escapeHtml } from './projects.mjs';
+import { seoPages } from './seo-workspace.mjs';
+
+export function contentPublishingPanel(enabled){
+  const options=seoPages.map(({id,label})=>'<option value="'+escapeHtml(id)+'">'+escapeHtml(label)+'</option>').join('');
+  return '<section class="admin-card" id="content-publication" data-enabled="'+String(enabled)+'"><h2>Portfolio content</h2>'+
+    '<p>Review saved drafts and approve a pull request for the exact changes.</p>'+
+    (enabled?'':'<p>Repository-scoped publishing credentials are required.</p>')+
+    '<fieldset><legend>Saved drafts</legend><label><input type="checkbox" name="content-target" value="profile"> About biography</label>'+
+    '<label><input type="checkbox" name="content-target" value="skills"> Skills</label>'+
+    '<label><input type="checkbox" name="content-target" value="certificates"> Certificates</label>'+
+    '<label>SEO pages <select id="content-seo" multiple size="4">'+options+'</select></label></fieldset>'+
+    '<button type="button" id="content-review" disabled>Review selected drafts</button>'+
+    '<details id="content-diff" hidden><summary>Exact repository changes</summary><p id="content-path"></p><h3>Before</h3><pre id="content-before"></pre><h3>After</h3><pre id="content-after"></pre></details>'+
+    '<label><input type="checkbox" id="content-approve" disabled> I approve these exact changes in a pull request.</label>'+
+    '<button type="button" id="content-submit" disabled>Create content pull request</button><p id="content-status" role="status"></p>'+
+    '<h3>Publication history</h3><ul id="content-history"></ul><p id="content-history-status" role="status">Loading publication history…</p>'+
+    '</section><script src="/admin/content-publishing.js" defer></script>';
+}
+
+export const contentPublishingScript=String.raw`
+(() => {
+  const q=id=>document.getElementById('content-'+id);
+  const root=q('publication');
+  const enabled=root.dataset.enabled==='true';
+  let review=null,busy=false,csrf='';
+  const node=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
+  const link=(text,href)=>Object.assign(node('a',text),{href});
+  async function request(action,body){
+    const response=await fetch('/api/content-publish/'+action,body?{
+      method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(body),
+    }:{});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw Error(data.message||'Publication request failed.');
+    return data;
+  }
+  function controls(){
+    q('review').disabled=!csrf||busy;
+    q('approve').disabled=!review||busy;
+    q('submit').disabled=busy||!review||!q('approve').checked;
+  }
+  function clear(){
+    review=null;q('approve').checked=false;q('diff').hidden=true;
+  }
+  async function loadReview(body){
+    if(busy||!csrf)return;
+    clear();busy=true;controls();
+    q('status').textContent='Reading saved drafts and repository source…';
+    try{
+      review=await request('review',body);
+      q('path').textContent=review.path;
+      q('before').textContent=review.before;
+      q('after').textContent=review.after;
+      q('diff').hidden=false;q('diff').open=true;
+      q('status').textContent='Review ready. Approval expires in five minutes.';
+    }catch(error){q('status').textContent=error.message;}
+    finally{busy=false;controls();}
+  }
+  async function history(){
+    try{
+      const {items}=await request('history');
+      q('history').replaceChildren();
+      for(const item of items){
+        const row=node('li',new Date(item.created*1000).toLocaleString()+' · '+item.kind+' · '+item.state+' ');
+        row.append(link(item.url?'Pull request':'Publication branch',item.url||item.branchUrl));
+        if(item.url&&enabled){
+          const check=node('button','Check release');
+          check.type='button';check.onclick=async()=>{
+            const result=node('p','Checking GitHub and public hosts…');
+            check.disabled=true;row.append(result);
+            try{
+              const info=await request('status?id='+encodeURIComponent(item.id));
+              result.textContent=[info.pullRequest,info.commit,info.workflow ? 'CI '+(info.workflow.conclusion||info.workflow.status) : 'CI unavailable',
+                ...(info.hosts||[]).map(host=>new URL(host.url).hostname+' '+host.status)].filter(Boolean).join(' · ');
+              if(info.workflow)result.append(' ',link('Workflow',info.workflow.url));
+            }catch(error){result.textContent=error.message;}
+            finally{check.disabled=false;}
+          };
+          const rollback=node('button','Review rollback');
+          rollback.type='button';rollback.onclick=()=>loadReview({rollback:item.id});
+          row.append(check,rollback);
+        }
+        q('history').append(row);
+      }
+      q('history-status').textContent=items.length?'':'No content publications recorded.';
+    }catch(error){q('history-status').textContent=error.message;}
+  }
+  q('approve').onchange=controls;
+  q('review').onclick=()=>{
+    const chosen=Array.from(root.querySelectorAll('[name=content-target]:checked'),input=>({module:input.value}));
+    chosen.push(...Array.from(q('seo').selectedOptions,option=>({module:'seo',page:option.value})));
+    if(!chosen.length){q('status').textContent='Choose at least one saved draft.';return;}
+    loadReview({targets:chosen});
+  };
+  q('submit').onclick=async()=>{
+    if(busy||!review||!q('approve').checked)return;
+    busy=true;controls();
+    try{
+      const result=await request('submit',{id:review.id,approved:true});
+      q('status').textContent=result.message;
+      q('status').append(' ',link('Open pull request',result.pullRequestUrl));
+    }catch(error){q('status').textContent=error.message;}
+    finally{clear();busy=false;controls();await history();}
+  };
+  history();
+  if(enabled)fetch('/auth/session').then(response=>{
+    if(!response.ok)throw Error('Sign in again to review drafts.');
+    csrf=response.headers.get('X-CSRF-Token')||'';
+    controls();
+  }).catch(error=>{q('status').textContent=error.message;});
+})();
+`;

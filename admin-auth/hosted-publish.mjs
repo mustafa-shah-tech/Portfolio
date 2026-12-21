@@ -11,7 +11,7 @@ const branchFor=id=>{
   return 'portfolio-admin/cv-'+id.slice(0,32);
 };
 
-async function github(network,credential,path,{method='GET',body}={}) {
+export async function github(network,credential,path,{method='GET',body}={}) {
   const response=await network(api+path,{
     method,redirect:'error',signal:AbortSignal.timeout(12000),
     headers:{Authorization:'Bearer '+credential,'User-Agent':'Portfolio-admin',Accept:'application/vnd.github+json',...(body?{'Content-Type':'application/json'}:{})},
@@ -21,20 +21,20 @@ async function github(network,credential,path,{method='GET',body}={}) {
   return response.json();
 }
 
-async function mainHead(network,credential) {
+export async function mainHead(network,credential) {
   const data=await github(network,credential,'/git/ref/heads/main');
   if(data.ref!=='refs/heads/main'||data.object?.type!=='commit'||!sha.test(data.object.sha))throw Error('Invalid main branch reference');
   return data.object.sha;
 }
 
-function pullRequest(data,branch) {
+export function pullRequest(data,branch) {
   if(!Number.isSafeInteger(data.number)||data.number<=0||data.head?.ref!==branch||data.base?.ref!=='main'||
     data.base?.repo?.full_name!==repository||data.head?.repo?.full_name!==repository||!sha.test(data.head.sha))throw Error('Unexpected pull request');
   return {number:data.number,headSha:data.head.sha,url:`${repositoryUrl}/pull/${data.number}`,merged:data.merged===true,
     mergedSha:sha.test(data.merge_commit_sha||'')?data.merge_commit_sha:null,state:data.state==='open'?'open':'closed'};
 }
 
-async function readPullRequest(network,credential,number,branch) {
+export async function readPullRequest(network,credential,number,branch) {
   if(!Number.isSafeInteger(number)||number<1)throw Error('Invalid pull request number');
   return pullRequest(await github(network,credential,'/pulls/'+number),branch);
 }

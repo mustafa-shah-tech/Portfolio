@@ -14,6 +14,10 @@ Apply `0021_media_metadata.sql` after verifying an export and before releasing t
 
 Apply `0022_seo_page_drafts.sql` after verifying an export and before releasing the SEO workspace. In **SEO**, choose a portfolio page, edit metadata and inspect the search and social previews. **Check live page** reads the fixed public page, checks its canonical and JSON-LD, and samples internal links. Saved metadata stays private until reviewed publication.
 
+Apply `0023_content_publications.sql` after verifying an export. The hosted **Portfolio content** section reviews saved About biography, skills, certificates and page SEO drafts together. It writes only `src/data/portfolio-content.json` on a publication branch and opens a pull request. The separate CV narrative flow retains its previous review behavior. An SEO draft that uses private media needs a public asset adapter before it can be approved.
+
+Set the existing repository-scoped publishing token as the Worker secret `GITHUB_PUBLISH_TOKEN` in Cloudflare and enable `ADMIN_PUBLISHING=enabled`. Scope the token to **mustafa-shah-tech/Portfolio** with Contents and Pull requests read/write and Actions read. Use normal GitHub review and merge controls after checks pass. **Check release** reads the pull request, workflow and manifest release marker on both public hosts. Confirm the changed content on its public route before accepting the publication. [GitHub contents API](https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents) [GitHub pull request API](https://docs.github.com/en/rest/pulls/pulls#create-a-pull-request)
+
 ## Hosted password sign-in
 
 The hosted Worker uses `wrangler.hosted.jsonc` and the existing `portfolio-admin` D1 database. The local OAuth configuration below is only for loopback development. The hosted password hash remains a Worker secret during the login repair.

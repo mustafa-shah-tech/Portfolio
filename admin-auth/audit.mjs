@@ -13,6 +13,7 @@ export function auditAction(method,path){
  if(parts[1]==='api'&&parts[2]==='project-workspace')return 'mutation:projects';
  if(parts[1]==='api'&&parts[2]==='article-workspace')return 'mutation:blog';
  if(parts[1]==='api'&&parts[2]==='seo-workspace')return 'mutation:seo';
+ if(parts[1]==='api'&&parts[2]==='content-publish')return 'publication:review';
  return parts[1]==='api'&&groups.has(parts[2])?'mutation:'+parts[2]:null;
 }
 export async function recordAudit(db,subject,action,status,now){

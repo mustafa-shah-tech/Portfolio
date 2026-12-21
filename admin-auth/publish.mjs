@@ -1,4 +1,5 @@
 import { validateCv, originalCv } from './cv.mjs';
+import { contentPublishingPanel } from './content-publishing-page.mjs';
 const endpoint='https://api.github.com/repos/mustafa-shah-tech/Portfolio/contents/src/data/profile.ts';
 const sha=/^[a-f0-9]{40}$/;
 const encode=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
@@ -55,6 +56,8 @@ a{color:#91baff}button{margin:.5rem;padding:.6rem}label{display:block}
 <main>
  <a href="/admin">Overview</a>
  <h1>Reviewed publishing</h1>
+ ${hosted?contentPublishingPanel(enabled):''}
+ <h2>CV narrative</h2>
  <p id="enabled" data-enabled="${enabled?'yes':'no'}">${enabled?'':'Publishing is disabled until a repository-scoped credential is configured.'}</p>
  <p>Review the saved CV narrative fields in <code>src/data/profile.ts</code> and the generated PDF previews before approving.</p>
  <button id="review" disabled>Review saved CV draft</button>

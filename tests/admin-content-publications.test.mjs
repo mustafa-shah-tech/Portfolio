@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { contentPath, contentReview, contentStatus, contentSubmit } from '../admin-auth/content-publications.mjs';
+import { originalProfile } from '../admin-auth/profile.mjs';
+
+test('reviewed content keeps an exact allowlist and rejects replay and stale drafts',async t=>{
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  const migrations=new URL('../admin-auth/migrations/',import.meta.url);
+  for(const filename of readdirSync(migrations).filter(file=>file.endsWith('.sql')).sort())db.exec(readFileSync(new URL(filename,migrations),'utf8'));
+  const owner='fixture-owner';
+  db.prepare('INSERT INTO profile_drafts VALUES(?,?,1,100)').run(owner,JSON.stringify({...originalProfile,intro:'Fixture biography',summary:'Private CV text'}));
+  db.prepare('INSERT INTO seo_page_drafts VALUES(?,?,?,1,100)').run(owner,'home',JSON.stringify({
+    title:'Fixture SEO',description:'Fixture description',socialTitle:'',socialDescription:'',socialImage:'',imageAlt:'',index:true,sitemap:true,
+  }));
+  const sql=(statement,...args)=>({
+    first:async()=>db.prepare(statement).get(...args),
+    all:async()=>({results:db.prepare(statement).all(...args)}),
+    run:async()=>db.prepare(statement).run(...args),
+  });
+  const base='a'.repeat(40),file='b'.repeat(40),head='c'.repeat(40),merged='d'.repeat(40);
+  let branch='',written='',writes=0;
+  const repo={full_name:'mustafa-shah-tech/Portfolio'};
+  let landed=false,text='{}\n';
+  const pr=()=>({number:7,state:landed?'closed':'open',merged:landed,merge_commit_sha:landed?merged:null,head:{ref:branch,repo,sha:head},base:{ref:'main',repo}});
+  const digest=async value=>createHash('sha256').update(value).digest('hex');
+  const network=async(url,init)=>{
+    const path=new URL(url).pathname;
+    const method=init.method||'GET';
+    if(!url.startsWith('https://api.github.com/')){
+      assert.ok(!init.headers?.Authorization);
+      return new Response('<meta name="portfolio-content-release" content="'+await digest(JSON.stringify(JSON.parse(text)))+'">');
+    }
+    const body=init.body?JSON.parse(init.body):null;
+    if(method!=='GET')writes++;
+    if(path.endsWith('/git/ref/heads/main'))return Response.json({ref:'refs/heads/main',object:{type:'commit',sha:base}});
+    if(path.endsWith('/git/refs')){branch=body.ref.slice(11);return Response.json({ref:body.ref,object:{sha:base}});}
+    if(path.endsWith('/contents/'+contentPath)){
+      if(method==='GET')return Response.json({path:contentPath,type:'file',encoding:'base64',sha:file,content:Buffer.from(text).toString('base64')});
+      assert.equal(body.branch,branch);
+      assert.equal(body.sha,file);
+      written=Buffer.from(body.content,'base64').toString();
+      return Response.json({commit:{sha:head},content:{path:contentPath}});
+    }
+    if(path.endsWith('/pulls')||path.endsWith('/pulls/7'))return Response.json(pr());
+    if(path.endsWith('/runs'))return Response.json({workflow_runs:[{id:1,head_sha:merged,head_branch:'main',status:'completed',conclusion:'success'}]});
+    assert.fail('Unexpected GitHub route '+path);
+  };
+  const context={sql,network,credential:'fixture',owner,digest,now:101};
+  const body={targets:[{module:'profile'},{module:'seo',page:'home'}]};
+  const first='1'.repeat(64),second='2'.repeat(64),third='3'.repeat(64);
+  await assert.rejects(contentReview({...context,id:first,body:{targets:[{module:'workflow'}]}}),/Unsupported/);
+  const reviewed=await contentReview({...context,id:first,body});
+  assert.equal(reviewed.path,contentPath);
+  assert.equal(JSON.parse(reviewed.after).profile.intro,'Fixture biography');
+  assert.doesNotMatch(reviewed.after,/Private CV text/);
+  assert.equal((await contentSubmit({...context,body:{id:first,approved:false}})).status,400);
+  db.exec('UPDATE profile_drafts SET revision=2');
+  assert.equal((await contentSubmit({...context,body:{id:first,approved:true}})).status,409);
+  assert.equal(writes,0);
+  const latest=await contentReview({...context,id:second,body});
+  assert.equal((await contentSubmit({...context,body:{id:second,approved:true}})).status,201);
+  assert.equal(written,latest.after);
+  assert.equal((await contentSubmit({...context,body:{id:second,approved:true}})).status,409);
+  assert.equal(writes,3);
+  landed=true;text=written;
+  const state=await contentStatus({...context,id:second});
+  assert.deepEqual(state.hosts.map(host=>host.status),['verified','verified']);
+  const rollback=await contentReview({...context,id:third,body:{rollback:second}});
+  assert.equal(rollback.before,latest.after);
+  assert.equal(rollback.after,latest.before);
+});
