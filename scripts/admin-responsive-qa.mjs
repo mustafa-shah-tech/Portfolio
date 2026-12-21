@@ -77,7 +77,7 @@ try{
    await page.getByRole('alert').waitFor();
    await page.reload();
    assert.equal(await page.locator('[name=username]').inputValue(),'admin');
-   assert.equal(await page.locator('[name=username]').getAttribute('readonly'),'');
+   assert.ok(await page.locator('[name=username]').isEditable());
    await page.locator('[name=password]').fill(password);
    await page.getByRole('button',{name:'Sign in'}).click();
    await page.waitForURL(fixtureOrigin+'/admin');
@@ -93,6 +93,16 @@ try{
    await page.getByRole('link',{name:'Open admin'}).click();
    await page.waitForURL(fixtureOrigin+'/admin');
    await page.locator('main').waitFor();
+   await page.getByRole('link',{name:'Account settings'}).click();
+   await page.getByRole('heading',{name:'Account settings'}).waitFor();
+   await page.getByRole('button',{name:'Initialize account'}).waitFor();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   if(width===1440){
+    await page.getByLabel('Current password',{exact:true}).filter({visible:true}).fill(password);
+    await page.getByRole('button',{name:'Initialize account'}).click();
+    await page.getByRole('button',{name:'Change username'}).waitFor();
+    await page.getByText(/This session/).waitFor();
+   }
    console.log('HOSTED_LOGIN_FORM_PASS',width);
   }finally{await context.close()}
  }

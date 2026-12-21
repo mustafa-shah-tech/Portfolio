@@ -14,6 +14,7 @@ import { identity, originalProfile, validateProfile, profilePreview, profilePage
 import { blogSlugs, originalBlog, validateMarkdown, blogPreview, blogPage, blogScript } from './blog.mjs';
 import { catalog, findProject, validateDraft, readBody, projectPage, editorScript } from './projects.mjs';
 import { overview, overviewPage } from './overview.mjs';
+import { ownerId, legacyOwner, readOwner, normalizedUsername, matchesPassword, allowAccountAttempt, listOwnerSessions, updateOwner, accountPage, accountScript } from './account.mjs';
 const localOrigin = 'http://127.0.0.1:8787';
 const hostedOrigin = 'https://portfolio-admin.musstafashah.workers.dev';
 const random = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2,'0')).join('');
@@ -31,9 +32,10 @@ const loginHeaders = {
   'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   'Strict-Transport-Security':'max-age=31536000',
 };
-function loginPage(challenge, message) {
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portfolio Admin</title><style>body{background:#101927;color:#edf4ff;font:16px system-ui;padding:2rem}main{max-width:400px;margin:8vh auto}label,input,button{display:block;width:100%;box-sizing:border-box;margin:1rem 0}input,button{padding:14px;font:inherit;border-radius:8px}button{background:#a6c9ff;color:#102038;border:0}</style><main><h1>Portfolio Admin</h1>${message?`<p role="alert">${message}</p>`:''}<form method="post" action="/auth/login"><input type="hidden" name="login_token" value="${challenge}"><label>Username<input type="text" name="username" value="admin" readonly autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="80"></label><label>Password<input type="password" name="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="256"></label><button>Sign in</button></form></main></html>`;
+function loginPage(challenge, message, legacy) {
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portfolio Admin</title><style>body{background:#101927;color:#edf4ff;font:16px system-ui;padding:2rem}main{max-width:400px;margin:8vh auto}label,input,button{display:block;width:100%;box-sizing:border-box;margin:1rem 0}input,button{padding:14px;font:inherit;border-radius:8px}button{background:#a6c9ff;color:#102038;border:0}</style><main><h1>Portfolio Admin</h1>${message?`<p role="alert">${message}</p>`:''}<form method="post" action="/auth/login"><input type="hidden" name="login_token" value="${challenge}"><label>Username<input type="text" name="username"${legacy?' value="admin"':''} autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="80"></label><label>Password<input type="password" name="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="256"></label><button>Sign in</button></form></main></html>`;
 }
+const accountFields={initialize:[],username:['username'],password:['password','confirmation'],revoke:['sessionId'],'signout-all':[]};
 function cookie(req,name) {
   const values = (req.headers.get('Cookie') || '').split(';').map(x=>x.trim()).filter(x=>x.startsWith(name+'='));
   return values.length===1 ? values[0].slice(name.length+1) : '';
@@ -57,7 +59,7 @@ return {async fetch(req,env) {
   const setCookie=(name,value,age)=>name+'='+value+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age+(hosted?'; Secure':'');
   if(url.origin!==origin)return response(403,'Invalid host');
   if(hosted){
-    if(!env.DB||env.ADMIN_GOOGLE_SUB!=='portfolio-owner'||!(/^[a-f0-9]{32}:[a-f0-9]{64}$/).test(env.ADMIN_PASSWORD_HASH||''))return response(503,'Admin setup required');
+    if(!env.DB||env.ADMIN_GOOGLE_SUB!==ownerId)return response(503,'Admin setup required');
   }else if(!env.DB||!env.GOOGLE_CLIENT_ID||!env.GOOGLE_CLIENT_SECRET||!env.ADMIN_GOOGLE_SUB)return response(503,'Authentication not configured');
   const now=Math.floor(Date.now()/1000);
   const sql=(q,...args)=>env.DB.prepare(q).bind(...args);
@@ -71,13 +73,17 @@ return {async fetch(req,env) {
     }
     let authorization;
     const authorize=()=>authorization??=readSession();
+    let account;
+    const credentials=()=>account??=(async()=>await readOwner(sql)||legacyOwner(env.ADMIN_PASSWORD_HASH))();
     async function renderLogin(status=200,message='') {
+      const owner=await credentials();
+      if(!owner)return response(503,'Admin setup required');
       const previous=cookie(req,loginCookie);
       const browser=token.test(previous)?previous:random();
       const challenge=random();
       await sql('DELETE FROM login_challenges WHERE expires <= ?',now).run();
       await sql('INSERT INTO login_challenges VALUES (?, ?)',await loginDigest(browser,challenge),now+loginLifetime).run();
-      return response(status,loginPage(challenge,message),{...loginHeaders,'Set-Cookie':setCookie(loginCookie,browser,loginLifetime)});
+      return response(status,loginPage(challenge,message,owner.version===0),{...loginHeaders,'Set-Cookie':setCookie(loginCookie,browser,loginLifetime)});
     }
     if(hosted&&adminNavigation&&!await authorize())return response(303,'',{Location:'/auth/login?session=expired'});
     // Hosted schema migration is deliberately deferred; local auditing is mandatory.
@@ -119,20 +125,46 @@ return {async fetch(req,env) {
       if(!token.test(browser)||!token.test(challenge))return renderLogin(403,'This sign-in form has expired. Try again.');
       const accepted=await sql('DELETE FROM login_challenges WHERE digest=? AND expires>? RETURNING expires',await loginDigest(browser,challenge),now).first();
       if(!accepted)return renderLogin(403,'This sign-in form has expired. Try again.');
-      const window=Math.floor(now/900);
-      const attempt=await sql('INSERT INTO password_attempts(id,bucket,attempts) VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET attempts=CASE WHEN bucket=excluded.bucket THEN attempts+1 ELSE 1 END,bucket=excluded.bucket WHERE bucket<>excluded.bucket OR attempts<5 RETURNING attempts',window).first();
-      if(!attempt)return response(429,'Too many attempts; retry later',{'Retry-After':String(900-now%900)});
-      const [salt,expected]=env.ADMIN_PASSWORD_HASH.split(':');
-      const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
-      const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(salt.match(/../g),x=>parseInt(x,16)),iterations:100000},key,256));
-      let mismatch=0;for(let i=0;i<32;i++)mismatch|=bits[i]^parseInt(expected.slice(i*2,i*2+2),16);
-      if(mismatch||username!=='admin')return renderLogin(401,'Invalid username or password.');
+      if(!await allowAccountAttempt(sql,digest,req,'sign-in',now))return response(429,'Too many attempts; retry later',{'Retry-After':String(900-now%900)});
+      const owner=await credentials();
+      if(!owner)return response(503,'Admin setup required');
+      const valid=await matchesPassword(password,owner);
+      if(!valid||normalizedUsername(username)!==owner.username)return renderLogin(401,'Invalid username or password.');
       const session=random();await sql('DELETE FROM sessions WHERE expires <= ?',now).run();
+      const created=await sql(`INSERT INTO sessions SELECT ?,?,? WHERE COALESCE((SELECT version FROM owner_account WHERE id=?),0)=? RETURNING expires`,
+        await digest(session),ownerId,now+3600,ownerId,owner.version).first();
+      if(!created)return renderLogin(409,'The account changed. Sign in again.');
       const old=cookie(req,sessionName);if(token.test(old))await sql('DELETE FROM sessions WHERE digest = ?',await digest(old)).run();
-      await sql('INSERT INTO sessions VALUES (?, ?, ?)',await digest(session),env.ADMIN_GOOGLE_SUB,now+3600).run();
       const result=response(303,'',{'Location':'/admin','Set-Cookie':setCookie(sessionName,session,3600),'Strict-Transport-Security':'max-age=31536000'});
       result.headers.append('Set-Cookie',setCookie(loginCookie,'',0));
       return result;
+    }
+    if(hosted&&['/admin/account','/admin/account.js','/api/account'].includes(url.pathname)){
+      if(rejectForeignSite)return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      if(url.pathname!=='/api/account'){
+        if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
+        return url.pathname.endsWith('.js')?response(200,accountScript,{'Content-Type':'text/javascript; charset=utf-8'}):response(200,accountPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      }
+      const json=(status,body,headers={})=>response(status,JSON.stringify(body),{'Content-Type':'application/json; charset=utf-8',...headers});
+      if(req.method==='GET'){
+        const owner=await credentials();
+        if(!owner)return json(503,{message:'Account credentials unavailable.'});
+        const sessions=await listOwnerSessions(sql,digest,auth,now);
+        return json(200,{username:owner.username,initialized:owner.version!==0,updated:owner.updated||null,sessions},{'X-CSRF-Token':await csrf(auth.session)});
+      }
+      if(req.method!=='POST')return response(405,'Method not allowed',{Allow:'GET, POST'});
+      if(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session))return json(403,{message:'Invalid CSRF or origin.'});
+      let body;try{body=await readBody(req);}catch{return json(400,{message:'Invalid request.'});}
+      const action=body?.action;
+      if(!Object.hasOwn(accountFields,action))return json(400,{message:'Unknown account action.'});
+      const fields=['action','currentPassword',...accountFields[action]];
+      if(Object.keys(body).length!==fields.length||!fields.every(field=>typeof body[field]==='string')||body.currentPassword.length>256)return json(400,{message:'Invalid request.'});
+      if(!await allowAccountAttempt(sql,digest,req,'account-settings',now))return json(429,{message:'Too many attempts. Try again later.'},{'Retry-After':String(900-now%900)});
+      const owner=await credentials();
+      if(!owner)return json(503,{message:'Account credentials unavailable.'});
+      const result=await updateOwner({sql,digest,auth,account:owner,body,now});
+      return json(result.status,{message:result.message,signIn:result.signIn===true},result.signIn?{'Set-Cookie':setCookie(sessionName,'',0)}:{});
     }
     if(hosted&&url.pathname.startsWith('/auth/')&&!['/auth/session','/auth/logout','/auth/rotate'].includes(url.pathname))return response(404,'Not found');
     if(hosted&&(url.pathname.startsWith('/api/publish/')||url.pathname.startsWith('/admin/publish')))return response(403,'Hosted publishing disabled');
@@ -473,7 +505,7 @@ return {async fetch(req,env) {
       if(!await authorize()) return response(401,'Unauthorized');
       const data=await overview(network);
       if(url.pathname==='/api/overview') return response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
-      return response(200,overviewPage(data,auditEnabled),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      return response(200,overviewPage(data,auditEnabled,hosted),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
     if(url.pathname==='/auth/session' && req.method==='GET') {
       const auth=await authorize();

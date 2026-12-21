@@ -1,0 +1,222 @@
+export const ownerId = 'portfolio-owner';
+const passwordIterations = 600000;
+const hex = bytes => Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+const unhex = value => Uint8Array.from(value.match(/../g),byte=>parseInt(byte,16));
+const encode = value => new TextEncoder().encode(value);
+
+export function legacyOwner(value) {
+  if(!/^[a-f0-9]{32}:[a-f0-9]{64}$/.test(value||''))return null;
+  const [salt,password_hash]=value.split(':');
+  return {username:'admin',salt,password_hash,iterations:100000,version:0};
+}
+
+export function readOwner(sql) {
+  return sql('SELECT username,salt,password_hash,iterations,version,created,updated FROM owner_account WHERE id=?',ownerId).first();
+}
+
+export function normalizedUsername(value) {
+  if(typeof value!=='string')return '';
+  const username=value.trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9._-]{2,39}$/.test(username)?username:'';
+}
+
+function validPassword(value) {
+  return typeof value==='string'&&value.length>0&&value.length<=256;
+}
+
+async function derive(password,salt,iterations) {
+  const key=await crypto.subtle.importKey('raw',encode(password),'PBKDF2',false,['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:unhex(salt),iterations},key,256));
+}
+
+export async function matchesPassword(password,account) {
+  if(!account||!validPassword(password))return false;
+  const actual=await derive(password,account.salt,account.iterations);
+  const expected=unhex(account.password_hash);
+  let mismatch=0;
+  for(let i=0;i<actual.length;i++)mismatch|=actual[i]^expected[i];
+  return mismatch===0;
+}
+
+export async function passwordRecord(password) {
+  const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+  return {salt,passwordHash:hex(await derive(password,salt,passwordIterations)),iterations:passwordIterations};
+}
+
+export function acceptableNewPassword(password,confirmation,username) {
+  if(!validPassword(password)||password!==confirmation||[...password].length<15||!password.trim())return false;
+  const candidate=password.toLowerCase();
+  return candidate!==username&&!/^(password|1234567890|qwerty|letmein|admin)+[\d!._-]*$/.test(candidate);
+}
+
+export async function allowAccountAttempt(sql,digest,req,operation,now) {
+  const bucket=Math.floor(now/900);
+  // Cloudflare sets CF-Connecting-IP on incoming requests. Ignore other forwarding headers.
+  const source=await digest('portfolio-owner-attempt:v1:'+(req.headers.get('CF-Connecting-IP')||'unavailable'));
+  await sql('DELETE FROM owner_attempt_windows WHERE bucket < ?',bucket-1).run();
+  const row=await sql(`INSERT INTO owner_attempt_windows(source,operation,bucket,attempts) VALUES(?,?,?,1)
+    ON CONFLICT(source,operation) DO UPDATE SET attempts=CASE WHEN bucket=excluded.bucket THEN attempts+1 ELSE 1 END,bucket=excluded.bucket
+    WHERE bucket<>excluded.bucket OR attempts<5 RETURNING attempts`,source,operation,bucket).first();
+  return Boolean(row);
+}
+
+async function ownerSessions(sql,digest,auth,now) {
+  const {results}=await sql('SELECT digest,expires FROM sessions WHERE subject=? AND expires>? ORDER BY expires DESC LIMIT 100',ownerId,now).all();
+  return Promise.all(results.map(async row=>({
+    id:await digest('portfolio-owner-session:v1:'+row.digest),key:row.digest,expires:row.expires,current:row.digest===auth.key,
+  })));
+}
+export async function listOwnerSessions(sql,digest,auth,now) {
+  return (await ownerSessions(sql,digest,auth,now)).map(({id,expires,current})=>({id,expires,current}));
+}
+
+export async function updateOwner({sql,digest,auth,account,body,now}) {
+  const {action,currentPassword}=body;
+  if(!await matchesPassword(currentPassword,account))return {status:401,message:'Current password is incorrect.'};
+  if(action==='initialize'){
+    if(account.version!==0)return {status:409,message:'The account is already initialized.'};
+    const {salt,passwordHash,iterations}=await passwordRecord(currentPassword);
+    const updated=await sql(`INSERT INTO owner_account(id,username,salt,password_hash,iterations,version,created,updated)
+      SELECT ?,?,?,?,?,1,?,? WHERE EXISTS(SELECT 1 FROM sessions WHERE digest=? AND subject=? AND expires>?)
+      ON CONFLICT(id) DO NOTHING RETURNING version`,ownerId,account.username,salt,passwordHash,iterations,now,now,auth.key,ownerId,now).first();
+    return updated?{status:200,message:'Account initialized.'}:{status:409,message:'The account or session changed. Reload and try again.'};
+  }
+  if(account.version===0)return {status:409,message:'Initialize the owner account first.'};
+  if(action==='revoke'){
+    const sessions=await ownerSessions(sql,digest,auth,now);
+    const target=sessions.find(session=>session.id===body.sessionId);
+    if(!target||target.current)return {status:404,message:'Other session not found.'};
+    const removed=await sql(`DELETE FROM sessions WHERE digest=? AND subject=? AND expires>?
+      AND EXISTS (SELECT 1 FROM sessions WHERE digest=? AND subject=? AND expires>?)
+      AND EXISTS (SELECT 1 FROM owner_account WHERE id=? AND version=?) RETURNING expires`,target.key,ownerId,now,auth.key,ownerId,now,ownerId,account.version).first();
+    return removed?{status:200,message:'Session revoked.'}:{status:409,message:'The account or session changed. Reload and try again.'};
+  }
+  let {username,salt,password_hash:passwordHash,iterations}=account;
+  if(action==='username'){
+    username=normalizedUsername(body.username);
+    if(!username)return {status:400,message:'Use 3–40 letters, digits, periods, underscores or hyphens.'};
+    if(username===account.username)return {status:400,message:'Enter a different username.'};
+  }
+  if(action==='password'){
+    if(!acceptableNewPassword(body.password,body.confirmation,username)||body.password===currentPassword){
+      return {status:400,message:'Use a different password with at least 15 characters and confirm it.'};
+    }
+    ({salt,passwordHash,iterations}=await passwordRecord(body.password));
+  }
+  const updated=await sql(`UPDATE owner_account SET username=?,salt=?,password_hash=?,iterations=?,version=version+1,updated=?
+    WHERE id=? AND version=? AND EXISTS(SELECT 1 FROM sessions WHERE digest=? AND subject=? AND expires>?) RETURNING version`,
+  username,salt,passwordHash,iterations,now,ownerId,account.version,auth.key,ownerId,now).first();
+  return updated?{status:200,message:'Sign in again to continue.',signIn:true}:{status:409,message:'The account or session changed. Reload and try again.'};
+}
+
+const currentPasswordField='<label>Current password<input type="password" name="currentPassword" autocomplete="current-password" required maxlength="256"></label>';
+export function accountPage() {
+  return `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Account settings</title>
+<style>
+body{font:16px/1.5 system-ui;background:#0d1623;color:#edf4ff;margin:0;padding:1rem}
+main{max-width:48rem;margin:auto}
+a{color:#a6c9ff}
+form{display:grid;gap:.75rem;margin-block:1rem;padding:1rem;border:1px solid #52647d;border-radius:.75rem}
+form[hidden]{display:none}
+label{display:grid;gap:.25rem}
+input,button{box-sizing:border-box;min-height:44px;font:inherit;padding:.5rem}
+ul{padding-inline-start:1.5rem}
+</style>
+<main>
+  <a href="/admin">Dashboard</a>
+  <h1>Account settings</h1>
+  <p id="account-security">Loading account details…</p>
+  <p id="account-status" role="status"></p>
+  <form data-action="initialize" hidden>
+    <h2>Initialize owner account</h2>
+    <p>Confirm your current password to enable account settings.</p>
+    ${currentPasswordField}
+    <button type="submit">Initialize account</button>
+  </form>
+  <section id="account-controls" hidden>
+    <form data-action="username">
+      <h2>Change username</h2>
+      <label>New username<input name="username" autocomplete="username" required maxlength="40" autocapitalize="none" spellcheck="false"></label>
+      ${currentPasswordField}
+      <button type="submit">Change username</button>
+    </form>
+    <form data-action="password">
+      <h2>Change password</h2>
+      ${currentPasswordField}
+      <label>New password<input type="password" name="password" autocomplete="new-password" required minlength="15" maxlength="256"></label>
+      <label>Confirm new password<input type="password" name="confirmation" autocomplete="new-password" required minlength="15" maxlength="256"></label>
+      <button type="submit">Change password</button>
+    </form>
+    <h2>Active sessions</h2>
+    <ul id="account-sessions"></ul>
+    <form data-action="revoke" hidden>
+      <h3>Revoke selected session</h3>
+      <input type="hidden" name="sessionId">
+      ${currentPasswordField}
+      <button type="submit">Revoke session</button>
+    </form>
+    <form data-action="signout-all">
+      <h3>Sign out of all sessions</h3>
+      ${currentPasswordField}
+      <button type="submit">Sign out everywhere</button>
+    </form>
+  </section>
+</main>
+<script src="/admin/account.js" defer></script>
+</html>`;
+}
+
+export const accountScript=`
+const controls=document.querySelector('#account-controls');
+const state=document.querySelector('#account-security');
+const status=document.querySelector('#account-status');
+const forms=[...document.querySelectorAll('form[data-action]')];
+const formFor=action=>forms.find(form=>form.dataset.action===action);
+let csrf='',busy=false;
+async function loadAccount(){
+  const response=await fetch('/api/account');
+  if(!response.ok)throw Error('Could not load account settings.');
+  const account=await response.json();
+  csrf=response.headers.get('X-CSRF-Token')||'';
+  state.textContent='Username: '+account.username+(account.updated?' · Updated '+new Date(account.updated*1000).toLocaleString():'');
+  formFor('initialize').hidden=account.initialized;
+  controls.hidden=!account.initialized;
+  formFor('revoke').hidden=true;
+  const sessions=document.querySelector('#account-sessions');
+  sessions.replaceChildren();
+  for(const session of account.sessions){
+    const row=document.createElement('li');
+    const expires=new Date(session.expires*1000).toLocaleTimeString();
+    row.textContent=(session.current?'This session':'Other session')+' · Expires '+expires+' ';
+    if(!session.current){
+      const button=document.createElement('button');
+      button.type='button';button.textContent='Select session expiring '+expires;
+      button.addEventListener('click',()=>{
+        const form=formFor('revoke');form.elements.sessionId.value=session.id;
+        form.hidden=false;form.elements.currentPassword.focus();
+      });
+      row.append(button);
+    }
+    sessions.append(row);
+  }
+}
+for(const form of forms)form.addEventListener('submit',async event=>{
+  event.preventDefault();if(busy||!csrf)return;
+  busy=true;
+  const submit=form.querySelector('button[type=submit]');submit.disabled=true;
+  try{
+    const body={...Object.fromEntries(new FormData(form)),action:form.dataset.action};
+    const result=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(body)});
+    const data=await result.json();
+    if(!result.ok)throw Error(data.message||'Account update failed.');
+    if(data.signIn){location.assign('/auth/login?session=expired');return;}
+    form.reset();await loadAccount();status.textContent=data.message;
+  }catch(error){status.textContent=error.message;}
+  finally{busy=false;submit.disabled=false;}
+});
+loadAccount().catch(error=>{status.textContent=error.message;});`;

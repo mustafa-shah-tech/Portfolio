@@ -12,6 +12,14 @@ Before deploying this Worker, export and verify a private backup of the existing
 
 Run `node --test tests/admin-login-origin.test.mjs tests/admin-hosted.test.mjs` for focused coverage. The existing `scripts/admin-responsive-qa.mjs` checks the historical failure and the repaired flow in desktop and mobile Chromium using a loopback server and fixture credentials. Production owner sign-in must be confirmed separately.
 
+## Hosted owner account settings
+
+Migration `0016_owner_account.sql` adds the single owner account, a per-source authentication quota and a trigger that revokes the owner’s sessions when the credential version changes. It leaves the owner identifier and all draft keys in place. The production database predates Wrangler’s migration ledger. For existing production, verify a private export and apply only the reviewed SQL files missing from its schema before pushing a Worker that requires them. Use `d1 migrations apply` on fresh local databases.
+
+Sign in with the existing credentials, open **Account settings**, and use **Initialize account** with the current password. Initialization is available only within an authenticated owner session and can be completed once. It stores a freshly salted PBKDF2-HMAC-SHA-256 password record using 600,000 iterations. Until initialization the Worker accepts the existing secret-backed credentials. After initialization the D1 record is authoritative, even when the old secret is still configured. When rolling back after initialization, only deploy a version that understands the D1 account record.
+
+Changing the username or password, revoking another session, or signing out everywhere requires the current password and an authenticated CSRF token. Usernames are normalized to lowercase. Password changes require a matching confirmation and at least 15 characters. Session IDs are random, stored as digests, and expire after one hour. The account settings list exposes only derived session references and expiry times. Account management and sign-in have separate per-source limits.
+
 ## Local admin authentication (Task 73)
 
 Isolated from the public Astro build and existing Wrangler config. Never deploy this worker or expose the loopback port through a tunnel. No R2 or remote D1.

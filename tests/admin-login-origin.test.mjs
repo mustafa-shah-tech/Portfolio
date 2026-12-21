@@ -7,7 +7,7 @@ const worker = createWorker();
 const env = { ADMIN_MODE: 'password', ADMIN_GOOGLE_SUB: 'portfolio-owner',
   ADMIN_PASSWORD_HASH: '00'.repeat(16)+':'+ '00'.repeat(32),
   DB: { prepare() { throw new Error('Unexpected database access'); } } };
-const renderEnv = {...env,DB:{prepare(){return{bind(){return{run:async()=>{}};}};}}};
+const renderEnv = {...env,DB:{prepare(){return{bind(){return{run:async()=>{},first:async()=>null};}};}}};
 
 for (const path of ['/', '/auth/login']) {
   test('hosted login form preserves same-origin POST origin: '+path, async () => {
