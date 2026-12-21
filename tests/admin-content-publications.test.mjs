@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { contentPath, contentReview, contentStatus, contentSubmit } from '../admin-auth/content-publications.mjs';
 import { originalProfile } from '../admin-auth/profile.mjs';
 import { catalog } from '../admin-auth/projects.mjs';
+import { renderEditorialMarkdown } from '../src/lib/editorial-markdown.mjs';
 
 test('reviewed content keeps an exact allowlist and rejects replay and stale drafts',async t=>{
   const db=new DatabaseSync(':memory:');
@@ -24,6 +25,8 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
   db.prepare('INSERT INTO seo_page_drafts VALUES(?,?,?,1,100)').run(owner,'home',JSON.stringify({
     title:'Fixture SEO',description:'Fixture description',socialTitle:'',socialDescription:'',socialImage:'',imageAlt:'',index:true,sitemap:true,
   }));
+  db.prepare('INSERT INTO blog_drafts(subject,slug,markdown,revision,updated) VALUES(?,?,?,1,100)').run(owner,'fixture-article',
+    '---\ntitle: Fixture article\ndescription: Fixture summary\ndate: "2026-12-21"\ncategory: Development\ntags: ["fixture"]\n---\n## Heading\n\n<custom>Plain text</custom>\n\n[Read](https://example.com/)');
   const sql=(statement,...args)=>({
     first:async()=>db.prepare(statement).get(...args),
     all:async()=>({results:db.prepare(statement).all(...args)}),
@@ -58,7 +61,7 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
     assert.fail('Unexpected GitHub route '+path);
   };
   const context={sql,network,credential:'fixture',owner,digest,now:101};
-  const body={targets:[{module:'profile'},{module:'seo',page:'home'},{module:'projects',page:project.slug},{module:'projects',page:'fixture-new-route'}]};
+  const body={targets:[{module:'profile'},{module:'seo',page:'home'},{module:'projects',page:project.slug},{module:'projects',page:'fixture-new-route'},{module:'articles',page:'fixture-article'}]};
   const first='1'.repeat(64),second='2'.repeat(64),third='3'.repeat(64);
   await assert.rejects(contentReview({...context,id:first,body:{targets:[{module:'workflow'}]}}),/Unsupported/);
   const reviewed=await contentReview({...context,id:first,body});
@@ -68,6 +71,12 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
   assert.ok(!Object.hasOwn(JSON.parse(reviewed.after).projects[project.slug],'slug'));
   assert.equal(JSON.parse(reviewed.after).projects['fixture-new-route'].name,'Fixture new route');
   assert.doesNotMatch(reviewed.after,/owner-private-repo/);
+  const article=JSON.parse(reviewed.after).articles['fixture-article'];
+  assert.equal(article.article.title,'Fixture article');
+  const preview=renderEditorialMarkdown(article.body);
+  assert.match(preview.html,/&lt;custom&gt;Plain text/);
+  assert.match(preview.html,/href="https:\/\/example.com\/"/);
+  assert.deepEqual(preview.headings.map(heading=>heading.text),['Heading']);
   assert.doesNotMatch(reviewed.after,/Private CV text/);
   assert.equal((await contentSubmit({...context,body:{id:first,approved:false}})).status,400);
   db.exec('UPDATE profile_drafts SET revision=2');

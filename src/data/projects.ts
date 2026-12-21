@@ -333,7 +333,7 @@ const curatedProjects: readonly Project[] = [
 const curatedSlugs = new Set(curatedProjects.map(project => project.slug));
 const addedProjects = Object.entries(projectOverrides)
   .filter(([slug]) => !curatedSlugs.has(slug))
-  .map(([slug, fields]) => ({ ...fields, slug, repo: slug, sourceAvailable: false }) as Project);
+  .map(([slug, fields]) => ({ ...fields, slug, repo: slug, sourceAvailable: false }) as unknown as Project);
 
 export const projects: readonly Project[] = [...curatedProjects, ...addedProjects]
   .map((project, index) => {
@@ -342,7 +342,7 @@ export const projects: readonly Project[] = [...curatedProjects, ...addedProject
     const { order, ...fields } = override;
     const merged = { ...project, ...fields, slug: project.slug, repo: project.repo, sourceAvailable: project.sourceAvailable, demo: project.demo };
     const publicProject = Object.fromEntries(Object.entries(merged).filter(([, value]) => value !== null)) as unknown as Project;
-    return { project: publicProject, order: Number.isSafeInteger(order) ? order : index, index };
+    return { project: publicProject, order: typeof order === 'number' && Number.isSafeInteger(order) ? order : index, index };
   })
   .sort((a, b) => a.order - b.order || a.index - b.index)
   .map(({ project }) => project);

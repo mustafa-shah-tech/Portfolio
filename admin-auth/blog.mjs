@@ -1,7 +1,12 @@
 import sources from './blog-source.mjs';
+import { publishedArticles } from '../src/data/portfolio-content.mjs';
+import { formatEditorialMarkdown } from '../src/lib/editorial-markdown.mjs';
 import { escapeHtml } from './projects.mjs';
-export const blogSlugs=Object.keys(sources).sort();
-export const originalBlog=slug=>Object.hasOwn(sources,slug)?sources[slug]:null;
+export const blogSlugs=[...new Set([...Object.keys(sources),...Object.keys(publishedArticles)])].sort();
+export const originalBlog=slug=>{
+ const published=Object.hasOwn(publishedArticles,slug)?publishedArticles[slug]:null;
+ return published?formatEditorialMarkdown(published.article,published.body):Object.hasOwn(sources,slug)?sources[slug]:null;
+};
 // Deliberately constrained YAML subset matching the current Astro collection.
 // Reject ambiguous YAML, aliases, duplicate keys and unsupported syntax instead of silently guessing.
 function scalar(raw){

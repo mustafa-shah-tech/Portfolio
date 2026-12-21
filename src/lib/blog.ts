@@ -1,9 +1,26 @@
-import { getCollection } from 'astro:content';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import { publishedArticles } from '../data/portfolio-content.mjs';
+import { renderEditorialMarkdown } from './editorial-markdown.mjs';
 
 export const blogDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 
 export async function getBlogPosts() {
-  return (await getCollection('blog')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime()
+  const markdown = (await getCollection('blog')).map(entry => ({ id: entry.id, data: entry.data, body: entry.body, entry }));
+  const posts = new Map<string, {
+    id: string;
+    data: CollectionEntry<'blog'>['data'];
+    body?: string;
+    entry?: CollectionEntry<'blog'>;
+    editorial?: ReturnType<typeof renderEditorialMarkdown>;
+  }>(markdown.map(post => [post.id, post]));
+  for (const [id, released] of Object.entries(publishedArticles)) {
+    const { article, body } = released;
+    posts.set(id, {
+      id, data: { ...article, date: new Date(article.date + 'T00:00:00Z') }, body,
+      editorial: renderEditorialMarkdown(body),
+    });
+  }
+  return [...posts.values()].sort((a, b) => b.data.date.getTime() - a.data.date.getTime()
     || a.id.localeCompare(b.id));
 }
 

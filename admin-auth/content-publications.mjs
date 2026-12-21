@@ -5,6 +5,7 @@ import { validateSkills } from './skills.mjs';
 import { validateCertificates } from './certificates.mjs';
 import { seoPages } from './seo-workspace.mjs';
 import { findProject, optionalProjectFields, projectEditableFields, validateDraft } from './projects.mjs';
+import { validateMarkdown } from './blog.mjs';
 
 export const contentPath='src/data/portfolio-content.json';
 const file='/contents/'+contentPath;
@@ -42,6 +43,13 @@ const adapters={
     if(order!==undefined&&(!Number.isSafeInteger(order)||order<0||order>10000))throw Error('Invalid project display order.');
     return {...patch,...(order===undefined?{}:{order})};
   }},
+  articles:{table:'blog_drafts',key:'slug',payload:"json_object('markdown',markdown,'workspace',workspace)",project(value){
+    const workspace=JSON.parse(value.workspace);
+    const {frontmatter,body}=validateMarkdown(value.markdown);
+    if(workspace.lifecycle==='archived')throw Error('Restore the article before publishing.');
+    if(workspace.featuredImage||/\/api\/media\/[a-f0-9]{64}/.test(body))throw Error('Article images need a public asset review before publishing.');
+    return {article:{...frontmatter},body};
+  }},
   seo:{table:'seo_page_drafts',key:'page',project(value){
     const {title,description,socialTitle,socialDescription,socialImage,imageAlt,index,sitemap}=value;
     if(socialImage)throw Error('Choose the default public image before publishing this SEO draft.');
@@ -61,7 +69,7 @@ function selection(targets){
     const {module}=target;
     const page=target.page??'';
     const valid=module==='seo'?seoPages.some(item=>item.id===page):
-      module==='projects'?typeof page==='string'&&page.length<=80&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page):page==='';
+      ['projects','articles'].includes(module)?typeof page==='string'&&page.length<=80&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page):page==='';
     if(!valid)throw Error('Invalid publication page.');
     const key=module+':'+page;
     if(seen.has(key))throw Error('Choose each draft once.');
@@ -98,7 +106,7 @@ export async function contentReview({sql,network,credential,owner,body,id,now,di
     const next={...current.manifest};
     for(const {module,page} of chosen){
       const adapter=adapters[module];
-      const row=await sql('SELECT payload,revision FROM '+adapter.table+' WHERE subject=?'+(adapter.key?' AND '+adapter.key+'=?':''),owner,...(adapter.key?[page]:[])).first();
+      const row=await sql('SELECT '+(adapter.payload||'payload')+' AS payload,revision FROM '+adapter.table+' WHERE subject=?'+(adapter.key?' AND '+adapter.key+'=?':''),owner,...(adapter.key?[page]:[])).first();
       if(!row)throw Error('Save the '+module+(page?' / '+page:'')+' draft before requesting a review.');
       const projected=adapter.project(JSON.parse(row.payload),page);
       if(adapter.key)next[module]={...next[module],[page]:projected};
@@ -108,6 +116,7 @@ export async function contentReview({sql,network,credential,owner,body,id,now,di
     if(JSON.stringify(current.manifest)===JSON.stringify(next))throw Error('No content changes to publish.');
     after=JSON.stringify(next,null,2)+'\n';
   }
+  if(Buffer.byteLength(after,'utf8')>90000)throw Error('The reviewed portfolio data exceeds the publication size limit.');
   const review={base,sha:current.sha,before:current.text,after,versions};
   const fingerprint=await digest(JSON.stringify([kind,review.before,after,versions]));
   await sql("DELETE FROM content_publications WHERE subject=? AND state='review' AND expires<=?",owner,now).run();

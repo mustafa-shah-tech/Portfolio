@@ -7,7 +7,10 @@ export const biographyOverride = content.profile ?? {};
 export const skillsOverride = content.skills ?? {};
 export const certificateOverride = content.certificates;
 export const pageMetadata = content.seo ?? {};
+/** @type {Record<string, Record<string, unknown> & { order?: number }>} */
 export const projectOverrides = content.projects ?? {};
+/** @type {Record<string, {article: { title: string, description: string, date: string, category: string, tags: string[], project?: { label: string, path: string } }, body: string}>} */
+export const publishedArticles = content.articles ?? {};
 
 export function canonicalPageKey(path) {
   const route = path.replace(/^\/|\/$/g, '');

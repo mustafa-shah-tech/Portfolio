@@ -1,5 +1,6 @@
 import { contentCounts } from './counts.mjs';
 import articleCount from './article-count.mjs';
+import { blogSlugs } from './blog.mjs';
 const repo='mustafa-shah-tech/Portfolio';
 const api='https://api.github.com/repos/'+repo+'/actions/workflows/';
 const allowedStatus=new Set(['queued','in_progress','completed','requested','waiting','pending']);
@@ -14,7 +15,7 @@ async function latest(network,workflow,now){
   return {state:'available',status:run.status,conclusion:run.status==='completed'?run.conclusion:null,updatedAt:run.updated_at,checkedAt:now,url:'https://github.com/'+repo+'/actions/runs/'+run.id};
  } catch {return {state:'unavailable'};}
 }
-export const overviewCounts=()=>contentCounts(articleCount);
+export const overviewCounts=()=>contentCounts(articleCount===null?null:blogSlugs.length);
 export async function overview(network=fetch,now=new Date().toISOString()){
  const [githubPages,productionQA]=await Promise.all([latest(network,'deploy.yml',now),latest(network,'production-qa.yml',now)]);
  return {counts:overviewCounts(),countScope:'Local curated content; articles counted at local startup; excludes automatic repository directory.',deployments:{githubPages,productionQA,cloudflare:{state:'unavailable',reason:'No direct Cloudflare deployment feed configured'}},checkedAt:now};

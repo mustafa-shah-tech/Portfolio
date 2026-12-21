@@ -24,7 +24,9 @@ export async function getStaticPaths() {
 }
 
 const { post, related } = Astro.props;
-const { Content, headings } = await render(post);
+const original = post.entry ? await render(post.entry) : null;
+const Content = original?.Content;
+const headings = original?.headings ?? post.editorial?.headings ?? [];
 const sections = headings.filter(({ depth }) => depth === 2);
 const { title, description, date, category, tags, project } = post.data;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -64,7 +66,7 @@ const filterLink = (key: 'category' | 'tag', value: string) =>
           </div>
         )}
         <div class="blog-reading-column">
-          <div class="blog-prose"><Content /></div>
+          {Content ? <div class="blog-prose"><Content /></div> : <div class="blog-prose" set:html={post.editorial?.html ?? ''} />}
           {project && <a class="blog-project-link" href={`${base}${project.path}`}>{project.label} <span aria-hidden="true">→</span></a>}
         </div>
       </div>

@@ -11,6 +11,7 @@ export function contentPublishingPanel(enabled){
     '<label><input type="checkbox" name="content-target" value="skills"> Skills</label>'+
     '<label><input type="checkbox" name="content-target" value="certificates"> Certificates</label>'+
     '<label>Project drafts <select id="content-projects" multiple size="4">'+projects+'</select></label>'+
+    '<label>Article drafts <select id="content-articles" multiple size="4"></select></label>'+
     '<label>SEO pages <select id="content-seo" multiple size="4">'+options+'</select></label></fieldset>'+
     '<button type="button" id="content-review" disabled>Review selected drafts</button>'+
     '<details id="content-diff" hidden><summary>Exact repository changes</summary><p id="content-path"></p><h3>Before</h3><pre id="content-before"></pre><h3>After</h3><pre id="content-after"></pre></details>'+
@@ -91,6 +92,7 @@ export const contentPublishingScript=String.raw`
   q('review').onclick=()=>{
     const chosen=Array.from(root.querySelectorAll('[name=content-target]:checked'),input=>({module:input.value}));
     chosen.push(...Array.from(q('projects').selectedOptions,option=>({module:'projects',page:option.value})));
+    chosen.push(...Array.from(q('articles').selectedOptions,option=>({module:'articles',page:option.value})));
     chosen.push(...Array.from(q('seo').selectedOptions,option=>({module:'seo',page:option.value})));
     if(!chosen.length){q('status').textContent='Choose at least one saved draft.';return;}
     loadReview({targets:chosen});
@@ -112,6 +114,12 @@ export const contentPublishingScript=String.raw`
     const select=q('projects');
     const selected=new Set(Array.from(select.selectedOptions,option=>option.value));
     select.replaceChildren(...projects.filter(item=>item.state==='draft').map(item=>new Option(item.name+(item.published?'':' · New project'),item.slug,false,selected.has(item.slug))));
+  }).catch(()=>{});
+  fetch('/api/article-workspace').then(async response=>{
+    if(!response.ok)return;
+    const {articles}=await response.json();
+    q('articles').replaceChildren(...articles.filter(item=>item.revision>0&&!item.archived)
+      .map(item=>new Option(item.title+(item.published?'':' · New article'),item.slug)));
   }).catch(()=>{});
   if(enabled)fetch('/auth/session').then(response=>{
     if(!response.ok)throw Error('Sign in again to review drafts.');
