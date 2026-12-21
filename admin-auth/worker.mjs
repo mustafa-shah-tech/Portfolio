@@ -3,6 +3,7 @@ import { appearancePage, wrapAdminPage, shellScript } from './shell.mjs';
 import { adminSearch } from './admin-search.mjs';
 import { auditAction, recordAudit, auditRows, allowMutation, auditPage } from './audit.mjs';
 import { deploymentStatus, deploymentsPage } from './deployments.mjs';
+import { createLiveMonitor, monitorScript } from './live-monitor.mjs';
 import { reviewPublish, commitPublish, readSource, publishPage, publishScript } from './publish.mjs';
 import { analytics, analyticsPage } from './analytics.mjs';
 import { originalSeo, validateSeo, seoPreview, seoScript } from './seo.mjs';
@@ -90,6 +91,7 @@ function renderResponse(status,body='',headers={}) {
   return new Response(body,{status,headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",'Content-Type':'text/plain; charset=utf-8',...headers}});
 }
 export function createWorker(network=fetch) {
+const liveMonitor=createLiveMonitor(network);
 return {async fetch(req,env,ctx) {
   const url=new URL(req.url);
   const hosted=env.ADMIN_MODE==='password';
@@ -187,6 +189,13 @@ return {async fetch(req,env,ctx) {
       return response(429,'Too many requests',{'Retry-After':String(60-now%60)});
     }
     async function route(){
+    if(['/api/live-monitor','/admin/live-monitor.js'].includes(url.pathname)){
+      if(rejectForeignSite)return response(403,'Invalid origin');
+      if(!await authorize())return response(401,'Unauthorized');
+      if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
+      if(url.pathname.endsWith('.js'))return response(200,monitorScript,{'Content-Type':'text/javascript; charset=utf-8'});
+      return response(200,JSON.stringify(await liveMonitor(env)),{'Content-Type':'application/json; charset=utf-8'});
+    }
     if(['/api/content-publish/history','/api/content-publish/status','/api/content-publish/review','/api/content-publish/submit','/admin/content-publishing.js'].includes(url.pathname)){
       if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');

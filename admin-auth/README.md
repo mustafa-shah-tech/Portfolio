@@ -18,6 +18,8 @@ Apply `0023_content_publications.sql` after verifying an export. The hosted **Po
 
 Set the existing repository-scoped publishing token as the Worker secret `GITHUB_PUBLISH_TOKEN` in Cloudflare and enable `ADMIN_PUBLISHING=enabled`. Scope the token to **mustafa-shah-tech/Portfolio** with Contents and Pull requests read/write and Actions read. Use normal GitHub review and merge controls after checks pass. **Check release** reads the pull request, workflow and manifest release marker on both public hosts. Confirm the changed content on its public route before accepting the publication. [GitHub contents API](https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents) [GitHub pull request API](https://docs.github.com/en/rest/pulls/pulls#create-a-pull-request)
 
+**Deployments** checks both fixed public hosts and reports their HTTP status, canonical and release marker. To enable direct Worker deployment records, configure the account ID in `CLOUDFLARE_MONITOR_ACCOUNT` and add `CLOUDFLARE_MONITOR_TOKEN` as an account-scoped read-only Workers Scripts token. The token stays on the Worker. Live checks are reused for one minute per isolate. [Cloudflare deployments API](https://developers.cloudflare.com/api/workers/deployments/methods/list/)
+
 ## Hosted password sign-in
 
 The hosted Worker uses `wrangler.hosted.jsonc` and the existing `portfolio-admin` D1 database. The local OAuth configuration below is only for loopback development. The hosted password hash remains a Worker secret during the login repair.

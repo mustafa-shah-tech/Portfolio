@@ -85,7 +85,7 @@ export function dashboardPage(counts, { hosted, audit, date }) {
     '<dl class="dash-draft-counts"><div><dt>Project drafts</dt><dd id="dash-projects">Loading…</dd></div><div><dt>Article drafts</dt><dd id="dash-articles">Loading…</dd></div><div><dt>Private records</dt><dd id="dash-total">Loading…</dd></div>' +
     (hosted ? '<div><dt>Pending publications</dt><dd id="dash-pending">Loading…</dd></div><div><dt>Verified in 30 days</dt><dd id="dash-published">Loading…</dd></div>' : '') + '</dl>' +
     '<h3>Recent changes</h3><div id="dash-recent" aria-live="polite">' + loadText + '</div></section>' +
-    '<section class="dash-panel"><div class="dash-heading"><h2>Deployment overview</h2><a href="/admin/deployments">Deployment records</a></div><div id="dash-deployments" aria-live="polite">' + loadText + '</div></section>' +
+    '<section class="dash-panel"><div class="dash-heading"><h2>Deployment overview</h2><a href="/admin/deployments">Deployment records</a></div><div id="dash-deployments" aria-live="polite">' + loadText + '</div><div id="dash-live" aria-live="polite">' + loadText + '</div></section>' +
     '</div><div class="dash-stack"><section class="dash-panel"><h2>Quick actions</h2><div class="dash-actions">' + quickActions + '</div></section>' +
     security + '<section class="dash-panel"><h2>System and integrations</h2><div id="dash-integrations" aria-live="polite">' + loadText + '</div></section>' +
     '<section class="dash-panel"><div class="dash-heading"><h2>Website analytics</h2><a href="/admin/analytics">Analytics</a></div><div id="dash-analytics" aria-live="polite">' + loadText + '</div></section>' +
@@ -174,11 +174,18 @@ export const dashboardScript = `
     for (const key of ['recent','security','integrations']) message(key, 'This information could not be loaded.');
   });
   load('/api/overview').then(({ deployments }) => {
-    const labels = { githubPages: 'GitHub Pages workflow', productionQA: 'Production QA workflow', cloudflare: 'Direct Cloudflare status' };
-    rows('deployments', Object.entries(deployments).map(([key, value]) => value.state === 'available'
+    const labels = { githubPages: 'GitHub Pages workflow', productionQA: 'Production QA workflow' };
+    rows('deployments', Object.entries(deployments).filter(([key])=>Object.hasOwn(labels,key)).map(([key, value]) => value.state === 'available'
       ? [link(labels[key], value.url), [value.conclusion ?? value.status, new Date(value.updatedAt).toLocaleString()].join(' · ')]
       : [text(labels[key]), 'Unavailable']));
   }).catch(() => message('deployments','Deployment information is unavailable.'));
+  load('/api/live-monitor').then(({health,deployments})=>{
+    rows('live',[
+      ...health.map(site=>[link(site.name,site.url),site.status?'HTTP '+site.status+' · '+(site.canonicalVerified?'Canonical verified':'Canonical unverified'):'Unavailable']),
+      ...deployments.map(worker=>[text(worker.name),worker.state==='available'?'Active since '+new Date(worker.deployedAt).toLocaleString():
+        worker.state==='unconfigured'?'Read-only token required':'Unavailable']),
+    ]);
+  }).catch(()=>message('live','Live website checks are unavailable.'));
   load('/api/analytics').then(({ websiteTraffic, searchPerformance }) => {
     rows('analytics', [
       [text('Website traffic'), websiteTraffic.state === 'available' ? 'Available' : 'No connected report'],
