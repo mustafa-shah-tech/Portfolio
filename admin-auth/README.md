@@ -4,6 +4,8 @@ The [V2 tracker](../docs/portfolio-admin-v2.md) records the baseline, architectu
 
 The dashboard renders curated counts from the portfolio source. It loads owner-scoped D1 draft totals, verified publication records and audit activity after navigation. GitHub workflow records and website analytics load separately. An unavailable or unconfigured integration is shown as such.
 
+In **Projects**, use **Create project** or select a curated project, then preview and save the private draft. Use **Archived** to find drafts you want to restore. The workspace preserves published slugs. Removing an archived, never-published draft keeps a private tombstone to prevent stale forms from reusing its slug. The published portfolio still uses reviewed repository changes.
+
 ## Hosted password sign-in
 
 The hosted Worker uses `wrangler.hosted.jsonc` and the existing `portfolio-admin` D1 database. The local OAuth configuration below is only for loopback development. The hosted password hash remains a Worker secret during the login repair.

@@ -20,7 +20,8 @@ const hostedRoutes=['projects','blog','profile','skills','history','certificates
 const worker=createWorker(async()=>new Response('',{status:503}));
 const server=createServer(async(req,res)=>{
  try{
-  const response=await worker.fetch(new Request(origin+req.url,{method:req.method,headers:req.headers}),env);
+  const body=req.method==='POST'?await new Response(req).text():undefined;
+  const response=await worker.fetch(new Request(origin+req.url,{method:req.method,headers:req.headers,body}),env);
   res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
  }catch{res.writeHead(500);res.end();}
 });
@@ -198,7 +199,7 @@ try{
    await page.keyboard.press('ArrowDown');
    await page.keyboard.press('Enter');
    await page.waitForURL('**/admin/projects?entry=khaata');
-   await page.waitForFunction(()=>document.querySelector('#project').value==='khaata');
+   await page.getByRole('dialog',{name:'Khaata'}).waitFor();
    await page.goto(origin+'/admin/appearance');
    await page.waitForFunction(()=>Boolean(document.documentElement.dataset.adminSidebar));
    await page.locator('main').getByLabel('Color theme').selectOption('light');
@@ -210,7 +211,14 @@ try{
     const response=await page.goto(origin+route,{waitUntil:'load'});
     assert.equal(response.status(),200,route);
     assert.ok(await page.locator('main').isVisible(),route);
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),width+' overflow '+route);
+    const overflow=await page.evaluate(()=>{
+     const limit=document.documentElement.clientWidth;
+     if(document.documentElement.scrollWidth<=limit+1)return null;
+     const elements=[...document.querySelectorAll('body *')].filter(node=>node.getBoundingClientRect().right>limit+1).slice(0,8)
+      .map(node=>({element:node.tagName,id:node.id,classes:node.getAttribute('class'),right:Math.ceil(node.getBoundingClientRect().right)}));
+     return {width:document.documentElement.scrollWidth,elements};
+    });
+    assert.equal(overflow,null,width+' overflow '+route+' '+JSON.stringify(overflow));
     const small=await page.locator('button:visible:not([disabled])').evaluateAll(nodes=>nodes.filter(n=>n.getBoundingClientRect().height<43.5).length);
     assert.equal(small,0,width+' small buttons '+route);
    }
@@ -257,6 +265,29 @@ try{
    console.log('TASK93_PASS',colorScheme,routes.length);
   }finally{await context.close()}
  }
+ const projects=await browser.newContext({viewport:{width:390,height:850},reducedMotion:'reduce'});
+ try{
+  await projects.addCookies([{name:'admin_session',value:token,url:origin,httpOnly:true,sameSite:'Lax'}]);
+  const page=await projects.newPage();
+  await page.goto(origin+'/admin/projects?create=1');
+  let editor=page.getByRole('dialog',{name:'Create project'});
+  for(const [field,value] of [['Title','Fixture workspace project'],['Category','Web app'],['Full description','Fixture description'],['Technologies (one per line)','TypeScript']]){
+   await editor.getByLabel(field,{exact:true}).fill(value);
+  }
+  await editor.getByRole('button',{name:'Preview',exact:true}).click();
+  await editor.getByRole('heading',{name:'Fixture workspace project'}).waitFor();
+  await editor.getByRole('button',{name:'Save draft'}).click();
+  editor=page.getByRole('dialog',{name:'Fixture workspace project'});
+  await editor.getByText('Private draft saved.').waitFor();
+  await page.goto(origin+'/admin/projects?entry=fixture-workspace-project');
+  await editor.getByLabel('Full description').waitFor();
+  assert.equal(await editor.getByLabel('Full description').inputValue(),'Fixture description');
+  await editor.getByRole('button',{name:'Close project editor'}).click();
+  await page.getByLabel('View',{exact:true}).selectOption('cards');
+  await page.getByRole('searchbox',{name:'Search projects'}).fill('Fixture workspace');
+  await page.getByRole('button',{name:'Edit Fixture workspace project'}).waitFor();
+  console.log('V2_PROJECT_EDITOR_PASS');
+ }finally{await projects.close()}
 }finally{
  await browser?.close();
  if(hostedServer)await new Promise(r=>hostedServer.close(r));

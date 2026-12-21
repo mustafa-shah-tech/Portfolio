@@ -13,7 +13,7 @@ function setup(){
  const db=new DatabaseSync(':memory:');
  for(const name of ['0001_auth.sql','0002_project_drafts.sql'])db.exec(readFileSync(new URL('../admin-auth/migrations/'+name,import.meta.url),'utf8'));
  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash(session),'owner',Math.floor(Date.now()/1000)+3600);
- const env={GOOGLE_CLIENT_ID:'client',GOOGLE_CLIENT_SECRET:'secret',ADMIN_GOOGLE_SUB:'owner',DB:{prepare(q){return{bind(...args){return{first:async()=>db.prepare(q).get(...args),run:async()=>db.prepare(q).run(...args)}}}}}};
+ const env={GOOGLE_CLIENT_ID:'client',GOOGLE_CLIENT_SECRET:'secret',ADMIN_GOOGLE_SUB:'owner',DB:{prepare(q){return{bind(...args){return{first:async()=>db.prepare(q).get(...args),run:async()=>db.prepare(q).run(...args),all:async()=>({results:db.prepare(q).all(...args)})}}}}}};
  const worker=createWorker(async()=>{throw Error('No external calls expected')});
  const req=(p,h={},body)=>worker.fetch(new Request(origin+p,{headers:h,method:body===undefined?'GET':'POST',body:body===undefined?undefined:JSON.stringify(body)}),env);
  return {db,env,req};
@@ -48,4 +48,39 @@ test('draft storage is isolated, revision conflicts rejected and source catalog 
  assert.equal((await req(path+'/draft',headers,{patch:{name:'Stale'},revision:1})).status,409);
  env.ADMIN_GOOGLE_SUB='other';assert.equal((await req(path,headers)).status,401);
  assert.equal(db.prepare('SELECT count(*) n FROM project_drafts').get().n,1);
+});
+
+test('project workspace supports private creation, preview, archive, restore and confirmed removal',async()=>{
+ const {req,db}=setup();
+ const workspace='/api/project-workspace';
+ const editor=workspace+'/fixture-new-project';
+ const draft={action:'save',revision:0,project:{name:'Fixture project',category:'Web',description:'Fixture description',stack:['TypeScript'],features:[]},details:{order:1,repoUrl:'https://github.com/mustafa-shah-tech/fixture'}};
+ assert.equal((await req(workspace)).status,401);
+ assert.equal((await req(editor,{...headers,'X-CSRF-Token':'invalid'},draft)).status,403);
+ for(const invalid of [{repoUrl:'https://github.example/owner/repo'},{order:-1},{started:'2026-02-30'},{started:'2026-11-01',completed:'2026-10-01'}]){
+  assert.equal((await req(editor,headers,{...draft,details:{...draft.details,...invalid}})).status,400);
+ }
+ assert.equal((await req(editor,headers,{...draft,action:'preview'})).status,200);
+ assert.equal((await req(editor,headers)).status,404);
+ const created=await (await req(editor,headers,draft)).json();
+ assert.equal(created.revision,1);
+ assert.equal(created.project.slug,'fixture-new-project');
+ assert.equal((await req(editor,headers,draft)).status,409);
+ const listed=await (await req(workspace,headers)).json();
+ assert.equal(listed.projects.find(item=>item.slug==='fixture-new-project').state,'draft');
+ assert.equal((await req('/api/projects/fixture-new-project',headers)).status,404);
+ assert.equal((await req(editor,headers,{action:'archive',revision:1})).status,200);
+ assert.equal((await req(editor,headers,{...draft,revision:2})).status,409);
+ assert.equal((await req(editor,headers,{action:'restore',revision:2})).status,200);
+ assert.equal((await req(editor,headers,{action:'archive',revision:3})).status,200);
+ assert.equal((await req(editor,headers,{action:'remove',revision:4,confirm:'wrong'})).status,409);
+ assert.equal((await req(editor,headers,{action:'remove',revision:4,confirm:'fixture-new-project'})).status,200);
+ assert.equal((await req(editor,headers)).status,404);
+ assert.equal((await req(editor,headers,draft)).status,409,'Removed slugs cannot be reused by a stale editor');
+ assert.equal(db.prepare('SELECT revision FROM project_drafts WHERE subject=? AND slug=?').get('owner','fixture-new-project').revision,5);
+ const curated=workspace+'/'+slug;
+ assert.equal((await req(curated,headers,{action:'archive',revision:0})).status,200);
+ assert.equal((await req(curated,headers,{action:'remove',revision:1,confirm:slug})).status,409);
+ assert.equal((await req(curated,headers,{action:'restore',revision:1})).status,200);
+ assert.equal(catalog[0].slug,slug);
 });

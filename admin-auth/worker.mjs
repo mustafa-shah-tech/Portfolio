@@ -14,7 +14,9 @@ import { originalHistory, validateHistory, historyPreview, historyPage, historyS
 import { projectRefs, originalSkills, validateSkills, skillsPreview, skillsPage, skillsScript } from './skills.mjs';
 import { identity, originalProfile, validateProfile, profilePreview, profilePage, profileScript } from './profile.mjs';
 import { blogSlugs, originalBlog, validateMarkdown, blogPreview, blogPage, blogScript } from './blog.mjs';
-import { catalog, findProject, validateDraft, readBody, projectPage, editorScript } from './projects.mjs';
+import { catalog, findProject, validateDraft, readBody, editorScript } from './projects.mjs';
+import { listWorkspaceProjects, projectWorkspacePath, readWorkspaceProject, updateWorkspaceProject } from './project-workspace.mjs';
+import { workspaceProjectsPage, projectWorkspaceScript } from './project-workspace-page.mjs';
 import { overview, overviewCounts } from './overview.mjs';
 import { dashboardActivity, dashboardPage, dashboardScript } from './dashboard.mjs';
 import { ownerId, legacyOwner, readOwner, normalizedUsername, matchesPassword, needsPasswordUpgrade, allowAccountAttempt, listOwnerSessions, updateOwner, accountPage, accountScript } from './account.mjs';
@@ -176,6 +178,25 @@ return {async fetch(req,env,ctx) {
       return response(429,'Too many requests',{'Retry-After':String(60-now%60)});
     }
     async function route(){
+    const workspaceProject=projectWorkspacePath.exec(url.pathname);
+    if(workspaceProject||url.pathname==='/admin/project-workspace.js'){
+      if(rejectForeignSite)return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
+      const slug=workspaceProject?.[1];
+      if(req.method==='GET'){
+        if(!workspaceProject)return response(200,projectWorkspaceScript,{'Content-Type':'text/javascript; charset=utf-8'});
+        if(!slug)return json(200,{projects:await listWorkspaceProjects(sql,env.ADMIN_GOOGLE_SUB)});
+        const record=await readWorkspaceProject(sql,env.ADMIN_GOOGLE_SUB,slug);
+        return record?json(200,record):json(404,{error:'Project not found.'});
+      }
+      if(req.method!=='POST'||!slug)return response(405,'Method not allowed',{Allow:slug?'GET, POST':'GET'});
+      if(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session))return response(403,'Invalid CSRF or origin');
+      let body;
+      try{body=await readBody(req);}catch{return json(400,{error:'Invalid project request.'});}
+      const result=await updateWorkspaceProject({sql,owner:env.ADMIN_GOOGLE_SUB,slug,body,now});
+      return json(result.status,result.data??{error:result.error});
+    }
     if(['/admin/appearance','/admin/shell.js','/api/admin-search'].includes(url.pathname)){
       if(rejectForeignSite)return response(403,'Invalid origin');
       if(!await authorize())return response(401,'Unauthorized');
@@ -626,7 +647,7 @@ return {async fetch(req,env,ctx) {
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       if(url.pathname==='/admin/projects'||url.pathname==='/admin/projects.js'||url.pathname==='/api/projects'){
         if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
-        if(url.pathname==='/admin/projects')return response(200,projectPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+        if(url.pathname==='/admin/projects')return response(200,workspaceProjectsPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
         if(url.pathname==='/admin/projects.js')return response(200,editorScript,{'Content-Type':'text/javascript; charset=utf-8'});
         return json(200,{projects:catalog.map(p=>({slug:p.slug,name:p.name}))});
       }
@@ -638,12 +659,15 @@ return {async fetch(req,env,ctx) {
       if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
       const row=await sql('SELECT payload, revision FROM project_drafts WHERE subject = ? AND slug = ?',env.ADMIN_GOOGLE_SUB,base.slug).first();
       const revision=row?.revision??0;
-      if(!action)return json(200,{project:row?JSON.parse(row.payload):base,revision});
+      const previous=row?JSON.parse(row.payload):base;
+      if(!action)return json(200,{project:previous,revision});
+      if(previous.workspace?.lifecycle==='archived')return json(409,{error:'Restore this draft before editing'});
       let body,project;
       try{
         body=await readBody(req);
         if(!body||!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Invalid revision');
         project=validateDraft(base,body.patch);
+        if(previous.workspace)project.workspace=previous.workspace;
       }catch(e){return json(400,{error:e.message});}
       if(body.revision!==revision)return json(409,{error:'Draft changed; reload'});
       if(action==='preview')return json(200,{project,revision});

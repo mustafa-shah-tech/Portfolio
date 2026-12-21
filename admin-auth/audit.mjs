@@ -10,6 +10,7 @@ export function auditAction(method,path){
  if(['/auth/login','/auth/logout','/auth/rotate'].includes(path))return path.slice(6);
  if(path==='/api/account')return 'account';
  const parts=path.split('/');
+ if(parts[1]==='api'&&parts[2]==='project-workspace')return 'mutation:projects';
  return parts[1]==='api'&&groups.has(parts[2])?'mutation:'+parts[2]:null;
 }
 export async function recordAudit(db,subject,action,status,now){

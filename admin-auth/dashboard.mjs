@@ -17,7 +17,8 @@ const draftModules = [
 
 const draftRows = draftModules.map(({ module, table, key, time }) =>
   "SELECT '" + module + "' AS module," + (key || 'NULL') + ' AS entry,' + (time || 'updated') +
-  ' AS updated FROM ' + table + ' WHERE subject=?').join(' UNION ALL ');
+  ' AS updated FROM ' + table + ' WHERE subject=?' +
+  (table==='project_drafts' ? " AND COALESCE(json_extract(payload,'$.workspace.lifecycle'),'active')<>'removed'" : '')).join(' UNION ALL ');
 
 export async function dashboardActivity(sql, owner, config, now) {
   const drafts = await sql(
@@ -58,7 +59,7 @@ const metrics = [
   ['Experience', 'experience', 'history'],
 ];
 const actions = [
-  ['Edit profile','/admin/profile','user'], ['Add certificate draft','/admin/certificates','certificate'],
+  ['Create project','/admin/projects?create=1','folder'], ['Edit profile','/admin/profile','user'], ['Add certificate draft','/admin/certificates','certificate'],
   ['Update CV','/admin/cv','file'], ['Add media','/admin/media','image'], ['Review drafts','#dash-drafts','folder'],
   ['Open portfolio','https://mustafa-shah-tech.github.io/Portfolio/','external'],
 ];
