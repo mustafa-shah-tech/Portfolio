@@ -12,6 +12,8 @@ In **CV and résumé**, edit the narrative and use **Print saved CV** to open th
 
 Apply `0021_media_metadata.sql` after verifying an export and before releasing the media library. The library keeps the existing PNG limits and stores alt text and captions in D1. A referenced asset cannot be deleted. To replace an image, upload the replacement and select it in each applicable draft. Article revision snapshots retain their asset references so historical previews remain usable.
 
+Apply `0022_seo_page_drafts.sql` after verifying an export and before releasing the SEO workspace. In **SEO**, choose a portfolio page, edit metadata and inspect the search and social previews. **Check live page** reads the fixed public page, checks its canonical and JSON-LD, and samples internal links. Saved metadata stays private until reviewed publication.
+
 ## Hosted password sign-in
 
 The hosted Worker uses `wrangler.hosted.jsonc` and the existing `portfolio-admin` D1 database. The local OAuth configuration below is only for loopback development. The hosted password hash remains a Worker secret during the login repair.

@@ -12,6 +12,7 @@ const draftModules = [
   { module: 'CV', table: 'cv_drafts', path: '/admin/cv' },
   { module: 'Contact', table: 'contact_drafts', path: '/admin/contact' },
   { module: 'SEO', table: 'seo_drafts', path: '/admin/seo' },
+  { module: 'SEO', table: 'seo_page_drafts', path: '/admin/seo', key: 'page' },
   { module: 'Media', table: 'media_drafts', path: '/admin/media', time: 'created' },
 ];
 

@@ -7,6 +7,7 @@ const references={
     "AND EXISTS(SELECT 1 FROM json_each(p.payload,'$.workspace.images') WHERE value=m.id)",
   articles:"SELECT 1 FROM blog_drafts b WHERE b.subject=m.subject AND (json_extract(b.workspace,'$.featuredImage')=m.id OR instr(b.markdown,'/api/media/'||m.id)>0)",
   revisions:"SELECT 1 FROM article_revisions r WHERE r.subject=m.subject AND (json_extract(r.workspace,'$.featuredImage')=m.id OR instr(r.markdown,'/api/media/'||m.id)>0)",
+  seo:"SELECT 1 FROM seo_page_drafts s WHERE s.subject=m.subject AND json_extract(s.payload,'$.socialImage')=m.id",
 };
 const counts=Object.entries(references).map(([category,expression])=>'(SELECT COUNT(*) FROM ('+expression+')) AS '+category).join(',');
 const unused=Object.values(references).map(expression=>'NOT EXISTS('+expression+')').join(' AND ');

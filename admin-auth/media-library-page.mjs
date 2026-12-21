@@ -37,7 +37,7 @@ export const mediaLibraryScript=String.raw`
   const form=q('form');
   const dialog=q('dialog');
   let assets=[],active,opener,busy=false;
-  const refs=item=>item.projects+item.articles+item.revisions;
+  const refs=item=>item.projects+item.articles+item.revisions+item.seo;
   const size=item=>Math.ceil(item.size/1024)+' KiB · '+item.width+' × '+item.height+' · PNG';
   const path=item=>'/api/media/'+item.id;
   const node=(tag,text,className)=>{
@@ -57,7 +57,7 @@ export const mediaLibraryScript=String.raw`
     q('title').textContent=item.name;
     q('image').src=path(item);q('image').alt=item.alt;
     q('details').textContent=size(item)+' · Uploaded '+new Date(item.created*1000).toLocaleDateString();
-    q('references').textContent=refs(item)?item.projects+' project drafts · '+item.articles+' article drafts · '+item.revisions+' article revisions':'No recorded draft references.';
+    q('references').textContent=refs(item)?item.projects+' project drafts · '+item.articles+' article drafts · '+item.revisions+' article revisions · '+item.seo+' SEO drafts':'No recorded draft references.';
     form.elements.alt.value=item.alt;form.elements.caption.value=item.caption;
     q('url').value=new URL(path(item),location.origin).href;
     q('download').href=path(item);q('download').download=item.name;

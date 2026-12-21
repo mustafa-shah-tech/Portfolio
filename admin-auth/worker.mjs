@@ -5,7 +5,9 @@ import { auditAction, recordAudit, auditRows, allowMutation, auditPage } from '.
 import { deploymentStatus, deploymentsPage } from './deployments.mjs';
 import { reviewPublish, commitPublish, readSource, publishPage, publishScript } from './publish.mjs';
 import { analytics, analyticsPage } from './analytics.mjs';
-import { originalSeo, validateSeo, seoPreview, seoPage, seoScript } from './seo.mjs';
+import { originalSeo, validateSeo, seoPreview, seoScript } from './seo.mjs';
+import { checkSeoPage, readSeoWorkspace, seoPages, seoWorkspacePath, writeSeoWorkspace } from './seo-workspace.mjs';
+import { seoWorkspacePage, seoWorkspaceScript } from './seo-workspace-page.mjs';
 import { validateMedia, mediaScript, MAX_MEDIA_COUNT } from './media.mjs';
 import { manageMedia, mediaLibrary, mediaManagePath } from './media-library.mjs';
 import { mediaLibraryPage, mediaLibraryScript } from './media-library-page.mjs';
@@ -183,6 +185,25 @@ return {async fetch(req,env,ctx) {
       return response(429,'Too many requests',{'Retry-After':String(60-now%60)});
     }
     async function route(){
+    const workspaceSeo=seoWorkspacePath.exec(url.pathname);
+    if(workspaceSeo||url.pathname==='/admin/seo-workspace.js'){
+      if(rejectForeignSite)return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
+      const [,id,check]=workspaceSeo??[];
+      if(req.method==='GET'){
+        if(!workspaceSeo)return response(200,seoWorkspaceScript,{'Content-Type':'text/javascript; charset=utf-8'});
+        if(!id)return json(200,{pages:seoPages});
+        const data=check?await checkSeoPage(network,id):await readSeoWorkspace(sql,env.ADMIN_GOOGLE_SUB,id);
+        return data?json(200,data):json(404,{error:'Page not found.'});
+      }
+      if(req.method!=='POST'||!id||check)return response(405,'Method not allowed',{Allow:id&&!check?'GET, POST':'GET'});
+      if(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session))return response(403,'Invalid CSRF or origin');
+      let body;
+      try{body=await readBody(req);}catch{return json(400,{error:'Invalid metadata request.'});}
+      const result=await writeSeoWorkspace({sql,owner:env.ADMIN_GOOGLE_SUB,id,body,now});
+      return json(result.status,result.data??{error:result.error});
+    }
     const managedMedia=mediaManagePath.exec(url.pathname);
     if(managedMedia||['/api/media/library','/admin/media-library.js'].includes(url.pathname)){
       if(rejectForeignSite)return response(403,'Invalid origin');
@@ -536,7 +557,7 @@ return {async fetch(req,env,ctx) {
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
       if(req.method!==(action?'POST':'GET'))return response(405,'Method not allowed',{Allow:action?'POST':'GET'});
-      if(url.pathname==='/admin/seo')return response(200,seoPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      if(url.pathname==='/admin/seo')return response(200,seoWorkspacePage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' https://mustafa-shah-tech.github.io; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
       if(url.pathname==='/admin/seo.js')return response(200,seoScript,{'Content-Type':'text/javascript; charset=utf-8'});
       if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
       const row=await sql('SELECT payload,revision FROM seo_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();

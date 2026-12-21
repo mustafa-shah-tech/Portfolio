@@ -364,6 +364,24 @@ try{
   await page.getByText('Unused asset deleted.').waitFor();
   console.log('V2_MEDIA_LIBRARY_PASS');
  }finally{await library.close()}
+ const seo=await browser.newContext({viewport:{width:390,height:850},reducedMotion:'reduce'});
+ try{
+  await seo.addCookies([{name:'admin_session',value:token,url:origin,httpOnly:true,sameSite:'Lax'}]);
+  const page=await seo.newPage();
+  await page.goto(origin+'/admin/seo');
+  await page.getByRole('button',{name:'Save draft'}).waitFor();
+  await page.getByLabel('Page title',{exact:true}).fill('Fixture SEO title');
+  await page.getByLabel('Meta description',{exact:true}).fill('Fixture SEO description');
+  await page.getByRole('heading',{name:'Fixture SEO title'}).first().waitFor();
+  await page.getByRole('button',{name:'Save draft'}).click();
+  await page.getByText('Private metadata saved.').waitFor();
+  await page.reload();
+  await page.getByText('Private metadata draft loaded.').waitFor();
+  assert.equal(await page.getByLabel('Page title',{exact:true}).inputValue(),'Fixture SEO title');
+  await page.getByRole('button',{name:'Check live page'}).click();
+  await page.getByText('Live page unavailable (HTTP 503).').waitFor();
+  console.log('V2_SEO_WORKSPACE_PASS');
+ }finally{await seo.close()}
 }finally{
  await browser?.close();
  if(hostedServer)await new Promise(r=>hostedServer.close(r));
