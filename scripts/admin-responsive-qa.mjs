@@ -111,6 +111,7 @@ try{
    await page.getByRole('link',{name:'Open admin'}).click();
    await page.waitForURL(fixtureOrigin+'/admin');
    await page.locator('main').waitFor();
+   if(width===360)await page.getByRole('button',{name:'Open navigation'}).click();
    await page.getByRole('link',{name:'Account settings'}).click();
    await page.getByRole('heading',{name:'Account settings'}).waitFor();
    await page.getByRole('button',{name:'Initialize account'}).waitFor();
@@ -161,18 +162,47 @@ try{
     await page.getByRole('button',{name:'Sign in'}).click();
     await page.waitForURL(fixtureOrigin+'/admin');
    }else await page.goto(fixtureOrigin+'/admin');
+   await page.locator('.shell-account summary').click();
    await page.getByRole('button',{name:'Sign out',exact:true}).click();
    await page.waitForURL(fixtureOrigin+'/auth/login');
    console.log('HOSTED_LOGIN_FORM_PASS',width);
   }finally{await context.close()}
  }
 
- const routes=['/admin','/admin/projects','/admin/blog','/admin/profile','/admin/skills','/admin/history','/admin/certificates','/admin/contact','/admin/cv','/admin/media','/admin/seo','/admin/analytics','/admin/publish','/admin/deployments','/admin/audit'];
- for(const width of [320,390,768,1440]){
+ const routes=['/admin','/admin/projects','/admin/blog','/admin/profile','/admin/skills','/admin/history','/admin/certificates','/admin/contact','/admin/cv','/admin/media','/admin/seo','/admin/analytics','/admin/publish','/admin/deployments','/admin/audit','/admin/appearance'];
+ for(const width of [320,360,390,768,1024,1440,1920]){
   const context=await browser.newContext({viewport:{width,height:850},hasTouch:width<768,isMobile:width<768,reducedMotion:'reduce'});
   try{
    await context.addCookies([{name:'admin_session',value:token,url:origin,httpOnly:true,sameSite:'Lax'}]);
    const page=await context.newPage();
+   await page.goto(origin+'/admin');
+   assert.equal(await page.locator('html').getAttribute('data-admin-theme'),'dark');
+   if(width<760){
+    const open=page.getByRole('button',{name:'Open navigation'});
+    await open.click();
+    assert.ok(await page.getByRole('dialog',{name:'Portfolio Admin'}).isVisible());
+    await page.keyboard.press('Escape');
+    assert.ok(await open.evaluate(element=>element===document.activeElement));
+   }else{
+    await page.getByRole('button',{name:'Collapse sidebar'}).click();
+    await page.reload();
+    await page.getByRole('button',{name:'Expand sidebar'}).click();
+    assert.equal(await page.locator('html').getAttribute('data-admin-sidebar'),'expanded');
+   }
+   await page.keyboard.press('Control+k');
+   await page.getByRole('searchbox').fill('Khaata');
+   await page.getByRole('link',{name:'Khaata Project'}).waitFor();
+   await page.keyboard.press('ArrowDown');
+   await page.keyboard.press('Enter');
+   await page.waitForURL('**/admin/projects?entry=khaata');
+   await page.waitForFunction(()=>document.querySelector('#project').value==='khaata');
+   await page.goto(origin+'/admin/appearance');
+   await page.waitForFunction(()=>Boolean(document.documentElement.dataset.adminSidebar));
+   await page.locator('main').getByLabel('Color theme').selectOption('light');
+   await page.waitForFunction(()=>localStorage.getItem('portfolio-admin:theme')==='light');
+   await page.reload();
+   await page.waitForFunction(()=>document.documentElement.dataset.adminTheme==='light');
+   assert.equal(await page.locator('html').getAttribute('data-admin-theme'),'light');
    for(const route of routes){
     const response=await page.goto(origin+route,{waitUntil:'load'});
     assert.equal(response.status(),200,route);
@@ -190,6 +220,9 @@ try{
   try{
    await context.addCookies([{name:'admin_session',value:token,url:origin,httpOnly:true,sameSite:'Lax'}]);
    const page=await context.newPage();
+   await page.goto(origin+'/admin/appearance');
+   await page.waitForFunction(()=>Boolean(document.documentElement.dataset.adminSidebar));
+   await page.locator('main').getByLabel('Color theme').selectOption('system');
    for(const route of routes){
     assert.equal((await page.goto(origin+route)).status(),200,route);
     const colors=await page.evaluate(()=>{

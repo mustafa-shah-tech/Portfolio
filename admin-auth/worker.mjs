@@ -1,4 +1,6 @@
 import { responsiveHtml } from './responsive.mjs';
+import { appearancePage, wrapAdminPage, shellScript } from './shell.mjs';
+import { adminSearch } from './admin-search.mjs';
 import { auditAction, recordAudit, auditRows, allowMutation, auditPage } from './audit.mjs';
 import { deploymentStatus, deploymentsPage } from './deployments.mjs';
 import { reviewPublish, commitPublish, readSource, publishPage, publishScript } from './publish.mjs';
@@ -81,9 +83,23 @@ return {async fetch(req,env,ctx) {
   const hosted=env.ADMIN_MODE==='password';
   const publishCredential=(!hosted||env.ADMIN_PUBLISHING==='enabled')&&env.GITHUB_PUBLISH_TOKEN;
   const origin=hosted?hostedOrigin:localOrigin;
-  const response=(status,body='',headers={})=>renderResponse(status,body,{
-    ...(hosted&&url.origin===hostedOrigin?{'Strict-Transport-Security':'max-age=31536000'}:{}),...headers,
-  });
+  const shellOptions={hosted,audit:env.ADMIN_AUDIT==='enabled'};
+  const response=(status,body='',headers={})=>{
+    if(status===200&&typeof body==='string'&&headers['Content-Type']?.startsWith('text/html')&&
+      (url.pathname==='/admin'||url.pathname.startsWith('/admin/'))){
+      const wrapped=wrapAdminPage(body,url.pathname,shellOptions);
+      if(wrapped!==body){
+        body=wrapped;
+        const directives=headers['Content-Security-Policy'].split(';').map(value=>value.trim()).filter(Boolean);
+        if(!directives.some(value=>value.startsWith('script-src ')))directives.push("script-src 'self'");
+        if(!directives.some(value=>value.startsWith('connect-src ')))directives.push("connect-src 'self'");
+        headers={...headers,'Content-Security-Policy':directives.join('; ')};
+      }
+    }
+    return renderResponse(status,body,{
+      ...(hosted&&url.origin===hostedOrigin?{'Strict-Transport-Security':'max-age=31536000'}:{}),...headers,
+    });
+  };
   const redirect=origin+'/auth/callback';
   const foreignSite=['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site'));
   const sameOrigin=req=>req.headers.get('Origin')===origin&&!foreignSite;
@@ -159,6 +175,17 @@ return {async fetch(req,env,ctx) {
       return response(429,'Too many requests',{'Retry-After':String(60-now%60)});
     }
     async function route(){
+    if(['/admin/appearance','/admin/shell.js','/api/admin-search'].includes(url.pathname)){
+      if(rejectForeignSite)return response(403,'Invalid origin');
+      if(!await authorize())return response(401,'Unauthorized');
+      if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
+      if(url.pathname==='/admin/shell.js')return response(200,shellScript,{'Content-Type':'text/javascript; charset=utf-8'});
+      if(url.pathname==='/api/admin-search'){
+        const entries=await adminSearch(sql,env.ADMIN_GOOGLE_SUB,shellOptions);
+        return response(200,JSON.stringify({entries}),{'Content-Type':'application/json; charset=utf-8'});
+      }
+      return response(200,appearancePage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+    }
     if(hosted&&(url.pathname==='/'||url.pathname==='/auth/login')&&req.method==='GET'){
       return renderLogin(200,url.searchParams.get('session')==='expired'?'Sign in to continue. Your previous session may have expired.':'');
     }
