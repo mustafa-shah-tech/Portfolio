@@ -331,6 +331,17 @@ try{
   await page.getByRole('button',{name:'Add certificate',exact:true}).click();
   await page.getByLabel('Issuer verification URL',{exact:true}).waitFor();
   console.log('V2_PROFESSIONAL_EDITOR_PASS');
+  // Discard the unsaved certificate entry before leaving the editor.
+  page.once('dialog',dialog=>dialog.accept());
+  await page.goto(origin+'/admin/cv');
+  await page.getByRole('link',{name:'Print saved CV'}).click();
+  await page.getByRole('heading',{name:'Technical skills'}).waitFor();
+  await page.emulateMedia({media:'print'});
+  assert.ok(await page.getByRole('button',{name:'Print or save PDF'}).isHidden());
+  await page.emulateMedia({media:'screen'});
+  await page.goto(origin+'/admin/contact');
+  await page.getByRole('group',{name:'GitHub',exact:true}).getByLabel('Show publicly').waitFor();
+  console.log('V2_CV_CONTACT_EDITOR_PASS');
  }finally{await professional.close()}
 }finally{
  await browser?.close();

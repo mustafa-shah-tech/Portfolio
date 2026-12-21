@@ -5,13 +5,17 @@ const modules={
   skills:{title:'Skills',summary:'Manage skill groups and their project associations.',preview:'Skills preview'},
   history:{title:'Experience and education',summary:'Add dates and notes to your approved records.',preview:'Experience and education preview'},
   certificates:{title:'Certificates',summary:'Keep issuer evidence with each private certificate proposal.',preview:'Certificates preview'},
+  cv:{title:'CV and résumé',summary:'Draft the CV narrative and review it with the current shared portfolio records.',preview:'CV preview'},
+  contact:{title:'Contact and social links',summary:'Edit and reorder public contact channels. Use visibility controls to preview what would be shown.',preview:'Proposed public contact details'},
 };
 
 export function professionalPage(module) {
   const {title,summary,preview}=modules[module];
+  const actions=module==='cv'?'<div class="professional-actions"><a class="admin-button" href="/api/cv/print">Print saved CV</a>'+
+    '<a class="admin-button" href="/api/cv/export" download="cv-draft.json">Download draft data</a></div>':'';
   return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+
     escapeHtml(title)+'</title><style>'+css+'</style><main><h1>'+escapeHtml(title)+'</h1><p class="admin-muted">'+escapeHtml(summary)+
-    '</p><div id="professional-editor" data-module="'+module+'"><div class="professional-layout"><form id="professional-form"><div id="professional-fields"></div>'+
+    '</p>'+actions+'<div id="professional-editor" data-module="'+module+'"><div class="professional-layout"><form id="professional-form"><div id="professional-fields"></div>'+
     '<div class="professional-actions"><button id="professional-preview" type="button" disabled>Preview</button><button id="professional-save" type="submit" disabled>Save draft</button></div>'+
     '<p id="professional-status" role="status">Loading draft…</p></form><div class="admin-card professional-preview"><h2>'+escapeHtml(preview)+
     '</h2><p id="professional-preview-empty" class="admin-muted">Preview your draft before saving.</p><iframe id="professional-result" title="'+escapeHtml(preview)+
@@ -32,6 +36,7 @@ const css=`
 #professional-form :is(input:not([type=checkbox]),select,textarea){width:100%;min-width:0;margin:0}
 #professional-form label.professional-check{display:flex;align-items:center;gap:.5rem;min-height:44px}
 .professional-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}
+#professional-editor{margin-top:1rem}
 .professional-preview{position:sticky;top:5.3rem;padding:1rem}
 .professional-preview h2{margin-top:0;font-size:1.05rem}
 #professional-result{width:100%;min-height:360px;border:0;background:white}
@@ -199,7 +204,42 @@ export const professionalScript=String.raw`
     });
     add.id='professional-add';
   }
-  const render={profile:renderProfile,skills:renderSkills,history:renderHistory,certificates:renderCertificates};
+  function renderCv(){
+    const narrative=group('CV narrative draft');
+    area(narrative,draft,'summary','Professional summary',{rows:5,limit:600,required:true});
+    area(narrative,draft,'developmentNote','Development experience',{rows:5,limit:600,required:true});
+    fields.append(narrative);
+    const sources=group('Shared CV sections');
+    const links=node('div',undefined,'professional-actions');
+    for(const [title,path] of [['Profile','profile'],['Skills','skills'],['Projects','projects'],['Experience and education','history'],['Certificates','certificates'],['Contact','contact']]){
+      const link=node('a',title,'admin-button');
+      link.href='/admin/'+path;
+      links.append(link);
+    }
+    sources.append(links);fields.append(sources);
+  }
+  function renderContact(){
+    const names={email:'Email',location:'Location',whatsapp:'WhatsApp',github:'GitHub',linkedin:'LinkedIn',wechat:'WeChat',discord:'Discord',x:'X',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok'};
+    const container=node('div',undefined,'professional-fields');
+    const draw=()=>replaceItems(container,draft,(channel,index)=>{
+      const row=group(names[channel.id]||channel.id);
+      const type=channel.id==='email'?'email':channel.id==='location'?'text':'url';
+      area(row,channel,'value',type==='url'?'Profile URL':names[channel.id],{type,limit:type==='email'?254:2048,required:true});
+      check(row,channel,'visible','Show publicly');
+      const actions=node('div',undefined,'professional-actions');
+      const move=offset=>{
+        const target=index+offset;
+        [draft[index],draft[target]]=[draft[target],draft[index]];
+        onEdit();draw();container.children[target].querySelector('input').focus();
+      };
+      button(actions,'Move up',()=>move(-1),index===0);
+      button(actions,'Move down',()=>move(1),index===draft.length-1);
+      row.append(actions);
+      return row;
+    },'No supported contact channels.');
+    draw();fields.append(container);
+  }
+  const render={profile:renderProfile,skills:renderSkills,history:renderHistory,certificates:renderCertificates,cv:renderCv,contact:renderContact};
   function lock(value){
     busy=value;
     q('preview').disabled=q('save').disabled=value;

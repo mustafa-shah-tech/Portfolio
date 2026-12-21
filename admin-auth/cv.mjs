@@ -1,5 +1,7 @@
-import { resume } from '../src/data/profile.ts';
-import { escapeHtml } from './projects.mjs';
+import { education, experience, resume } from '../src/data/profile.ts';
+import { siteMetadata } from '../src/data/site.ts';
+import { certificates } from '../src/data/certificates.ts';
+import { escapeHtml, findProject } from './projects.mjs';
 export const originalCv={summary:resume.summary,developmentNote:resume.developmentNote};
 export function validateCv(v){
  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==2||!Object.hasOwn(v,'summary')||!Object.hasOwn(v,'developmentNote'))throw Error('Only CV narrative fields are editable');
@@ -11,8 +13,37 @@ export function validateCv(v){
  }
  return out;
 }
-export function cvPreview(v){return '<article><h1>CV narrative draft</h1><p>Professional summary</p><p>'+escapeHtml(v.summary)+'</p><p>Development experience</p><p>'+escapeHtml(v.developmentNote)+'</p><p>Generate PDFs locally to verify actual pagination and links. Approved identity, education, experience and project records remain unchanged.</p></article>';}
-export function cvPage(){return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>CV drafts</title><style>body{font:16px/1.5 system-ui;background:#0d1623;color:#edf4ff;max-width:900px;margin:auto;padding:1rem}label,textarea,button{display:block;margin:.7rem 0}textarea{width:95%;height:20rem}iframe{width:100%;min-height:300px;background:white}a{color:#91baff}</style><main><a href="/admin">Overview</a><h1>CV drafts</h1><p>Edit narrative JSON only. Save locally, then export the current saved draft and run the documented Python command to generate verified PDFs outside the repository.</p><label for="cv">CV narrative JSON</label><textarea id="cv"></textarea><button id="preview">Validate and preview text</button><button id="save">Save local draft</button><p><a href="/api/cv/export" download="cv-draft.json">Download saved draft JSON</a></p><p role="status" id="status"></p><iframe id="result" sandbox="" title="CV text preview"></iframe></main><script src="/admin/cv.js"></script></html>';}
+const pair=(label,detail)=>'<li><strong>'+escapeHtml(label)+'</strong> · '+escapeHtml(detail)+'</li>';
+const section=(title,body)=>'<section><h2>'+escapeHtml(title)+'</h2>'+body+'</section>';
+const list=items=>'<ul>'+items.join('')+'</ul>';
+const experienceItems=Object.values(experience).map(item=>pair(item.title,item.duration));
+const projects=Array.from(new Set([...resume.projectSlugs,...resume.extendedProjectSlugs])).map(findProject).filter(Boolean);
+
+export function cvPreview(v,contact=[]){
+ const details=contact.filter(item=>item.visible).map(item=>{
+  if(item.id==='location')return '<li>'+escapeHtml(item.value)+'</li>';
+  const url=item.id==='email'?'mailto:'+item.value:item.value;
+  return '<li><a href="'+escapeHtml(url)+'">'+escapeHtml(item.id==='email'?item.value:item.id)+'</a></li>';
+ });
+ return '<article><header><h1>'+escapeHtml(siteMetadata.name)+'</h1><p>'+escapeHtml(siteMetadata.jobTitle)+'</p></header>'+
+  (details.length?section('Contact and links',list(details)):'')+
+  section('Professional summary','<p>'+escapeHtml(v.summary)+'</p>')+
+  section('Experience','<p>'+escapeHtml(v.developmentNote)+'</p>'+list(experienceItems))+
+  section('Technical skills',list(resume.skills.map(item=>pair(item.title,item.technologies.join(', ')))))+
+  section('Projects',list(projects.map(item=>pair(item.name,item.description))))+
+  section('Education',list(education.map(item=>pair(item.title,item.status))))+
+  (certificates.length?section('Certificates',list(certificates.map(item=>pair(item.title,item.issuer)))):'')+'</article>';
+}
+
+export function cvPrintPage(cv,contact){
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Print CV</title>'+
+  '<style>body{margin:0;padding:1.5rem;font:16px/1.5 system-ui}main{max-width:48rem;margin:auto}h1,h2{line-height:1.2}section{margin-block:1.2rem}li{margin-block:.25rem}.cv-print-actions{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:1.5rem}'+
+  '@media print{html body{background:white;color:black;font-size:10pt;padding:0}html body section{background:white;border:0}html body a{color:black}h2{break-after:avoid}li{break-inside:avoid}.cv-print-actions{display:none}}@page{margin:0.55in}</style>'+
+  '<main><div class="cv-print-actions"><a href="/admin/cv">Back to CV drafts</a><button type="button" id="print-cv">Print or save PDF</button></div>'+
+  cvPreview(cv,contact)+'</main><script src="/admin/cv-print.js" defer></script></html>';
+}
+
+export const cvPrintScript="document.getElementById('print-cv').addEventListener('click',()=>window.print());";
 export const cvScript=`const q=id=>document.getElementById(id);let revision=0,csrf='';
 function disable(v){q('preview').disabled=q('save').disabled=v;}
 async function api(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(body)});if(!r.ok)throw Error('Request failed: '+r.status+' '+(await r.text()).slice(0,180));return r.json();}

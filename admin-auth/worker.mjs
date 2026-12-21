@@ -7,8 +7,8 @@ import { reviewPublish, commitPublish, readSource, publishPage, publishScript } 
 import { analytics, analyticsPage } from './analytics.mjs';
 import { originalSeo, validateSeo, seoPreview, seoPage, seoScript } from './seo.mjs';
 import { validateMedia, mediaPage, mediaScript, MAX_MEDIA_COUNT } from './media.mjs';
-import { originalCv, validateCv, cvPreview, cvPage, cvScript } from './cv.mjs';
-import { originalContact, validateContact, restoreContactDraft, contactPreview, contactPage, contactScript } from './contact.mjs';
+import { originalCv, validateCv, cvPreview, cvPrintPage, cvPrintScript, cvScript } from './cv.mjs';
+import { originalContact, validateContact, restoreContactDraft, contactPreview, contactScript } from './contact.mjs';
 import { approvedCertificates, originalCertificates, validateCertificates, certificatesPreview, certificatesScript } from './certificates.mjs';
 import { originalHistory, validateHistory, historyPreview, historyScript } from './history.mjs';
 import { projectRefs, originalSkills, validateSkills, skillsPreview, skillsScript } from './skills.mjs';
@@ -484,18 +484,25 @@ return {async fetch(req,env,ctx) {
       const saved=await sql('INSERT INTO media_drafts(subject,id,name,width,height,size,sha,bytes,created) SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM media_drafts WHERE subject=?) < ? ON CONFLICT(subject,sha) DO NOTHING RETURNING id',env.ADMIN_GOOGLE_SUB,id,file.name,file.width,file.height,file.size,file.sha,file.bytes.buffer,now,env.ADMIN_GOOGLE_SUB,MAX_MEDIA_COUNT).first();
       return saved?json(201,{id,name:file.name,width:file.width,height:file.height,size:file.size,sha:file.sha}):response(409,'Duplicate file or storage quota reached');
     }
-    if(['/admin/cv','/admin/cv.js','/api/cv','/api/cv/preview','/api/cv/draft','/api/cv/export'].includes(url.pathname)){
+    if(['/admin/cv','/admin/cv.js','/admin/cv-print.js','/api/cv','/api/cv/preview','/api/cv/draft','/api/cv/export','/api/cv/print'].includes(url.pathname)){
       if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
       if(req.method!==(action?'POST':'GET'))return response(405,'Method not allowed',{Allow:action?'POST':'GET'});
-      if(url.pathname==='/admin/cv')return response(200,cvPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      if(url.pathname==='/admin/cv')return response(200,professionalPage('cv'),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
       if(url.pathname==='/admin/cv.js')return response(200,cvScript,{'Content-Type':'text/javascript; charset=utf-8'});
+      if(url.pathname==='/admin/cv-print.js')return response(200,cvPrintScript,{'Content-Type':'text/javascript; charset=utf-8'});
       if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
       const row=await sql('SELECT payload,revision FROM cv_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();
       const revision=row?.revision??0;
       if(url.pathname==='/api/cv/export')return row?response(200,JSON.stringify(validateCv(JSON.parse(row.payload))),{'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="cv-draft.json"'}):response(404,'Save a draft first');
+      if(url.pathname==='/api/cv/print'){
+        const contact=await sql('SELECT payload FROM contact_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();
+        const channels=contact?restoreContactDraft(JSON.parse(contact.payload)):originalContact;
+        const cv=row?validateCv(JSON.parse(row.payload)):originalCv;
+        return response(200,cvPrintPage(cv,channels),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      }
       if(!action)return json(200,{cv:row?validateCv(JSON.parse(row.payload)):originalCv,revision});
       let body,cv;
       try{body=await readBody(req);if(!body||Object.keys(body).length!==2||!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Invalid revision or request');cv=validateCv(body.cv);}catch(e){return json(400,{error:e.message});}
@@ -535,7 +542,7 @@ return {async fetch(req,env,ctx) {
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
       if(req.method!==(action?'POST':'GET'))return response(405,'Method not allowed',{Allow:action?'POST':'GET'});
-      if(url.pathname==='/admin/contact')return response(200,contactPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      if(url.pathname==='/admin/contact')return response(200,professionalPage('contact'),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
       if(url.pathname==='/admin/contact.js')return response(200,contactScript,{'Content-Type':'text/javascript; charset=utf-8'});
       if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
       const row=await sql('SELECT payload,revision FROM contact_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();

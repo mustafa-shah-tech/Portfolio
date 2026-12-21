@@ -8,6 +8,8 @@ In **Projects**, use **Create project** or select a curated project, then previe
 
 Before releasing the article workspace, verify a fresh private export and apply `0020_article_revisions.sql`. The migration adds optional draft metadata, backfills the current revision for existing article drafts, and records future draft revisions automatically. In **Articles**, edit the Markdown and metadata, preview, then save. A restored revision becomes a new private draft revision. Archived entries can be restored from the visibility filter. Scheduled publication is deferred.
 
+In **CV and résumé**, edit the narrative and use **Print saved CV** to open the private printable document. The printable view uses the approved portfolio sections and omits channels marked hidden in the saved contact draft. The browser can save the document as PDF. The existing **Download draft data** action supplies the narrative for the documented PDF generator.
+
 ## Hosted password sign-in
 
 The hosted Worker uses `wrangler.hosted.jsonc` and the existing `portfolio-admin` D1 database. The local OAuth configuration below is only for loopback development. The hosted password hash remains a Worker secret during the login repair.
