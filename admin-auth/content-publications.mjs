@@ -24,14 +24,20 @@ const adapters={
   projects:{table:'project_drafts',key:'slug',project(value,slug){
     const base=findProject(slug);
     const workspace=value.workspace;
-    if(!base||value.slug!==slug||workspace?.lifecycle==='archived'||workspace?.lifecycle==='removed')throw Error('Only active curated project drafts support reviewed publishing.');
+    if(value.slug!==slug||workspace?.lifecycle==='archived'||workspace?.lifecycle==='removed')throw Error('Restore the project draft before publishing.');
     if(workspace?.images?.length||workspace?.featuredImage)throw Error('Project images need a public asset review before publication.');
     const patch=Object.fromEntries(projectEditableFields.flatMap(key=>{
       if(Object.hasOwn(value,key))return [[key,value[key]]];
       return optionalProjectFields.includes(key)?[[key,null]]:[];
     }));
     if(Array.isArray(patch.features)&&!patch.features.length)throw Error('Add a project highlight before publication.');
-    validateDraft(base,patch);
+    const project=validateDraft(base??{slug},patch);
+    if(!base){
+      for(const key of ['name','category','description','mark','status','context','architecture','decision','limitations','contribution']){
+        if(!project[key])throw Error('Complete the project case study before publishing.');
+      }
+      if(!project.stack?.length||!project.features?.length)throw Error('Complete the technology and highlights fields before publishing.');
+    }
     const order=workspace?.order;
     if(order!==undefined&&(!Number.isSafeInteger(order)||order<0||order>10000))throw Error('Invalid project display order.');
     return {...patch,...(order===undefined?{}:{order})};
@@ -55,7 +61,7 @@ function selection(targets){
     const {module}=target;
     const page=target.page??'';
     const valid=module==='seo'?seoPages.some(item=>item.id===page):
-      module==='projects'?Boolean(findProject(page)):page==='';
+      module==='projects'?typeof page==='string'&&page.length<=80&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page):page==='';
     if(!valid)throw Error('Invalid publication page.');
     const key=module+':'+page;
     if(seen.has(key))throw Error('Choose each draft once.');

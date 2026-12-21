@@ -17,6 +17,9 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
   db.prepare('INSERT INTO project_drafts VALUES (?,?,?,1,100)').run(owner,project.slug,JSON.stringify({
     ...project,name:'Fixture project title',workspace:{lifecycle:'active',order:1,images:[]},
   }));
+  db.prepare('INSERT INTO project_drafts VALUES (?,?,?,1,100)').run(owner,'fixture-new-route',JSON.stringify({
+    ...project,slug:'fixture-new-route',name:'Fixture new route',repo:'owner-private-repo',workspace:{lifecycle:'active',order:9,images:[]},
+  }));
   db.prepare('INSERT INTO profile_drafts VALUES(?,?,1,100)').run(owner,JSON.stringify({...originalProfile,intro:'Fixture biography',summary:'Private CV text'}));
   db.prepare('INSERT INTO seo_page_drafts VALUES(?,?,?,1,100)').run(owner,'home',JSON.stringify({
     title:'Fixture SEO',description:'Fixture description',socialTitle:'',socialDescription:'',socialImage:'',imageAlt:'',index:true,sitemap:true,
@@ -55,7 +58,7 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
     assert.fail('Unexpected GitHub route '+path);
   };
   const context={sql,network,credential:'fixture',owner,digest,now:101};
-  const body={targets:[{module:'profile'},{module:'seo',page:'home'},{module:'projects',page:project.slug}]};
+  const body={targets:[{module:'profile'},{module:'seo',page:'home'},{module:'projects',page:project.slug},{module:'projects',page:'fixture-new-route'}]};
   const first='1'.repeat(64),second='2'.repeat(64),third='3'.repeat(64);
   await assert.rejects(contentReview({...context,id:first,body:{targets:[{module:'workflow'}]}}),/Unsupported/);
   const reviewed=await contentReview({...context,id:first,body});
@@ -63,6 +66,8 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
   assert.equal(JSON.parse(reviewed.after).profile.intro,'Fixture biography');
   assert.equal(JSON.parse(reviewed.after).projects[project.slug].name,'Fixture project title');
   assert.ok(!Object.hasOwn(JSON.parse(reviewed.after).projects[project.slug],'slug'));
+  assert.equal(JSON.parse(reviewed.after).projects['fixture-new-route'].name,'Fixture new route');
+  assert.doesNotMatch(reviewed.after,/owner-private-repo/);
   assert.doesNotMatch(reviewed.after,/Private CV text/);
   assert.equal((await contentSubmit({...context,body:{id:first,approved:false}})).status,400);
   db.exec('UPDATE profile_drafts SET revision=2');

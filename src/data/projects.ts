@@ -330,7 +330,12 @@ const curatedProjects: readonly Project[] = [
   },
 ];
 
-export const projects: readonly Project[] = curatedProjects
+const curatedSlugs = new Set(curatedProjects.map(project => project.slug));
+const addedProjects = Object.entries(projectOverrides)
+  .filter(([slug]) => !curatedSlugs.has(slug))
+  .map(([slug, fields]) => ({ ...fields, slug, repo: slug, sourceAvailable: false }) as Project);
+
+export const projects: readonly Project[] = [...curatedProjects, ...addedProjects]
   .map((project, index) => {
     const override = projectOverrides[project.slug];
     if (!override) return { project, order: index, index };

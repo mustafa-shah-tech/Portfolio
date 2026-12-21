@@ -10,7 +10,7 @@ export function contentPublishingPanel(enabled){
     '<fieldset><legend>Saved drafts</legend><label><input type="checkbox" name="content-target" value="profile"> About biography</label>'+
     '<label><input type="checkbox" name="content-target" value="skills"> Skills</label>'+
     '<label><input type="checkbox" name="content-target" value="certificates"> Certificates</label>'+
-    '<label>Existing public projects <select id="content-projects" multiple size="4">'+projects+'</select></label>'+
+    '<label>Project drafts <select id="content-projects" multiple size="4">'+projects+'</select></label>'+
     '<label>SEO pages <select id="content-seo" multiple size="4">'+options+'</select></label></fieldset>'+
     '<button type="button" id="content-review" disabled>Review selected drafts</button>'+
     '<details id="content-diff" hidden><summary>Exact repository changes</summary><p id="content-path"></p><h3>Before</h3><pre id="content-before"></pre><h3>After</h3><pre id="content-after"></pre></details>'+
@@ -106,6 +106,13 @@ export const contentPublishingScript=String.raw`
     finally{clear();busy=false;controls();await history();}
   };
   history();
+  fetch('/api/project-workspace').then(async response=>{
+    if(!response.ok)return;
+    const {projects}=await response.json();
+    const select=q('projects');
+    const selected=new Set(Array.from(select.selectedOptions,option=>option.value));
+    select.replaceChildren(...projects.filter(item=>item.state==='draft').map(item=>new Option(item.name+(item.published?'':' · New project'),item.slug,false,selected.has(item.slug))));
+  }).catch(()=>{});
   if(enabled)fetch('/auth/session').then(response=>{
     if(!response.ok)throw Error('Sign in again to review drafts.');
     csrf=response.headers.get('X-CSRF-Token')||'';
