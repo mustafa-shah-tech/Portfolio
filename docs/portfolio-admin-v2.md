@@ -1,0 +1,48 @@
+# Portfolio Admin V2
+
+## Phase 01 baseline
+
+The December 21, 2026 baseline is [`d14a88a`](https://github.com/mustafa-shah-tech/Portfolio/commit/d14a88a310e83c5ee0d44386c6112cb05e09ed72). Cloudflare served admin version `53412b3d-b6ad-4e3f-8701-6c6a63e8f15a` at 100%. The live sign-in page and both public homes returned HTTP 200, and signed-out Account Settings API returned 401 with `Cache-Control: no-store`. The owner confirmed the live dashboard and initialized Account Settings. Both public homes reported the established GitHub Pages canonical.
+
+The baseline suite passed 141 tests. Astro type checking reported zero errors and five existing hints. [Baseline CI](https://github.com/mustafa-shah-tech/Portfolio/actions?query=sha%3Ad14a88a310e83c5ee0d44386c6112cb05e09ed72) and both public builds passed. Production SQL was exported outside the repository and restored in memory. Integrity and foreign-key checks passed and all 23 application tables matched the local migration columns through 0019. The backup contains private data and should stay in the owner's local backup directory.
+
+## Architecture and module inventory
+
+Keep server-rendered pages in the existing Worker with shared markup, locally served CSS and small scripts for interactive controls. Add reusable components as screens use them. Keep the public Astro build on its existing paths and canonical URLs. Keep existing route protections, request shapes, editor scripts and preview sanitization during the UI migration.
+
+| Module | Baseline |
+| --- | --- |
+| Authentication and account | Live owner sign-in, scrypt, session and initialized account confirmed. Legacy Worker secret present. Optional Google sign-in and email recovery require configuration. |
+| Projects and blog | Existing curated entries, private revisions and validated previews. New entries, archive and general publication still need implementation. |
+| Profile, skills, history, certificates, contact, CV and SEO | Module-specific validation, private drafts and previews. Several editors take structured text. Published targets are mostly read-only from admin. |
+| Media | Private PNG uploads with signature, dimension and size validation. Current limit is 20 assets at 256 KiB each. Public asset publication needs review support. |
+| Publishing | Hosted two-field CV proposal, GitHub PR, state and rollback tested with fixtures. GitHub publishing credential absent on the Worker. A real publication requires owner approval. |
+| Deployment and analytics | GitHub workflow and public repository reads with unavailable states. Independent live Cloudflare deployment feed and website/search analytics require integration. |
+| Security audit | Owner-only activity with fixed event categories and bounded retention. Search and date controls still need work. |
+
+Cloudflare Workers Free has a 10 ms CPU allowance and 50 subrequests per invocation. D1 stores drafts and small private media. Use bounded reads, defer external calls from the dashboard and keep published assets within the existing static site path. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) [D1 export](https://developers.cloudflare.com/d1/best-practices/import-export-data/)
+
+### Backup and migration
+
+Use Wrangler with `admin-auth/wrangler.hosted.jsonc` and the existing authorized Cloudflare account. Export `portfolio-admin` with `d1 export --remote` to an access-controlled directory outside the repository. Run `node scripts/verify-admin-backup.mjs <private-export-path>` from the repository root. For a pending migration, verify against the deployed migration set first, then rehearse the new SQL against a separate local copy. Apply only verified missing migrations in production before the dependent Worker release. Worker rollback affects code independently of D1, so retain releases that understand the stored verifier and active schema.
+
+## Implementation tracker
+
+| Phase | Status | Checkpoint |
+| --- | --- | --- |
+| 01 Architecture, backups and baseline | Verified in production | Owner sign-in, public hosts, private backup restoration and schema comparison verified. |
+| 02 Design system | Not implemented | Shared tokens, controls and theme support. |
+| 03 Shell and navigation | Not implemented | Private navigation, responsive menu, search and preferences. |
+| 04 Dashboard | Not implemented | Operational metrics and quick actions from real sources. |
+| 05 Projects | Verified with local or browser fixtures | Existing project edits and previews only. |
+| 06 Articles | Verified with local or browser fixtures | Existing Markdown drafts only. |
+| 07 Profile and professional data | Verified with local or browser fixtures | Existing draft editors only. |
+| 08 CV and contact | Verified with local or browser fixtures | Existing drafts and CV export. |
+| 09 Media | Verified with local or browser fixtures | Existing private PNG library only. |
+| 10 SEO | Verified with local or browser fixtures | Existing draft fields and preview. |
+| 11 Universal publishing | Requires configuration | Two-field CV fixture coverage. Other adapters and production acceptance pending. |
+| 12 Live deployments | Requires configuration | Public GitHub feeds have fixture coverage. Direct Cloudflare feed pending. |
+| 13 Analytics | Requires configuration | GitHub repository totals have fixture coverage. Traffic and search sources pending. |
+| 14 Account and security | Verified in production | Existing account and sessions accepted. V2 UI, audit extensions and optional integrations pending. |
+| 15 Performance, accessibility and testing | Verified with local or browser fixtures | Baseline results recorded. V2 acceptance pending. |
+| 16 Release acceptance | Not implemented | Verify each V2 release and obtain owner approval for real publication. |

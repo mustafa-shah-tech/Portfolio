@@ -357,6 +357,8 @@ Task 100 technical completion verified: fix d61269752715d5e19392a29a49142a7119b4
 
 ## Hosted admin readiness checklist
 
+The [Portfolio Admin V2 implementation tracker](./portfolio-admin-v2.md) records the current admin baseline, release evidence and remaining CMS work.
+
 - [x] Reproduce the historical browser origin failure and verify the repaired native sign-in in desktop and mobile Chromium. Verify the live sign-in page serves a secure one-use challenge.
 - [x] Apply the verified login, owner, recovery, publication and audit schema changes after private production exports. Restore each export in isolated SQLite before applying the corresponding change.
 - [x] Verify single-owner setup, username and password changes, and session revocation with fixture credentials.
