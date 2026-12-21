@@ -22,8 +22,16 @@ function Invoke-RecoveryQuery($Statement, $Parameters) {
     $credential = $env:CLOUDFLARE_API_TOKEN
     if (-not $credential) {
         $cloudflareCli = Get-Command cf.cmd -ErrorAction Stop
-        & $cloudflareCli.Source accounts list 2>&1 | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'Cloudflare sign-in required.' }
+        $previousErrorAction = $ErrorActionPreference
+        try {
+            # cf writes successful pagination notices to stderr. Check its exit code.
+            $ErrorActionPreference = 'Continue'
+            & $cloudflareCli.Source accounts list *> $null
+            $refreshExitCode = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $previousErrorAction
+        }
+        if ($refreshExitCode -ne 0) { throw 'Cloudflare sign-in required.' }
         $profilePath = Join-Path $env:APPDATA 'xdg.config/cloudflare/config/default.json'
         $credential = (Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json).oauth_token
     }
