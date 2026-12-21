@@ -75,11 +75,17 @@ jobs:
               assert b'name="login_token"' in r.read()
               assert any(c.startswith('__Host-admin_login=') and '; Secure' in c and '; HttpOnly' in c
                          for c in r.headers.get_all('Set-Cookie', []))
-          for path in ['/auth/session', '/api/account', '/api/audit', '/api/deployments']:
+          for path in [
+              '/auth/session', '/api/account', '/api/audit', '/api/deployments',
+              '/api/admin-dashboard', '/api/admin-search', '/api/project-workspace',
+              '/api/article-workspace', '/api/media/library', '/api/seo-workspace',
+              '/api/content-publish/history', '/api/live-monitor', '/api/reporting',
+          ]:
               try:
                   open_url(admin + path).close()
                   raise AssertionError('Private route did not require login: ' + path)
               except urllib.error.HTTPError as e:
                   assert e.code == 401, (path, e.code)
+                  assert e.headers.get('Cache-Control') == 'no-store', path
           print('Verified hosted login form and signed-out private routes')
           PY

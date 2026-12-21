@@ -10,6 +10,8 @@ const origin='http://127.0.0.1:8787';
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const modules=['projects','blog','profile','skills','history','certificates','contact','cv','media','seo','analytics','publish','deployments','audit'];
 const drafts=['profile','skills','history','certificates','contact','cv','seo'];
+const v2Reads=['/api/admin-dashboard','/api/admin-search','/api/project-workspace','/api/article-workspace','/api/media/library','/api/seo-workspace','/api/content-publish/history','/api/live-monitor','/api/reporting','/admin/audit.js','/admin/shell.js'];
+const v2Writes=['/api/project-workspace/fixture','/api/article-workspace/fixture','/api/media/'+'a'.repeat(64)+'/manage','/api/seo-workspace/home'];
 function setup(t){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
  const dir=new URL('../admin-auth/migrations/',import.meta.url);
@@ -28,7 +30,7 @@ function setup(t){
 }
 test('all private admin modules reject missing, foreign, expired and duplicate sessions',async t=>{
  const {req,cookie,session,other,expired,networkCalls}=setup(t);
- const paths=['/admin','/api/overview','/auth/session','/api/cv/export',...modules.map(x=>'/admin/'+x),...modules.filter(x=>x!=='publish').map(x=>'/api/'+x)];
+ const paths=['/admin','/api/overview','/auth/session','/api/cv/export',...v2Reads,...modules.map(x=>'/admin/'+x),...modules.filter(x=>x!=='publish').map(x=>'/api/'+x)];
  for(const path of paths)for(const headers of [{},{Cookie:cookie(other)},{Cookie:cookie(expired)},{Cookie:cookie(session)+'; '+cookie(session)}]){
   const res=await req(path,'GET',headers);
   assert.equal(res.status,401,path);assert.equal(res.headers.get('cache-control'),'no-store',path);
@@ -38,7 +40,7 @@ test('all private admin modules reject missing, foreign, expired and duplicate s
 test('cross-module mutation requests fail closed without valid origin and session-bound CSRF',async t=>{
  const {req,headers,contentState,networkCalls}=setup(t);
  assert.ok(catalog.length&&blogSlugs.length);
- const paths=[...drafts.map(x=>'/api/'+x+'/draft'),'/api/projects/'+catalog[0].slug+'/draft','/api/blog/'+blogSlugs[0]+'/draft','/api/media','/api/publish/review','/api/publish/commit','/api/publish/rollback-review','/auth/logout','/auth/rotate'];
+ const paths=[...drafts.map(x=>'/api/'+x+'/draft'),...v2Writes,'/api/projects/'+catalog[0].slug+'/draft','/api/blog/'+blogSlugs[0]+'/draft','/api/media','/api/publish/review','/api/publish/commit','/api/publish/rollback-review','/auth/logout','/auth/rotate'];
  const before=contentState();
  for(const path of paths){
   for(const h of [{...headers,Origin:'https://example.invalid'},{...headers,Origin:'null'},{...headers,'X-CSRF-Token':'invalid'},{...headers,'Sec-Fetch-Site':'cross-site'}]){
@@ -65,7 +67,7 @@ test('authenticated pages retain private caching, anti-framing and content-type 
 test('invalid JSON mutations leave all draft and publication records unchanged',async t=>{
  const {req,headers,contentState}=setup(t);
  const before=contentState();
- for(const path of [...drafts.map(x=>'/api/'+x+'/draft'),'/api/projects/'+catalog[0].slug+'/draft','/api/blog/'+blogSlugs[0]+'/draft']){
+ for(const path of [...drafts.map(x=>'/api/'+x+'/draft'),...v2Writes,'/api/projects/'+catalog[0].slug+'/draft','/api/blog/'+blogSlugs[0]+'/draft']){
   const res=await req(path,'POST',headers,'{');
   assert.equal(res.status,400,path);
  }

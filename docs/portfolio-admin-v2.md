@@ -44,8 +44,8 @@ Use Wrangler with `admin-auth/wrangler.hosted.jsonc` and the existing authorized
 | 12 Live deployments | Requires configuration | Public HTTP, canonical and release checks, GitHub workflow details and cached deployment status verified with fixtures. Direct Worker deployment details require a read-only Cloudflare token. |
 | 13 Analytics | Requires configuration | GitHub repository and language metrics, date comparison, accessible tables and traffic CSV. Cloudflare Web Analytics uses a configured site and read-only token. Search Console and additional traffic dimensions remain. |
 | 14 Account and security | Verified with local or browser fixtures | Existing production account was accepted before V2. The updated responsive UI and audit filters, pagination and export passed browser fixtures. Live email recovery and owner OAuth require configuration. |
-| 15 Performance, accessibility and testing | Verified with local or browser fixtures | Baseline results recorded. V2 acceptance pending. |
-| 16 Release acceptance | Not implemented | Verify each V2 release and obtain owner approval for real publication. |
+| 15 Performance, accessibility and testing | Verified with local or browser fixtures | Seven-width Chromium coverage, theme/contrast and keyboard checks, expanded private endpoint and mutation regressions, Astro checks, public isolation builds and runtime dependency audit. Formal WCAG conformance remains unverified. |
+| 16 Release acceptance | Requires configuration | Verify the active Worker and signed-out smoke checks, then obtain owner browser acceptance and a real reversible publication. No paid resources have been provisioned. |
 
 ## Release evidence
 
@@ -64,3 +64,11 @@ Use Wrangler with `admin-auth/wrangler.hosted.jsonc` and the existing authorized
 | 11 | [`f2185d6`](https://github.com/mustafa-shah-tech/Portfolio/commit/f2185d6cdef5918209574c7d9bee3596a357fa75) | 151 tests and both public isolation builds passed. Production schema 0023 was verified. Multi-draft review, approval, rollback and live marker verification used fixtures. |
 | 12 | [`fd4c6f6`](https://github.com/mustafa-shah-tech/Portfolio/commit/fd4c6f695d8097c03f921df99abab7a023564b39) | Nine focused deployment and security tests passed. Both public production hosts returned HTTP 200 and served the same release marker. |
 | 13 | [`18c9541`](https://github.com/mustafa-shah-tech/Portfolio/commit/18c9541c0ff69b6dfa94270abfed224109601c29) | 153 tests passed. Analytics fixtures exercised two UTC periods, separate visits and page views, unconfigured data and repeat request caching. |
+| 14 | [`321c2f5`](https://github.com/mustafa-shah-tech/Portfolio/commit/321c2f5886962c0787f6bb9d67f3e9ede5544d59) | 153 tests passed. Chromium exercised the account UI, audit filters and private CSV download. |
+
+## Outstanding acceptance and next implementation
+
+- Obtain the owner's live V2 sign-in and Account Settings confirmation. Then verify both navigation layouts, the three theme choices and a harmless private draft and preview.
+- Complete reviewed publishing adapters for projects, articles, experience and education, contact and public media. Each adapter needs an allowlisted output, a draft-revision guard and a public-rendering fixture. Continue with the project adapter and verify a preserved published slug on both hosts.
+- Configure the least-privilege publishing credential before requesting explicit approval for a reversible publication. The exact change, GitHub merge, deployed release and public result each need verification.
+- Configure existing free monitoring, analytics, recovery email and Google accounts where the owner authorizes them. Verify live read-only reports without putting credentials into chat. Search Console requires an authorized property and integration.
