@@ -49,9 +49,6 @@ export function blogPreview(parsed){
  return '<pre>'+escapeHtml(block)+'</pre>';
  }).join('')+'</article>';
 }
-export function blogPage(){
- return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Blog drafts</title><style>body{font:16px/1.5 system-ui;background:#0d1623;color:#edf4ff;max-width:900px;margin:auto;padding:1rem}label,textarea,select,button{display:block;margin:.7rem 0}textarea{width:95%;height:26rem}iframe{width:100%;min-height:300px;background:white}a{color:#91baff}</style><main><a href="/admin">Overview</a><h1>Blog drafts</h1><p>Local Markdown drafts only. Published articles are unchanged.</p><label for="article">Article</label><select id="article"></select><label for="markdown">Markdown and frontmatter</label><textarea id="markdown" spellcheck="false"></textarea><button id="preview">Validate and preview</button><button id="save">Save local draft</button><p role="status" id="status"></p><iframe id="result" title="Safe article preview" sandbox=""></iframe></main><script src="/admin/blog.js"></script></html>';
-}
 export const blogScript=`const q=id=>document.getElementById(id);let csrf='',revision=0,loaded='',generation=0;
 async function api(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(body)});if(!r.ok)throw Error('Request failed: '+r.status+' '+(await r.text()).slice(0,180));return r.json();}
 const path=slug=>'/api/blog/'+encodeURIComponent(slug);

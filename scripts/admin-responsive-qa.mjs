@@ -288,6 +288,29 @@ try{
   await page.getByRole('button',{name:'Edit Fixture workspace project'}).waitFor();
   console.log('V2_PROJECT_EDITOR_PASS');
  }finally{await projects.close()}
+ const articles=await browser.newContext({viewport:{width:390,height:850},reducedMotion:'reduce'});
+ try{
+  await articles.addCookies([{name:'admin_session',value:token,url:origin,httpOnly:true,sameSite:'Lax'}]);
+  const page=await articles.newPage();
+  await page.goto(origin+'/admin/blog?create=1');
+  const editor=page.locator('#article-workspace');
+  for(const [field,value] of [
+   ['Title','Fixture workspace article'],['Category','Development'],['Description','Private article fixture'],
+   ['Tags (comma separated)','fixture, development'],['Markdown','## First heading\n\nDraft content'],
+  ])await editor.getByLabel(field,{exact:true}).fill(value);
+  await editor.getByRole('button',{name:'Preview',exact:true}).click();
+  await page.frameLocator('#article-preview-frame').getByRole('heading',{name:'First heading'}).waitFor();
+  await editor.getByRole('button',{name:'Save draft'}).click();
+  await editor.getByText('Private draft saved.').waitFor();
+  await page.goto(origin+'/admin/blog?entry=fixture-workspace-article');
+  await editor.getByRole('heading',{name:'Fixture workspace article'}).waitFor();
+  assert.equal(await editor.getByLabel('Markdown',{exact:true}).inputValue(),'## First heading\n\nDraft content');
+  const revisions=editor.locator('#article-revisions');
+  await revisions.selectOption('1');
+  await editor.locator('#article-historical').getByText('Draft content',{exact:false}).waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+  console.log('V2_ARTICLE_EDITOR_PASS');
+ }finally{await articles.close()}
 }finally{
  await browser?.close();
  if(hostedServer)await new Promise(r=>hostedServer.close(r));

@@ -59,7 +59,8 @@ const metrics = [
   ['Experience', 'experience', 'history'],
 ];
 const actions = [
-  ['Create project','/admin/projects?create=1','folder'], ['Edit profile','/admin/profile','user'], ['Add certificate draft','/admin/certificates','certificate'],
+  ['Create project','/admin/projects?create=1','folder'], ['Create article','/admin/blog?create=1','book'],
+  ['Edit profile','/admin/profile','user'], ['Add certificate draft','/admin/certificates','certificate'],
   ['Update CV','/admin/cv','file'], ['Add media','/admin/media','image'], ['Review drafts','#dash-drafts','folder'],
   ['Open portfolio','https://mustafa-shah-tech.github.io/Portfolio/','external'],
 ];

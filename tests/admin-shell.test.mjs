@@ -8,7 +8,7 @@ import { createWorker } from '../admin-auth/worker.mjs';
 test('shell, preferences and search are private and search uses owner-scoped titles only', async t => {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
-  for (const migration of ['0001_auth.sql', '0002_project_drafts.sql', '0003_blog_drafts.sql']) {
+  for (const migration of ['0001_auth.sql', '0002_project_drafts.sql', '0003_blog_drafts.sql', '0020_article_revisions.sql']) {
     db.exec(readFileSync(new URL('../admin-auth/migrations/' + migration, import.meta.url), 'utf8'));
   }
   const session = 'f'.repeat(64);

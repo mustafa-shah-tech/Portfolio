@@ -6,6 +6,8 @@ The dashboard renders curated counts from the portfolio source. It loads owner-s
 
 In **Projects**, use **Create project** or select a curated project, then preview and save the private draft. Use **Archived** to find drafts you want to restore. The workspace preserves published slugs. Removing an archived, never-published draft keeps a private tombstone to prevent stale forms from reusing its slug. The published portfolio still uses reviewed repository changes.
 
+Before releasing the article workspace, verify a fresh private export and apply `0020_article_revisions.sql`. The migration adds optional draft metadata, backfills the current revision for existing article drafts, and records future draft revisions automatically. In **Articles**, edit the Markdown and metadata, preview, then save. A restored revision becomes a new private draft revision. Archived entries can be restored from the visibility filter. Scheduled publication is deferred.
+
 ## Hosted password sign-in
 
 The hosted Worker uses `wrangler.hosted.jsonc` and the existing `portfolio-admin` D1 database. The local OAuth configuration below is only for loopback development. The hosted password hash remains a Worker secret during the login repair.

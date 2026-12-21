@@ -13,7 +13,9 @@ import { approvedCertificates, originalCertificates, validateCertificates, certi
 import { originalHistory, validateHistory, historyPreview, historyPage, historyScript } from './history.mjs';
 import { projectRefs, originalSkills, validateSkills, skillsPreview, skillsPage, skillsScript } from './skills.mjs';
 import { identity, originalProfile, validateProfile, profilePreview, profilePage, profileScript } from './profile.mjs';
-import { blogSlugs, originalBlog, validateMarkdown, blogPreview, blogPage, blogScript } from './blog.mjs';
+import { blogSlugs, originalBlog, validateMarkdown, blogPreview, blogScript } from './blog.mjs';
+import { articleRevisions, articleWorkspacePath, listArticles, readArticle, writeArticle } from './article-workspace.mjs';
+import { articleWorkspacePage, articleWorkspaceScript } from './article-workspace-page.mjs';
 import { catalog, findProject, validateDraft, readBody, editorScript } from './projects.mjs';
 import { listWorkspaceProjects, projectWorkspacePath, readWorkspaceProject, updateWorkspaceProject } from './project-workspace.mjs';
 import { workspaceProjectsPage, projectWorkspaceScript } from './project-workspace-page.mjs';
@@ -178,6 +180,29 @@ return {async fetch(req,env,ctx) {
       return response(429,'Too many requests',{'Retry-After':String(60-now%60)});
     }
     async function route(){
+    const workspaceArticle=articleWorkspacePath.exec(url.pathname);
+    if(workspaceArticle||url.pathname==='/admin/article-workspace.js'){
+      if(rejectForeignSite)return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
+      const [,slug,revisions,revision]=workspaceArticle??[];
+      if(req.method==='GET'){
+        if(!workspaceArticle)return response(200,articleWorkspaceScript,{'Content-Type':'text/javascript; charset=utf-8'});
+        if(!slug)return json(200,{articles:await listArticles(sql,env.ADMIN_GOOGLE_SUB)});
+        if(revisions){
+          const result=await articleRevisions(sql,env.ADMIN_GOOGLE_SUB,slug,Number(revision),Number(url.searchParams.get('before')));
+          return result?json(200,revision?result:{revisions:result}):json(404,{error:'Revision not found.'});
+        }
+        const record=await readArticle(sql,env.ADMIN_GOOGLE_SUB,slug);
+        return record?json(200,record):json(404,{error:'Article not found.'});
+      }
+      if(req.method!=='POST'||!slug||revisions)return response(405,'Method not allowed',{Allow:slug&&!revisions?'GET, POST':'GET'});
+      if(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session))return response(403,'Invalid CSRF or origin');
+      let body;
+      try{body=await readBody(req);}catch{return json(400,{error:'Invalid article request.'});}
+      const result=await writeArticle({sql,owner:env.ADMIN_GOOGLE_SUB,slug,body,now});
+      return json(result.status,result.data??{error:result.error});
+    }
     const workspaceProject=projectWorkspacePath.exec(url.pathname);
     if(workspaceProject||url.pathname==='/admin/project-workspace.js'){
       if(rejectForeignSite)return response(403,'Invalid origin');
@@ -618,7 +643,7 @@ return {async fetch(req,env,ctx) {
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       if(['/admin/blog','/admin/blog.js','/api/blog'].includes(url.pathname)){
         if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
-        if(url.pathname==='/admin/blog')return response(200,blogPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+        if(url.pathname==='/admin/blog')return response(200,articleWorkspacePage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
         if(url.pathname==='/admin/blog.js')return response(200,blogScript,{'Content-Type':'text/javascript; charset=utf-8'});
         return json(200,{slugs:blogSlugs});
       }
@@ -627,9 +652,10 @@ return {async fetch(req,env,ctx) {
       const [,slug,action]=match;
       if(req.method!==(action?'POST':'GET'))return response(405,'Method not allowed',{Allow:action?'POST':'GET'});
       if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
-      const row=await sql('SELECT markdown,revision FROM blog_drafts WHERE subject=? AND slug=?',env.ADMIN_GOOGLE_SUB,slug).first();
+      const row=await sql('SELECT * FROM blog_drafts WHERE subject=? AND slug=?',env.ADMIN_GOOGLE_SUB,slug).first();
       const revision=row?.revision??0;
       if(!action)return json(200,{markdown:row?.markdown??source,revision});
+      if(row?.workspace&&JSON.parse(row.workspace).lifecycle==='archived')return json(409,{error:'Restore this article before editing'});
       let body,parsed;
       try{body=await readBody(req);if(!body||!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Invalid revision');parsed=validateMarkdown(body.markdown);}catch(e){return json(400,{error:e.message});}
       if(body.revision!==revision)return json(409,{error:'Draft changed; reload'});

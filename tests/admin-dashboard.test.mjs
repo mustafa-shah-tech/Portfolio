@@ -20,7 +20,7 @@ test('dashboard aggregates owner-only drafts and verified publication records', 
   const projects = db.prepare("INSERT INTO project_drafts VALUES (?, ?, '{}', 1, ?)");
   for (let i = 0; i < 8; i++) projects.run(owner, 'draft-' + i, timestamp - i);
   projects.run('other', 'private-other-project', timestamp + 1);
-  db.prepare('INSERT INTO blog_drafts VALUES (?, ?, ?, 1, ?)').run(owner, 'article', 'Fixture body', timestamp - 30);
+  db.prepare('INSERT INTO blog_drafts(subject,slug,markdown,revision,updated) VALUES (?, ?, ?, 1, ?)').run(owner, 'article', 'Fixture body', timestamp - 30);
   db.prepare("INSERT INTO seo_drafts VALUES (?, '{}', 1, ?)").run(owner, timestamp - 40);
   const publication = db.prepare('INSERT INTO hosted_publications(id,subject,revision,kind,state,payload,created,verified) VALUES (?,?,?,?,?,?,?,?)');
   publication.run('verify-1', owner, 1, 'publish', 'submitted', '{}', timestamp - 50, timestamp - 5);
