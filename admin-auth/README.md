@@ -37,6 +37,16 @@ Save a CV draft, open **Reviewed publishing**, and inspect the exact changes. Ap
 
 Approval expires after five minutes and is tied to the saved draft revision and repository state. A stale review is rejected. A failed or unconfirmed request keeps the draft and stores the attempt. Check **Deployment records** before retrying an uncertain request. A rollback also requires an explicit review and opens a new pull request. The current main-branch file must still match the previously published content. Other editors retain their D1 draft workflows.
 
+## Production release and audit
+
+The hosted Worker’s **Security audit** page requires an active owner session. It records fixed action names, outcome codes and timestamps for processed sign-ins, account and credential changes, recovery, session changes, draft mutations, publishing and verified deployment outcomes. It retains the latest 500 events and displays the latest 100. Request bodies, credentials, login tokens, OAuth codes and recipient addresses are excluded. An audit write failure is reported in `X-Admin-Audit` without retrying the completed operation.
+
+For an existing hosted database, confirm the target binding and export D1 to a private directory outside the repository before applying schema changes. Restore the export to isolated SQLite and run `PRAGMA integrity_check`. Compare the exported schema to the migration files and apply the missing additive SQL in release order. The existing hosted database was initialized without a Wrangler migration ledger, so applying every migration to that database would conflict with its existing tables. The hosted Worker requires the audit schema (`0014_audit.sql`), login challenges, owner account, recovery and hosted-publication schema before this release is built or pushed to a watched branch.
+
+Verify GitHub Actions and use `wrangler deploy --config admin-auth/wrangler.hosted.jsonc --dry-run` to check the bundle. Deploy the verified commit with `--keep-vars`, `--tag` and `--message` so the version can be traced back to the source. Check the hosted sign-in page, signed-out access to private routes, and the public hosts. Confirm the existing owner credentials through a browser without placing them in source, logs or handoff notes. The 600,000-iteration native PBKDF2 operation was exercised in local Workerd and must also pass owner initialization on the hosted plan. Initialization derives the password record before writing it, so a failed derivation leaves the legacy login usable.
+
+For a code-only rollback, select a known Worker version that supports the deployed account schema. Keep additive D1 tables in place. For a data incident, inspect the verified private export or the D1 Time Travel bookmark in a separate recovery environment before restoring production data. D1 data requires a separate restore from the Worker version.
+
 ## Local admin authentication (Task 73)
 
 Isolated from the public Astro build and existing Wrangler config. Never deploy this worker or expose the loopback port through a tunnel. No R2 or remote D1.

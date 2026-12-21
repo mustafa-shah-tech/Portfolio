@@ -13,9 +13,9 @@ import { projectRefs, originalSkills, validateSkills, skillsPreview, skillsPage,
 import { identity, originalProfile, validateProfile, profilePreview, profilePage, profileScript } from './profile.mjs';
 import { blogSlugs, originalBlog, validateMarkdown, blogPreview, blogPage, blogScript } from './blog.mjs';
 import { catalog, findProject, validateDraft, readBody, projectPage, editorScript } from './projects.mjs';
-import { overview, overviewPage } from './overview.mjs';
+import { overview, overviewPage, overviewScript } from './overview.mjs';
 import { ownerId, legacyOwner, readOwner, normalizedUsername, matchesPassword, allowAccountAttempt, listOwnerSessions, updateOwner, accountPage, accountScript } from './account.mjs';
-import { recoveryActions, recoveryAvailable, requestRecoveryEmail, sendPasswordReset, redeemRecovery, recoveryPage, recoveryScript } from './recovery.mjs';
+import { recoveryActions, recoveryAvailable, requestRecoveryEmail, sendPasswordReset, redeemRecovery, recoveryPage, recoveryScript, notifyCredentialChange } from './recovery.mjs';
 import { googleSettings, googleCookie, googleLifetime, startGoogle, completeGoogle } from './hosted-google.mjs';
 import { reviewHostedPublish, submitHostedPublish, hostedPublicationStatus } from './hosted-publish.mjs';
 const localOrigin = 'http://127.0.0.1:8787';
@@ -67,7 +67,7 @@ function cookie(req,name) {
   const values = (req.headers.get('Cookie') || '').split(';').map(x=>x.trim()).filter(x=>x.startsWith(name+'='));
   return values.length===1 ? values[0].slice(name.length+1) : '';
 }
-function response(status,body='',headers={}) {
+function renderResponse(status,body='',headers={}) {
   if(typeof body==='string'&&headers['Content-Type']?.startsWith('text/html'))body=responsiveHtml(body);
   return new Response(body,{status,headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",'Content-Type':'text/plain; charset=utf-8',...headers}});
 }
@@ -77,6 +77,9 @@ return {async fetch(req,env,ctx) {
   const hosted=env.ADMIN_MODE==='password';
   const publishCredential=(!hosted||env.ADMIN_PUBLISHING==='enabled')&&env.GITHUB_PUBLISH_TOKEN;
   const origin=hosted?hostedOrigin:localOrigin;
+  const response=(status,body='',headers={})=>renderResponse(status,body,{
+    ...(hosted&&url.origin===hostedOrigin?{'Strict-Transport-Security':'max-age=31536000'}:{}),...headers,
+  });
   const redirect=origin+'/auth/callback';
   const foreignSite=['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site'));
   const sameOrigin=req=>req.headers.get('Origin')===origin&&!foreignSite;
@@ -135,15 +138,15 @@ return {async fetch(req,env,ctx) {
       return result;
     }
     if(hosted&&adminNavigation&&!await authorize())return response(303,'',{Location:'/auth/login?session=expired'});
-    // Hosted schema migration is deliberately deferred; local auditing is mandatory.
-    const auditEnabled=!hosted&&env.ADMIN_AUDIT==='enabled';
+    const auditEnabled=env.ADMIN_AUDIT==='enabled';
     const action=auditAction(req.method,url.pathname);
     const callback=!hosted&&req.method==='GET'&&url.pathname==='/auth/callback';
+    let publicAudit=null,ownerAction=null;
     if(['/admin/audit','/api/audit'].includes(url.pathname)){
       if(rejectForeignSite)return response(403,'Invalid origin');
       if(!await authorize())return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
-      if(!auditEnabled)return response(503,'Audit unavailable in hosted mode');
+      if(!auditEnabled)return response(503,'Audit unavailable');
       const rows=await auditRows(env.DB,env.ADMIN_GOOGLE_SUB);
       return url.pathname==='/api/audit'?response(200,JSON.stringify({events:rows}),{'Content-Type':'application/json; charset=utf-8'}):response(200,auditPage(rows),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
@@ -171,6 +174,7 @@ return {async fetch(req,env,ctx) {
       const form=new URLSearchParams(body),password=form.get('password')||'',username=form.get('username')||'';
       if(form.getAll('username').length!==1||form.getAll('password').length!==1||!username||username.length>80||!password||password.length>256||form.getAll('login_token').length>1)return response(400,'Invalid request');
       if(!await consumeFormChallenge('login',form.get('login_token')))return renderLogin(403,'This sign-in form has expired. Try again.');
+      publicAudit='login';
       if(!await allowAccountAttempt(sql,digest,req,'sign-in',now))return response(429,'Too many attempts; retry later',{'Retry-After':String(900-now%900)});
       const owner=await credentials();
       if(!owner)return response(503,'Admin setup required');
@@ -189,6 +193,7 @@ return {async fetch(req,env,ctx) {
         return response(302,'',{Location:start.location,'Set-Cookie':setCookie(googleCookie,start.state,googleLifetime)});
       }
       const result=await completeGoogle({settings:google,sql,digest,network,params:url.searchParams,browserState:cookie(req,googleCookie),now});
+      if(result.attempted)publicAudit='google:callback';
       const signedIn=result.status===303?await startHostedSession(result.version):null;
       const callbackResult=signedIn||response(result.status===303?409:result.status,'Google sign-in could not be completed. Open the sign-in page and try again.');
       callbackResult.headers.append('Set-Cookie',setCookie(googleCookie,'',0));
@@ -210,6 +215,7 @@ return {async fetch(req,env,ctx) {
       if(!body||Object.keys(body).length!==fields.length||!fields.every(field=>typeof body[field]==='string'&&body[field].length<=256))return json(400,{message:'Invalid recovery request.'});
       if(!await consumeFormChallenge(kind,body.challenge))return json(403,{message:'This form expired. Reload the recovery page to try again.'});
       const permitted=await allowAccountAttempt(sql,digest,req,kind,now);
+      if(permitted)publicAudit='recovery:'+recoveryAction;
       if(recoveryAction==='forgot'){
         if(permitted){
           const deliver=async()=>sendPasswordReset({sql,digest,random,env,origin,owner:await credentials(),now},body.email);
@@ -247,6 +253,7 @@ return {async fetch(req,env,ctx) {
       if(!Object.hasOwn(accountFields,action))return json(400,{message:'Unknown account action.'});
       const fields=['action','currentPassword',...accountFields[action]];
       if(Object.keys(body).length!==fields.length||!fields.every(field=>typeof body[field]==='string')||body.currentPassword.length>256)return json(400,{message:'Invalid request.'});
+      ownerAction='account:'+action;
       if(!await allowAccountAttempt(sql,digest,req,'account-settings',now))return json(429,{message:'Too many attempts. Try again later.'},{'Retry-After':String(900-now%900)});
       const owner=await credentials();
       if(!owner)return json(503,{message:'Account credentials unavailable.'});
@@ -260,6 +267,10 @@ return {async fetch(req,env,ctx) {
         }catch{return json(503,{message:'Could not send the verification email.'});}
       }
       const result=await updateOwner({sql,digest,auth,account:owner,body,now});
+      if(result.signIn&&mailEnabled&&owner.recovery_verified){
+        const notification=notifyCredentialChange(env,owner.recovery_email,action).catch(()=>{});
+        if(ctx?.waitUntil)ctx.waitUntil(notification);else await notification;
+      }
       return json(result.status,{message:result.message,signIn:result.signIn===true},result.signIn?{'Set-Cookie':setCookie(sessionName,'',0)}:{});
     }
     if(hosted&&url.pathname.startsWith('/auth/')&&!['/auth/session','/auth/logout','/auth/rotate'].includes(url.pathname))return response(404,'Not found');
@@ -318,6 +329,7 @@ return {async fetch(req,env,ctx) {
         let review;
         try{
           const rollback=url.pathname.endsWith('/rollback-review');
+          if(hosted)ownerAction=rollback?'publication:rollback-review':'publication:review';
           if(hosted){
             const previous=rollback?await sql("SELECT id,pull_request,payload FROM hosted_publications WHERE subject=? AND kind='publish' AND state='submitted' ORDER BY created DESC,rowid DESC LIMIT 1",subject).first():null;
             if(rollback&&!previous)return response(404,'No recorded publication');
@@ -342,6 +354,7 @@ return {async fetch(req,env,ctx) {
       try{
         const review=JSON.parse(row.payload);
         if(hosted){
+          ownerAction=review.kind==='rollback'?'publication:rollback':'publication:submit';
           const result=await submitHostedPublish({sql,network,credential:publishCredential,subject,id:body.id,revision:draft.revision,review,now});
           return json(result.status,result);
         }
@@ -355,7 +368,8 @@ return {async fetch(req,env,ctx) {
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
       const data=await deploymentStatus(network);
-      if(hosted)data.publication=await hostedPublicationStatus({sql,network,credential:publishCredential,subject:ownerId,now});
+      if(hosted)data.publication=await hostedPublicationStatus({sql,network,credential:publishCredential,subject:ownerId,now,
+        audit:auditEnabled?(event,status)=>recordAudit(env.DB,ownerId,event,status,now):null});
       return url.pathname==='/api/deployments'?response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'}):response(200,deploymentsPage(data),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
     if(['/admin/analytics','/api/analytics'].includes(url.pathname)){
@@ -605,13 +619,20 @@ return {async fetch(req,env,ctx) {
         await sql('UPDATE project_drafts SET payload=?,revision=revision+1,updated=? WHERE subject=? AND slug=? AND revision=? RETURNING revision',JSON.stringify(project),now,env.ADMIN_GOOGLE_SUB,base.slug,revision).first();
       return saved?json(200,{project,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
+    if(hosted&&url.pathname==='/admin/overview.js'){
+      if(rejectForeignSite)return response(403,'Invalid origin');
+      if(!await authorize())return response(401,'Unauthorized');
+      if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
+      return response(200,overviewScript,{'Content-Type':'text/javascript; charset=utf-8'});
+    }
     if(['/admin','/admin/','/api/overview'].includes(url.pathname)) {
       if(req.method!=='GET') return response(405,'Method not allowed',{Allow:'GET'});
       if(rejectForeignSite) return response(403,'Invalid origin');
       if(!await authorize()) return response(401,'Unauthorized');
       const data=await overview(network);
       if(url.pathname==='/api/overview') return response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
-      return response(200,overviewPage(data,auditEnabled,hosted),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      const scripts=hosted?" script-src 'self'; connect-src 'self';":'';
+      return response(200,overviewPage(data,auditEnabled,hosted),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none';"+scripts});
     }
     if(url.pathname==='/auth/session' && req.method==='GET') {
       const auth=await authorize();
@@ -635,10 +656,11 @@ return {async fetch(req,env,ctx) {
     return response(404,'Not found');
     }
     const result=await route();
-    if(auditEnabled&&((auditOwner&&action)||(callback&&result.status===303))){
+    const event=publicAudit||(callback&&result.status===303?'login':null)||(auditOwner&&(ownerAction||action));
+    if(auditEnabled&&event){
       // Audit after the operation: do not misrepresent an already committed mutation as failed.
       // A failed audit write is reported without logging request contents.
-      try{await recordAudit(env.DB,env.ADMIN_GOOGLE_SUB,callback?'login':action,result.status,now);}
+      try{await recordAudit(env.DB,env.ADMIN_GOOGLE_SUB,event,result.status,now);}
       catch{result.headers.set('X-Admin-Audit','unavailable');}
     }
     return result;

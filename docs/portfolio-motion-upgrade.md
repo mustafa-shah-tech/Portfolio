@@ -354,3 +354,15 @@ Task 100 interim verification: commit 164f4a54af02b1f65518cbc32756508f56918a19 p
 
 
 Task 100 technical completion verified: fix d61269752715d5e19392a29a49142a7119b43921 runs 50204849559, 50204849543, 50204849594, 50205000283 passed; documentation 45063ced2143683f99f38ef17770f840b544ee9f runs 50205767412, 50205767372, 50205767397, 50205970959 passed. All 26 jobs and 120 contact-channel checks per commit passed, including WeChat and Discord direct links, legacy draft compatibility and existing social animation/no-JS regressions. Keep Task 100 unchecked solely for genuine owner acceptance; Task 95 remains pending. Continue Task 101 independently.
+
+## Hosted admin readiness checklist
+
+- [x] Reproduce the historical browser origin failure and verify the repaired native sign-in in desktop and mobile Chromium. Verify the live sign-in page serves a secure one-use challenge.
+- [x] Apply the verified login, owner, recovery, publication and audit schema changes after private production exports. Restore each export in isolated SQLite before applying the corresponding change.
+- [x] Verify single-owner setup, username and password changes, and session revocation with fixture credentials.
+- [x] Verify recovery expiry and replay protection with a mock mail transport. Verify owner-only Google sign-in with signed fixture tokens.
+- [x] Exercise hosted dashboard and draft modules in Chromium and pass browser, deployment, production and local admin CI. [Module verification commit](https://github.com/mustafa-shah-tech/Portfolio/commit/fc0e222)
+- [x] Verify reviewed CV pull request creation, stale-write protection, rollback review and live-status handling with simulated GitHub and public responses. [Publishing commit](https://github.com/mustafa-shah-tech/Portfolio/commit/1a04f59)
+- [ ] Confirm that the existing owner can sign in and initialize the hosted account. Confirm authenticated access to production drafts and audit history.
+- [ ] Configure and verify live recovery delivery and the owner Google client as documented in `admin-auth/README.md`.
+- [ ] Configure a repository-scoped publishing credential and verify a real owner-approved publication through merge, deployment and public confirmation.

@@ -16,7 +16,7 @@ const token='a'.repeat(64),subject='qa-owner',origin='http://127.0.0.1:8787';
 db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),subject,Math.floor(Date.now()/1000)+3600);
 const DB={prepare(q){return{bind(...a){return{first:async()=>db.prepare(q).get(...a),all:async()=>({results:db.prepare(q).all(...a)}),run:async()=>db.prepare(q).run(...a)}}}}};
 const env={DB,ADMIN_AUDIT:'enabled',ADMIN_GOOGLE_SUB:subject,GOOGLE_CLIENT_ID:'fixture',GOOGLE_CLIENT_SECRET:'fixture'};
-const hostedRoutes=['projects','blog','profile','skills','history','certificates','contact','cv','media','seo','analytics','deployments'];
+const hostedRoutes=['projects','blog','profile','skills','history','certificates','contact','cv','media','seo','analytics','publish','deployments','audit'];
 const worker=createWorker(async()=>new Response('',{status:503}));
 const server=createServer(async(req,res)=>{
  try{
@@ -36,7 +36,7 @@ try{
  const password='Fixture +&=% password';
  const {pbkdf2Sync}=await import('node:crypto');
  const salt=Buffer.alloc(16,7);
- const hostedEnv={DB,ADMIN_MODE:'password',ADMIN_GOOGLE_SUB:'portfolio-owner',
+ const hostedEnv={DB,ADMIN_MODE:'password',ADMIN_AUDIT:'enabled',ADMIN_GOOGLE_SUB:'portfolio-owner',
  ADMIN_PASSWORD_HASH:salt.toString('hex')+':'+pbkdf2Sync(password,salt,100000,32,'sha256').toString('hex')};
  const submissions=[];
  let fixtureOrigin;
@@ -120,6 +120,42 @@ try{
     assert.ok(await page.locator('main').isVisible(),module);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),module+' horizontal overflow');
    }
+   if(width===1440){
+    const messages=[];
+    hostedEnv.RECOVERY_MAILER={fetch:async(_url,init)=>{
+     messages.push(JSON.parse(init.body));
+     return new Response('',{status:200});
+    }};
+    await page.goto(fixtureOrigin+'/admin/account');
+    const emailForm=page.locator('form[data-action="recovery-email"]');
+    await emailForm.getByLabel('New recovery email').fill('fixture@example.com');
+    await emailForm.getByLabel('Current password').fill(password);
+    await emailForm.getByRole('button',{name:'Send verification email'}).click();
+    await page.getByText('Check the new address for a verification email.').waitFor();
+    const verification=messages[0].text.match(/\/auth\/recovery\/verify#[a-f0-9]{64}/)[0];
+    await page.goto(fixtureOrigin+verification);
+    await page.getByRole('button',{name:'Verify email'}).click();
+    await page.getByText('Recovery address verified. Sign in to continue.').waitFor();
+    await page.getByRole('link',{name:'Sign in'}).click();
+    await page.getByRole('link',{name:'Forgot your password?'}).click();
+    await page.getByLabel('Recovery email').fill('fixture@example.com');
+    await page.getByRole('button',{name:'Send reset link'}).click();
+    await page.getByText('If the address is verified, a reset link will be sent.').waitFor();
+    const reset=messages[1].text.match(/\/auth\/recovery\/reset#[a-f0-9]{64}/)[0];
+    await page.goto(fixtureOrigin+reset);
+    const newPassword='fixture replacement credential - unique';
+    await page.getByLabel('New password',{exact:true}).fill(newPassword);
+    await page.getByLabel('Confirm new password',{exact:true}).fill(newPassword);
+    await page.getByRole('button',{name:'Reset password'}).click();
+    await page.getByText('Password reset. Sign in with your new password.').waitFor();
+    await page.getByRole('link',{name:'Sign in'}).click();
+    await page.getByLabel('Username',{exact:true}).fill('admin');
+    await page.getByLabel('Password',{exact:true}).fill(newPassword);
+    await page.getByRole('button',{name:'Sign in'}).click();
+    await page.waitForURL(fixtureOrigin+'/admin');
+   }else await page.goto(fixtureOrigin+'/admin');
+   await page.getByRole('button',{name:'Sign out',exact:true}).click();
+   await page.waitForURL(fixtureOrigin+'/auth/login');
    console.log('HOSTED_LOGIN_FORM_PASS',width);
   }finally{await context.close()}
  }

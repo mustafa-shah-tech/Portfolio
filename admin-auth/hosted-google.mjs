@@ -59,9 +59,9 @@ export async function completeGoogle({settings,sql,digest,network,params,browser
     const response=await network(tokenEndpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),body:new URLSearchParams({
       client_id:settings.clientId,client_secret:settings.secret,code,code_verifier:flow.verifier,redirect_uri:settings.redirect,grant_type:'authorization_code',
     })});
-    if(!response.ok)return {status:401};
+    if(!response.ok)return {status:401,attempted:true};
     const credentials=await response.json();
-    if(!await verifiedIdentity(network,credentials.id_token,settings,flow.nonce,now))return {status:403};
-    return {status:303,version:flow.version};
-  }catch{return {status:503};}
+    if(!await verifiedIdentity(network,credentials.id_token,settings,flow.nonce,now))return {status:403,attempted:true};
+    return {status:303,version:flow.version,attempted:true};
+  }catch{return {status:503,attempted:true};}
 }

@@ -25,6 +25,11 @@ async function mail(env,to,subject,text) {
   if(!response.ok)throw Error('Recovery delivery failed');
 }
 
+export async function notifyCredentialChange(env,email,action) {
+  const changed=action==='username'?'username':action==='password'?'password':null;
+  if(changed)await mail(env,email,'Portfolio admin account updated',`The ${changed} for your portfolio admin account changed.`);
+}
+
 async function issue({sql,random,digest,env,origin,owner,now},purpose,email) {
   const token=random(),key=await digest(`portfolio-recovery:${purpose}:${token}`);
   const expiry=now+(purpose==='verify'?1800:900);

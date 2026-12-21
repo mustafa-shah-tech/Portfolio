@@ -95,13 +95,20 @@ async function publicContentStatus(network,expected) {
   })));
 }
 
-export async function hostedPublicationStatus({sql,network,credential,subject,now}) {
+export async function hostedPublicationStatus({sql,network,credential,subject,now,audit}) {
   const row=await sql('SELECT * FROM hosted_publications WHERE subject=? ORDER BY created DESC,rowid DESC LIMIT 1',subject).first();
   if(!row)return null;
   const prior=await sql('SELECT pull_request,verified_sha,verified FROM hosted_publications WHERE subject=? AND id<>? AND verified IS NOT NULL ORDER BY verified DESC LIMIT 1',subject,row.id).first();
   const branch=branchFor(row.id);
   const result={state:row.state,created:row.created,branchUrl:repositoryUrl+'/tree/'+branch,verified:row.verified||null,
     previous:prior?{commit:prior.verified_sha,verified:prior.verified,pullRequestUrl:repositoryUrl+'/pull/'+prior.pull_request}:null};
+  async function noteOutcome(value,event,status){
+    if(!audit)return;
+    const claimed=await sql('UPDATE hosted_publications SET outcome=? WHERE id=? AND subject=? AND COALESCE(outcome,\'\')<>? RETURNING id',value,row.id,subject,value).first();
+    if(!claimed)return;
+    try{await audit(event,status);}
+    catch{await sql('UPDATE hosted_publications SET outcome=NULL WHERE id=? AND subject=? AND outcome=?',row.id,subject,value).run();}
+  }
   if(!credential)return result;
   try {
     let pull;
@@ -124,6 +131,7 @@ export async function hostedPublicationStatus({sql,network,credential,subject,no
     const workflow=runs.workflow_runs?.find(run=>run.head_sha===result.commit&&run.head_branch===(pull.merged?'main':branch)&&Number.isSafeInteger(run.id)&&run.id>0);
     result.workflow=workflow?briefWorkflow(workflow):null;
     if(workflow?.status==='completed'&&workflow.conclusion!=='success'){
+      if(pull.merged)await noteOutcome('failed:'+workflow.id,'deployment:failed',502);
       const jobs=await github(network,credential,'/actions/runs/'+workflow.id+'/jobs?per_page=50');
       result.workflow.failedJobs=Array.isArray(jobs.jobs)?jobs.jobs.filter(job=>job.conclusion==='failure'||job.conclusion==='timed_out')
         .map(job=>({name:String(job.name).slice(0,150),conclusion:job.conclusion})):[];
@@ -134,6 +142,7 @@ export async function hostedPublicationStatus({sql,network,credential,subject,no
         result.public=await publicContentStatus(network,review.expected);
         if(Object.values(result.public).every(status=>status==='verified')){
           await sql('UPDATE hosted_publications SET verified=COALESCE(verified,?),verified_sha=? WHERE id=? AND subject=?',now,pull.mergedSha,row.id,subject).run();
+          await noteOutcome('verified:'+pull.mergedSha,'deployment:verified',200);
           result.verified=row.verified||now;
         }
       }

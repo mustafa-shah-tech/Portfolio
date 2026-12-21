@@ -9,7 +9,7 @@ const password='fixture-only-long-password-123';
 const salt='ab'.repeat(16);
 function setup(network=async()=>{throw Error('External access forbidden in test');}){
  const db=new DatabaseSync(':memory:');
- for(const f of ['0001_auth.sql','0015_login_challenges.sql','0016_owner_account.sql','0017_recovery.sql'])db.exec(readFileSync(new URL('../admin-auth/migrations/'+f,import.meta.url),'utf8'));
+ for(const f of ['0001_auth.sql','0014_audit.sql','0015_login_challenges.sql','0016_owner_account.sql','0017_recovery.sql'])db.exec(readFileSync(new URL('../admin-auth/migrations/'+f,import.meta.url),'utf8'));
  const env={ADMIN_MODE:'password',ADMIN_GOOGLE_SUB:'portfolio-owner',ADMIN_PASSWORD_HASH:salt+':'+pbkdf2Sync(password,Buffer.from(salt,'hex'),100000,32,'sha256').toString('hex'),DB:{prepare(q){return{bind(...a){return{first:async()=>db.prepare(q).get(...a),run:async()=>db.prepare(q).run(...a),all:async()=>({results:db.prepare(q).all(...a)})}}}}}};
  const worker=createWorker(network);
  const request=(path,init={})=>worker.fetch(new Request(origin+path,init),env);
@@ -253,4 +253,24 @@ test('hosted Google sign-in requires PKCE, signed claims and the provisioned own
  assert.equal((await request('/auth/session',{headers:{Cookie:sessionCookie(success)}})).status,200);
  assert.equal((await request(path,{headers:{Cookie}})).status,400);
  assert.equal(exchangeCount,6);
+});
+
+test('hosted audit records login and account outcomes without storing credentials or session data',async()=>{
+ const {env,db,request,login,sessionCookie,accountRequest}=setup();
+ env.ADMIN_AUDIT='enabled';
+ assert.equal((await request('/api/audit')).status,401);
+ assert.equal((await login('invalid-fixture-password')).status,401);
+ const session=sessionCookie(await login());
+ const sessionHeaders={Cookie:session};
+ assert.equal((await accountRequest(session,{action:'initialize',currentPassword:password})).status,200);
+ const result=await request('/api/audit',{headers:sessionHeaders});
+ assert.equal(result.status,200);
+ assert.equal(result.headers.get('Cache-Control'),'no-store');
+ assert.equal(result.headers.get('Strict-Transport-Security'),'max-age=31536000');
+ const raw=await result.text();
+ const {events}=JSON.parse(raw);
+ assert.deepEqual(events.map(({action,status})=>[action,status]),[['account:initialize',200],['login',303],['login',401]]);
+ for(const value of [password,'invalid-fixture-password',session,env.ADMIN_PASSWORD_HASH])assert.ok(!raw.includes(value));
+ assert.equal((await request('/api/audit',{method:'POST',headers:sessionHeaders})).status,405);
+ assert.equal(db.prepare('SELECT COUNT(*) AS count FROM audit_events').get().count,3);
 });

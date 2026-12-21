@@ -1,12 +1,19 @@
 const groups=new Set(['projects','blog','profile','skills','history','certificates','contact','cv','media','seo','publish']);
+const authEvents=new Set([
+ 'login','logout','rotate','google:callback','account','account:initialize','account:username','account:password',
+ 'account:revoke','account:signout-all','account:recovery-email','recovery:forgot','recovery:verify','recovery:reset',
+ 'publication:review','publication:submit','publication:rollback-review','publication:rollback',
+ 'deployment:failed','deployment:verified',
+]);
 export function auditAction(method,path){
  if(method!=='POST')return null;
  if(['/auth/login','/auth/logout','/auth/rotate'].includes(path))return path.slice(6);
+ if(path==='/api/account')return 'account';
  const parts=path.split('/');
  return parts[1]==='api'&&groups.has(parts[2])?'mutation:'+parts[2]:null;
 }
 export async function recordAudit(db,subject,action,status,now){
- if(!['login','logout','rotate',...Array.from(groups,x=>'mutation:'+x)].includes(action)||!Number.isInteger(status)||status<200||status>599)throw Error('Invalid audit event');
+ if(typeof action!=='string'||(!authEvents.has(action)&&!(action.startsWith('mutation:')&&groups.has(action.slice(9))))||!Number.isInteger(status)||status<200||status>599)throw Error('Invalid audit event');
  // Fixed categories only: never persist URLs, request headers, bodies or exception messages.
  await db.prepare('INSERT INTO audit_events(subject,action,status,created) VALUES(?,?,?,?)').bind(subject,action,status,now).run();
  await db.prepare('DELETE FROM audit_events WHERE subject=? AND id NOT IN (SELECT id FROM audit_events WHERE subject=? ORDER BY id DESC LIMIT 500)').bind(subject,subject).run();
