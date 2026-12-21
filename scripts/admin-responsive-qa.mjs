@@ -21,43 +21,78 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(8787,'127.0.0.1',resolve)});
 let browser;
+let hostedServer;
 try{
  browser=await chromium.launch();
 
- // Hosted login: native browser form submission against the actual Worker,
- // intercepted locally so no production credentials or database are used.
+ // Use a loopback server so the browser follows real redirects and handles cookies.
  const hostedOrigin='https://portfolio-admin.musstafashah.workers.dev';
  const password='Fixture +&=% password';
  const {pbkdf2Sync}=await import('node:crypto');
  const salt=Buffer.alloc(16,7);
  const hostedEnv={DB,ADMIN_MODE:'password',ADMIN_GOOGLE_SUB:'portfolio-owner',
  ADMIN_PASSWORD_HASH:salt.toString('hex')+':'+pbkdf2Sync(password,salt,100000,32,'sha256').toString('hex')};
+ const submissions=[];
+ let fixtureOrigin;
+ hostedServer=createServer(async(req,res)=>{
+  try{
+   const headers=new Headers(req.headers);
+   const source=headers.get('Origin'),referrer=headers.get('Referer');
+   if(source===fixtureOrigin)headers.set('Origin',hostedOrigin);
+   if(referrer?.startsWith(fixtureOrigin+'/'))headers.set('Referer',hostedOrigin+referrer.slice(fixtureOrigin.length));
+   const body=req.method==='POST'?await new Response(req).text():undefined;
+   const response=await worker.fetch(new Request(hostedOrigin+req.url,{method:req.method,headers,body}),hostedEnv);
+   if(req.method==='POST'){
+    const fields=new URLSearchParams(body);
+    submissions.push({status:response.status,origin:source,referrer,site:headers.get('Sec-Fetch-Site'),credentialsMatch:fields.get('username')==='admin'&&fields.get('password')===password});
+   }
+   const outgoing=Object.fromEntries(response.headers);
+   if(new URL(req.url,fixtureOrigin).searchParams.has('legacy-policy'))outgoing['referrer-policy']='no-referrer';
+   const cookies=response.headers.getSetCookie();
+   if(cookies.length)outgoing['set-cookie']=cookies;
+   res.writeHead(response.status,outgoing);
+   res.end(Buffer.from(await response.arrayBuffer()));
+  }catch{res.writeHead(500);res.end();}
+ });
+ await new Promise((resolve,reject)=>{hostedServer.once('error',reject);hostedServer.listen(0,'127.0.0.1',resolve)});
+ fixtureOrigin='http://127.0.0.1:'+hostedServer.address().port;
  for(const width of [360,1440]){
   const context=await browser.newContext({viewport:{width,height:800},isMobile:width===360,hasTouch:width===360});
   try{
-   let status,submitted=false;
-   await context.route(hostedOrigin+'/**',async route=>{
-    const req=route.request();
-    const headers=await req.allHeaders();
-    const body=req.postDataBuffer();
-    const response=await worker.fetch(new Request(req.url(),{method:req.method(),headers,...(body?{body}:{})}),hostedEnv);
-    if(req.method()==='POST'){
-     submitted=true;status=response.status;
-     assert.equal(new URLSearchParams(body.toString()).get('username'),'admin');
-     assert.equal(new URLSearchParams(body.toString()).get('password'),password);
-     // Stop at the redirect; cookie and dashboard tests are separate.
-     await route.fulfill({status:200,body:'Login response captured'});
-    }else await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
-   });
+   submissions.length=0;
+   const external='https://navigation.example/';
+   await context.route(external,route=>route.fulfill({contentType:'text/html',body:`<a href="${fixtureOrigin}/admin">Open admin</a>`}));
    const page=await context.newPage();
-   await page.goto(hostedOrigin+'/');
+   await page.goto(fixtureOrigin+'/?legacy-policy');
+   await page.locator('[name=password]').fill(password);
+   await page.getByRole('button',{name:'Sign in'}).click();
+   await page.getByText('Invalid origin').waitFor();
+   assert.equal(submissions[0].status,403);
+   assert.equal(submissions[0].origin,'null');
+   assert.equal(submissions[0].referrer,null);
+
+   await page.goto(external);
+   await page.getByRole('link',{name:'Open admin'}).click();
+   await page.waitForURL(fixtureOrigin+'/auth/login?session=expired');
+   await page.getByRole('alert').waitFor();
+   await page.reload();
    assert.equal(await page.locator('[name=username]').inputValue(),'admin');
    assert.equal(await page.locator('[name=username]').getAttribute('readonly'),'');
    await page.locator('[name=password]').fill(password);
    await page.getByRole('button',{name:'Sign in'}).click();
-   await page.getByText('Login response captured').waitFor();
-   assert.ok(submitted);
-   assert.equal(status,303);
+   await page.waitForURL(fixtureOrigin+'/admin');
+   await page.locator('main').waitFor();
+   assert.equal(submissions[1].status,303);
+   assert.equal(submissions[1].origin,fixtureOrigin);
+   assert.equal(submissions[1].referrer,fixtureOrigin+'/auth/login?session=expired');
+   assert.equal(submissions[1].site,'same-origin');
+   assert.ok(submissions.every(submission=>submission.credentialsMatch));
+   const sessionCookie=(await context.cookies(fixtureOrigin)).find(c=>c.name==='__Host-admin_session');
+   assert.ok(sessionCookie?.httpOnly&&sessionCookie.secure);
+   await page.goto(external);
+   await page.getByRole('link',{name:'Open admin'}).click();
+   await page.waitForURL(fixtureOrigin+'/admin');
+   await page.locator('main').waitFor();
    console.log('HOSTED_LOGIN_FORM_PASS',width);
   }finally{await context.close()}
  }
@@ -116,4 +151,9 @@ try{
    console.log('TASK93_PASS',colorScheme,routes.length);
   }finally{await context.close()}
  }
-}finally{await browser?.close();await new Promise(r=>server.close(r));db.close()}
+}finally{
+ await browser?.close();
+ if(hostedServer)await new Promise(r=>hostedServer.close(r));
+ await new Promise(r=>server.close(r));
+ db.close();
+}

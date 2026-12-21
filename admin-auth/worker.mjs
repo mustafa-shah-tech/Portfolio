@@ -22,6 +22,18 @@ const digest = async x => Array.from(await hash(x), n => n.toString(16).padStart
 const challenge = async x => btoa(String.fromCharCode(...await hash(x))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const token = /^[a-f0-9]{64}$/;
 const csrf = session => digest('portfolio-admin-csrf:v1:'+session);
+const loginLifetime = 300;
+const loginCookie = '__Host-admin_login';
+const loginDigest = (browser, challenge) => digest(`portfolio-admin-login:v1:${browser}:${challenge}`);
+const loginHeaders = {
+  'Content-Type':'text/html; charset=utf-8',
+  'Referrer-Policy':'same-origin',
+  'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  'Strict-Transport-Security':'max-age=31536000',
+};
+function loginPage(challenge, message) {
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portfolio Admin</title><style>body{background:#101927;color:#edf4ff;font:16px system-ui;padding:2rem}main{max-width:400px;margin:8vh auto}label,input,button{display:block;width:100%;box-sizing:border-box;margin:1rem 0}input,button{padding:14px;font:inherit;border-radius:8px}button{background:#a6c9ff;color:#102038;border:0}</style><main><h1>Portfolio Admin</h1>${message?`<p role="alert">${message}</p>`:''}<form method="post" action="/auth/login"><input type="hidden" name="login_token" value="${challenge}"><label>Username<input type="text" name="username" value="admin" readonly autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="80"></label><label>Password<input type="password" name="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="256"></label><button>Sign in</button></form></main></html>`;
+}
 function cookie(req,name) {
   const values = (req.headers.get('Cookie') || '').split(';').map(x=>x.trim()).filter(x=>x.startsWith(name+'='));
   return values.length===1 ? values[0].slice(name.length+1) : '';
@@ -36,7 +48,11 @@ return {async fetch(req,env) {
   const hosted=env.ADMIN_MODE==='password';
   const origin=hosted?hostedOrigin:localOrigin;
   const redirect=origin+'/auth/callback';
-  const sameOrigin=req=>req.headers.get('Origin')===origin&&!['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site'));
+  const foreignSite=['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site'));
+  const sameOrigin=req=>req.headers.get('Origin')===origin&&!foreignSite;
+  const documentNavigation=req.method==='GET'&&req.headers.get('Sec-Fetch-Mode')==='navigate'&&req.headers.get('Sec-Fetch-Dest')==='document';
+  const adminNavigation=documentNavigation&&(url.pathname==='/admin'||url.pathname.startsWith('/admin/'))&&!url.pathname.endsWith('.js');
+  const rejectForeignSite=foreignSite&&!adminNavigation;
   const sessionName=hosted?'__Host-admin_session':'admin_session';
   const setCookie=(name,value,age)=>name+'='+value+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age+(hosted?'; Secure':'');
   if(url.origin!==origin)return response(403,'Invalid host');
@@ -46,19 +62,30 @@ return {async fetch(req,env) {
   const now=Math.floor(Date.now()/1000);
   const sql=(q,...args)=>env.DB.prepare(q).bind(...args);
   try {
-    async function authorize() {
+    async function readSession() {
       const session=cookie(req,sessionName);
       if(!token.test(session)) return null;
       const key=await digest(session);
       const row=await sql('SELECT subject, expires FROM sessions WHERE digest = ? AND expires > ?',key,now).first();
       return row?.subject===env.ADMIN_GOOGLE_SUB ? {session,key,expires:row.expires} : null;
     }
+    let authorization;
+    const authorize=()=>authorization??=readSession();
+    async function renderLogin(status=200,message='') {
+      const previous=cookie(req,loginCookie);
+      const browser=token.test(previous)?previous:random();
+      const challenge=random();
+      await sql('DELETE FROM login_challenges WHERE expires <= ?',now).run();
+      await sql('INSERT INTO login_challenges VALUES (?, ?)',await loginDigest(browser,challenge),now+loginLifetime).run();
+      return response(status,loginPage(challenge,message),{...loginHeaders,'Set-Cookie':setCookie(loginCookie,browser,loginLifetime)});
+    }
+    if(hosted&&adminNavigation&&!await authorize())return response(303,'',{Location:'/auth/login?session=expired'});
     // Hosted schema migration is deliberately deferred; local auditing is mandatory.
     const auditEnabled=!hosted&&env.ADMIN_AUDIT==='enabled';
     const action=auditAction(req.method,url.pathname);
     const callback=!hosted&&req.method==='GET'&&url.pathname==='/auth/callback';
     if(['/admin/audit','/api/audit'].includes(url.pathname)){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       if(!await authorize())return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
       if(!auditEnabled)return response(503,'Audit unavailable in hosted mode');
@@ -71,16 +98,27 @@ return {async fetch(req,env) {
     }
     async function route(){
     if(hosted&&(url.pathname==='/'||url.pathname==='/auth/login')&&req.method==='GET'){
-      return response(200,'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portfolio Admin</title><style>body{background:#101927;color:#edf4ff;font:16px system-ui;padding:2rem}main{max-width:400px;margin:8vh auto}label,input,button{display:block;width:100%;box-sizing:border-box;margin:1rem 0}input,button{padding:14px;font:inherit;border-radius:8px}button{background:#a6c9ff;color:#102038;border:0}</style><main><h1>Portfolio Admin</h1><form method="post" action="/auth/login"><label>Username<input type="text" name="username" value="admin" readonly autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="80"></label><label>Password<input type="password" name="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="256"></label><button>Sign in</button></form></main></html>',{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",'Strict-Transport-Security':'max-age=31536000'});
+      return renderLogin(200,url.searchParams.get('session')==='expired'?'Sign in to continue. Your previous session may have expired.':'');
     }
     if(hosted&&url.pathname==='/auth/login'&&req.method==='POST'){
-      if(!sameOrigin(req))return response(403,'Invalid origin');
-      if(!(req.headers.get('Content-Type')||'').startsWith('application/x-www-form-urlencoded'))return response(415,'Invalid request');
+      const source=req.headers.get('Origin');
+      let referrerOrigin;
+      try{referrerOrigin=new URL(req.headers.get('Referer')).origin;}catch{}
+      if(foreignSite||(source===null?referrerOrigin!==origin:source!==origin))return response(403,'Invalid origin');
+      if((req.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase()!=='application/x-www-form-urlencoded')return response(415,'Invalid request');
       const reader=req.body?.getReader();if(!reader)return response(400,'Invalid request');
-      let bytes=0;const decoder=new TextDecoder();let body='';
-      for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>4096){await reader.cancel();return response(413,'Request too large');}body+=decoder.decode(value,{stream:true});}body+=decoder.decode();
-      const form=new URLSearchParams(body),password=form.get('password')||'';
-      if(form.getAll('username').length!==1||form.getAll('password').length!==1||password.length>256)return response(400,'Invalid request');
+      let bytes=0;const decoder=new TextDecoder('utf-8',{fatal:true});let body='';
+      try{
+        for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>4096){await reader.cancel();return response(413,'Request too large');}body+=decoder.decode(value,{stream:true});}
+        body+=decoder.decode();
+        decodeURIComponent(body);
+      }catch{return response(400,'Invalid request');}
+      const form=new URLSearchParams(body),password=form.get('password')||'',username=form.get('username')||'';
+      if(form.getAll('username').length!==1||form.getAll('password').length!==1||!username||username.length>80||!password||password.length>256||form.getAll('login_token').length>1)return response(400,'Invalid request');
+      const browser=cookie(req,loginCookie),challenge=form.get('login_token')||'';
+      if(!token.test(browser)||!token.test(challenge))return renderLogin(403,'This sign-in form has expired. Try again.');
+      const accepted=await sql('DELETE FROM login_challenges WHERE digest=? AND expires>? RETURNING expires',await loginDigest(browser,challenge),now).first();
+      if(!accepted)return renderLogin(403,'This sign-in form has expired. Try again.');
       const window=Math.floor(now/900);
       const attempt=await sql('INSERT INTO password_attempts(id,bucket,attempts) VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET attempts=CASE WHEN bucket=excluded.bucket THEN attempts+1 ELSE 1 END,bucket=excluded.bucket WHERE bucket<>excluded.bucket OR attempts<5 RETURNING attempts',window).first();
       if(!attempt)return response(429,'Too many attempts; retry later',{'Retry-After':String(900-now%900)});
@@ -88,16 +126,18 @@ return {async fetch(req,env) {
       const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
       const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(salt.match(/../g),x=>parseInt(x,16)),iterations:100000},key,256));
       let mismatch=0;for(let i=0;i<32;i++)mismatch|=bits[i]^parseInt(expected.slice(i*2,i*2+2),16);
-      if(mismatch||form.get('username')!=='admin')return response(401,'Invalid credentials');
+      if(mismatch||username!=='admin')return renderLogin(401,'Invalid username or password.');
       const session=random();await sql('DELETE FROM sessions WHERE expires <= ?',now).run();
       const old=cookie(req,sessionName);if(token.test(old))await sql('DELETE FROM sessions WHERE digest = ?',await digest(old)).run();
       await sql('INSERT INTO sessions VALUES (?, ?, ?)',await digest(session),env.ADMIN_GOOGLE_SUB,now+3600).run();
-      return response(303,'',{'Location':'/admin','Set-Cookie':setCookie(sessionName,session,3600),'Strict-Transport-Security':'max-age=31536000'});
+      const result=response(303,'',{'Location':'/admin','Set-Cookie':setCookie(sessionName,session,3600),'Strict-Transport-Security':'max-age=31536000'});
+      result.headers.append('Set-Cookie',setCookie(loginCookie,'',0));
+      return result;
     }
     if(hosted&&url.pathname.startsWith('/auth/')&&!['/auth/session','/auth/logout','/auth/rotate'].includes(url.pathname))return response(404,'Not found');
     if(hosted&&(url.pathname.startsWith('/api/publish/')||url.pathname.startsWith('/admin/publish')))return response(403,'Hosted publishing disabled');
     if(url.pathname==='/auth/login' && req.method==='GET') {
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site'))) return response(403,'Invalid origin');
+      if(rejectForeignSite) return response(403,'Invalid origin');
       const state=random(), verifier=random();
       await sql('DELETE FROM oauth_state WHERE expires <= ?',now).run();
       await sql('INSERT INTO oauth_state VALUES (?, ?, ?)',await digest(state),verifier,now+300).run();
@@ -129,13 +169,13 @@ return {async fetch(req,env) {
       return res;
     }
     if(['/admin/publish','/admin/publish.js'].includes(url.pathname)){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
       return url.pathname.endsWith('.js')?response(200,publishScript,{'Content-Type':'text/javascript; charset=utf-8'}):response(200,publishPage(Boolean(env.GITHUB_PUBLISH_TOKEN)),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
     if(['/api/publish/review','/api/publish/commit','/api/publish/rollback-review'].includes(url.pathname)){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       if(req.method!=='POST')return response(405,'Method not allowed');
       if(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session))return response(403,'Invalid CSRF or origin');
@@ -174,21 +214,21 @@ return {async fetch(req,env) {
       }catch{return response(409,'Publish not confirmed; inspect repository before retrying');}
     }
     if(['/admin/deployments','/api/deployments'].includes(url.pathname)){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
       const data=await deploymentStatus(network);
       return url.pathname==='/api/deployments'?response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'}):response(200,deploymentsPage(data),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
     if(['/admin/analytics','/api/analytics'].includes(url.pathname)){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
       const data=await analytics(network);
       return url.pathname==='/api/analytics'?response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'}):response(200,analyticsPage(data),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
     if(url.pathname==='/admin/media'||url.pathname==='/admin/media.js'||url.pathname==='/api/media'||url.pathname.startsWith('/api/media/')){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       if(req.method==='GET'){
@@ -211,7 +251,7 @@ return {async fetch(req,env) {
       return saved?json(201,{id,name:file.name,width:file.width,height:file.height,size:file.size,sha:file.sha}):response(409,'Duplicate file or storage quota reached');
     }
     if(['/admin/cv','/admin/cv.js','/api/cv','/api/cv/preview','/api/cv/draft','/api/cv/export'].includes(url.pathname)){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
@@ -234,7 +274,7 @@ return {async fetch(req,env) {
       return saved?json(200,{preview,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
     if(['/admin/seo','/admin/seo.js','/api/seo','/api/seo/preview','/api/seo/draft'].includes(url.pathname)){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
@@ -256,7 +296,7 @@ return {async fetch(req,env) {
       return saved?json(200,{preview,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
     if(['/admin/contact','/admin/contact.js','/api/contact','/api/contact/preview','/api/contact/draft'].includes(url.pathname)){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
@@ -278,7 +318,7 @@ return {async fetch(req,env) {
       return saved?json(200,{preview,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
     if(['/admin/certificates','/admin/certificates.js','/api/certificates','/api/certificates/preview','/api/certificates/draft'].includes(url.pathname)){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
@@ -300,7 +340,7 @@ return {async fetch(req,env) {
       return saved?json(200,{preview,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
     if(['/admin/history','/admin/history.js','/api/history','/api/history/preview','/api/history/draft'].includes(url.pathname)){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
@@ -322,7 +362,7 @@ return {async fetch(req,env) {
       return saved?json(200,{preview,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
     if(['/admin/skills','/admin/skills.js','/api/skills','/api/skills/preview','/api/skills/draft'].includes(url.pathname)){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
@@ -344,7 +384,7 @@ return {async fetch(req,env) {
       return saved?json(200,{preview,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
     if(['/admin/profile','/admin/profile.js','/api/profile','/api/profile/preview','/api/profile/draft'].includes(url.pathname)){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
@@ -366,7 +406,7 @@ return {async fetch(req,env) {
       return saved?json(200,{preview,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
     if(url.pathname==='/admin/blog'||url.pathname==='/admin/blog.js'||url.pathname==='/api/blog'||url.pathname.startsWith('/api/blog/')){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       if(['/admin/blog','/admin/blog.js','/api/blog'].includes(url.pathname)){
@@ -394,7 +434,7 @@ return {async fetch(req,env) {
       return saved?json(200,{preview,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
     if(url.pathname==='/admin/projects'||url.pathname==='/admin/projects.js'||url.pathname==='/api/projects'||url.pathname.startsWith('/api/projects/')){
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return response(403,'Invalid origin');
+      if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();
       if(!auth)return response(401,'Unauthorized');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
@@ -429,7 +469,7 @@ return {async fetch(req,env) {
     }
     if(['/admin','/admin/','/api/overview'].includes(url.pathname)) {
       if(req.method!=='GET') return response(405,'Method not allowed',{Allow:'GET'});
-      if(['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site'))) return response(403,'Invalid origin');
+      if(rejectForeignSite) return response(403,'Invalid origin');
       if(!await authorize()) return response(401,'Unauthorized');
       const data=await overview(network);
       if(url.pathname==='/api/overview') return response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});

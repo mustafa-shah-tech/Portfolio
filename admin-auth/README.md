@@ -1,4 +1,18 @@
-# Local admin authentication (Task 73)
+# Portfolio admin authentication
+
+## Hosted password sign-in
+
+The hosted Worker uses `wrangler.hosted.jsonc` and the existing `portfolio-admin` D1 database. The local OAuth configuration below is only for loopback development. The hosted password hash remains a Worker secret during the login repair.
+
+The legacy login response inherited `Referrer-Policy: no-referrer`. Chromium sent `Origin: null` on the native form POST, so the exact-origin check returned HTTP 403. The hosted form sets `Referrer-Policy: same-origin`. A present `Origin` must match the hosted origin exactly. A missing `Origin` requires an exact same-origin `Referer` and the same one-use login challenge. Authenticated writes still require the exact origin and the active session’s CSRF token.
+
+Migration `0015_login_challenges.sql` adds expiring challenge digests. The login page issues a random form challenge and a separate `__Host-admin_login` cookie. The server consumes the bound challenge before checking credentials. A successful login generates a new session and clears the pre-login cookie. Ordinary top-level dashboard navigation can come from an external link and still requires authentication. An expired browser session redirects to the sign-in form.
+
+Before deploying this Worker, export and verify a private backup of the existing production D1 database. Apply the additive migration against the hosted config, then deploy the verified commit to the existing `portfolio-admin` Worker while preserving its variables and secrets. If a rollback is needed, restore the previous Worker version and leave the additive table in place. Review [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/) and [Worker rollback behavior](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) before operating on production.
+
+Run `node --test tests/admin-login-origin.test.mjs tests/admin-hosted.test.mjs` for focused coverage. The existing `scripts/admin-responsive-qa.mjs` checks the historical failure and the repaired flow in desktop and mobile Chromium using a loopback server and fixture credentials. Production owner sign-in must be confirmed separately.
+
+## Local admin authentication (Task 73)
 
 Isolated from the public Astro build and existing Wrangler config. Never deploy this worker or expose the loopback port through a tunnel. No R2 or remote D1.
 
