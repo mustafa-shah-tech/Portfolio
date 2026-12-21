@@ -27,7 +27,7 @@ import { articleWorkspacePage, articleWorkspaceScript } from './article-workspac
 import { catalog, findProject, validateDraft, readBody, editorScript } from './projects.mjs';
 import { listWorkspaceProjects, projectWorkspacePath, readWorkspaceProject, updateWorkspaceProject } from './project-workspace.mjs';
 import { workspaceProjectsPage, projectWorkspaceScript } from './project-workspace-page.mjs';
-import { overview, overviewCounts } from './overview.mjs';
+import { createOverview, overviewCounts } from './overview.mjs';
 import { dashboardActivity, dashboardPage, dashboardScript } from './dashboard.mjs';
 import { professionalPage, professionalScript } from './professional-editor.mjs';
 import { ownerId, legacyOwner, readOwner, normalizedUsername, matchesPassword, needsPasswordUpgrade, allowAccountAttempt, listOwnerSessions, updateOwner, accountPage, accountScript } from './account.mjs';
@@ -95,6 +95,7 @@ function renderResponse(status,body='',headers={}) {
 }
 export function createWorker(network=fetch) {
 const liveMonitor=createLiveMonitor(network);
+const overview=createOverview(network);
 const reports=createReports(network);
 return {async fetch(req,env,ctx) {
   const url=new URL(req.url);
@@ -808,6 +809,8 @@ return {async fetch(req,env,ctx) {
       if(url.pathname.endsWith('.js'))return response(200,dashboardScript,{'Content-Type':'text/javascript; charset=utf-8'});
       const data=await dashboardActivity(sql,env.ADMIN_GOOGLE_SUB,{
         hosted,audit:auditEnabled,publishing:Boolean(publishCredential),recovery:mailEnabled,google:Boolean(google),
+        batch:typeof env.DB.batch==='function' ? statements=>env.DB.batch(statements) : undefined,
+        onReadFailure:section=>console.warn('Dashboard D1 read failed',section),
       },now);
       return response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
     }
@@ -815,7 +818,7 @@ return {async fetch(req,env,ctx) {
       if(req.method!=='GET') return response(405,'Method not allowed',{Allow:'GET'});
       if(rejectForeignSite) return response(403,'Invalid origin');
       if(!await authorize()) return response(401,'Unauthorized');
-      if(url.pathname==='/api/overview') return response(200,JSON.stringify(await overview(network)),{'Content-Type':'application/json; charset=utf-8'});
+      if(url.pathname==='/api/overview') return response(200,JSON.stringify(await overview()),{'Content-Type':'application/json; charset=utf-8'});
       return response(200,dashboardPage(overviewCounts(),{hosted,audit:auditEnabled,date:new Date()}),{
         'Content-Type':'text/html; charset=utf-8',
         'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

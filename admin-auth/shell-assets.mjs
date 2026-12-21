@@ -19,7 +19,8 @@ body:has(.admin-shell) { margin: 0; padding: 0; max-width: none; }
 .shell-owner div { display: grid; }
 .shell-owner small { color: var(--admin-muted); font-size: .76rem; }
 .shell-navigation { overflow: auto; overscroll-behavior: contain; padding: .75rem .6rem; }
-.shell-sidebar .shell-navigation { flex: 1; }
+.shell-sidebar .shell-navigation { flex: 1; min-height: 0; scrollbar-gutter: stable; }
+:root[data-admin-sidebar="collapsed"] .shell-sidebar .shell-navigation { scrollbar-gutter: auto; }
 .shell-navigation details + details { margin-top: .6rem; }
 .shell-navigation summary { cursor: pointer; padding: .4rem .6rem; color: var(--admin-muted); font-size: .75rem; font-weight: 650; }
 .shell-navigation ul, .shell-results { list-style: none; padding: 0; margin: 0; }

@@ -1,4 +1,5 @@
 import { escapeHtml as esc } from './projects.mjs';
+import { workflowBadge } from './overview.mjs';
 const repo='mustafa-shah-tech/Portfolio';
 const api='https://api.github.com/repos/'+repo+'/actions/';
 const link='https://github.com/'+repo;
@@ -42,7 +43,11 @@ async function latest(network,[workflow,label]){
  }catch{return unavailable;}
 }
 export async function deploymentStatus(network=fetch,now=new Date().toISOString()){
- return {checkedAt:now,workflows:await Promise.all(workflows.map(w=>latest(network,w))),cloudflare:{state:'unavailable',reason:'No direct Cloudflare deployment feed configured. Production QA is a separate live verification record.'}};
+ const records=await Promise.all(workflows.map(async workflow=>{
+  const record=await latest(network,workflow);
+  return record.state==='available'?record:{...record,...await workflowBadge(network,record.workflow,now)};
+ }));
+ return {checkedAt:now,workflows:records,cloudflare:{state:'unavailable',reason:'No direct Cloudflare deployment feed configured. Production QA is a separate live verification record.'}};
 }
 function publicationSection(publication){
  if(!publication)return '';
@@ -60,6 +65,7 @@ function publicationSection(publication){
  ${publication.upstreamUnavailable?'<p>Publication status could not be refreshed.</p>':''}</section>`;
 }
 export function deploymentsPage(d){
- const sections=d.workflows.map(w=>'<section><h2>'+esc(w.label)+'</h2>'+(w.state!=='available'?'<p>Unavailable</p>':'<p>'+esc(w.conclusion??w.status)+'</p><p>Commit: <a href="'+link+'/commit/'+esc(w.commit)+'">'+esc(w.commit)+'</a></p><p>Created: '+esc(w.createdAt)+' · Updated: '+esc(w.updatedAt)+'</p><p>Run '+esc(w.id)+' · '+esc(w.branch)+' · '+esc(w.trigger??'Trigger unavailable')+'</p><p>Started '+esc(w.startedAt??'Unavailable')+' · Finished '+esc(w.completedAt??'Unavailable')+' · '+esc(w.durationSeconds===null?'Duration unavailable':w.durationSeconds+' s')+'</p><p><a href="'+esc(w.url)+'">Workflow record</a></p>'+(w.jobsState!=='available'?'<p>Job details unavailable</p>':w.jobs.length===0?'<p>No jobs reported yet</p>':'<ul>'+w.jobs.map(j=>'<li><a href="'+esc(j.url)+'">'+esc(j.name)+'</a>: '+esc(j.conclusion??j.status)+'<p>Started: '+esc(j.startedAt??'Unavailable')+' · Completed: '+esc(j.completedAt??'Unavailable')+'</p>'+(j.failedSteps.length?'<ul>'+j.failedSteps.map(s=>'<li>'+esc(s.name)+': '+esc(s.conclusion)+'</li>').join('')+'</ul>':'')+'</li>').join('')+'</ul>'))+'</section>').join('');
+ const badge=w=>'<section><h2>'+esc(w.label)+'</h2><p>'+esc(w.status??'No status reported')+' · GitHub status badge</p><p><a href="'+esc(w.url)+'">Workflow records</a></p></section>';
+ const sections=d.workflows.map(w=>w.source==='badge'?badge(w):'<section><h2>'+esc(w.label)+'</h2>'+(w.state!=='available'?'<p>Unavailable</p>':'<p>'+esc(w.conclusion??w.status)+'</p><p>Commit: <a href="'+link+'/commit/'+esc(w.commit)+'">'+esc(w.commit)+'</a></p><p>Created: '+esc(w.createdAt)+' · Updated: '+esc(w.updatedAt)+'</p><p>Run '+esc(w.id)+' · '+esc(w.branch)+' · '+esc(w.trigger??'Trigger unavailable')+'</p><p>Started '+esc(w.startedAt??'Unavailable')+' · Finished '+esc(w.completedAt??'Unavailable')+' · '+esc(w.durationSeconds===null?'Duration unavailable':w.durationSeconds+' s')+'</p><p><a href="'+esc(w.url)+'">Workflow record</a></p>'+(w.jobsState!=='available'?'<p>Job details unavailable</p>':w.jobs.length===0?'<p>No jobs reported yet</p>':'<ul>'+w.jobs.map(j=>'<li><a href="'+esc(j.url)+'">'+esc(j.name)+'</a>: '+esc(j.conclusion??j.status)+'<p>Started: '+esc(j.startedAt??'Unavailable')+' · Completed: '+esc(j.completedAt??'Unavailable')+'</p>'+(j.failedSteps.length?'<ul>'+j.failedSteps.map(s=>'<li>'+esc(s.name)+': '+esc(s.conclusion)+'</li>').join('')+'</ul>':'')+'</li>').join('')+'</ul>'))+'</section>').join('');
  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Deployment records</title><style>body{font:16px/1.5 system-ui;background:#0d1623;color:#edf4ff;max-width:1000px;margin:auto;padding:1rem;overflow-wrap:anywhere}a{color:#91baff}section{border:1px solid #52647d;padding:1rem;margin:1rem 0;border-radius:10px}</style><main><a href="/admin">Overview</a><h1>Deployment and QA records</h1>'+publicationSection(d.publication)+'<p>Latest main-branch workflow attempts, not a guarantee of current live health. Runs may refer to different commits. Reload to refresh.</p>'+sections+'<p>Workflow records retrieved '+esc(d.checkedAt)+'</p><section><h2>Public website health</h2><div id="monitor-sites"></div><h2>Direct Cloudflare deployments</h2><div id="monitor-workers"></div><button id="monitor-refresh" type="button">Refresh live status</button><p id="monitor-status" role="status">Loading live status…</p></section></main><script src="/admin/live-monitor.js" defer></script></html>';
 }

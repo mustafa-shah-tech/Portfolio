@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dashboardActivity } from '../admin-auth/dashboard.mjs';
 
-test('dashboard aggregates owner-only drafts and verified publication records', async t => {
+function database(t) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   const migrations = new URL('../admin-auth/migrations/', import.meta.url);
@@ -15,6 +15,11 @@ test('dashboard aggregates owner-only drafts and verified publication records', 
     all: async () => ({ results: db.prepare(statement).all(...args) }),
     first: async () => ({ ...db.prepare(statement).get(...args) }),
   });
+  return {db,sql};
+}
+
+test('dashboard batches bounded production-compatible reads and aggregates owner-only activity', async t => {
+  const {db,sql} = database(t);
   const owner = 'portfolio-owner';
   const timestamp = 1797850000;
   const projects = db.prepare("INSERT INTO project_drafts VALUES (?, ?, '{}', 1, ?)");
@@ -27,13 +32,42 @@ test('dashboard aggregates owner-only drafts and verified publication records', 
   publication.run('pending-1', owner, 2, 'publish', 'pending', '{}', timestamp - 50, null);
   publication.run('failed-1', owner, 3, 'publish', 'failed', '{}', timestamp - 50, null);
   publication.run('pending-2', 'other', 2, 'publish', 'pending', '{}', timestamp - 50, null);
+  db.prepare("INSERT INTO project_drafts VALUES (?, 'removed', ?, 1, ?)").run(owner, '{"workspace":{"lifecycle":"removed"}}', timestamp + 1);
+  db.prepare("INSERT INTO content_publications (id,subject,kind,state,fingerprint,payload,created,expires) VALUES ('content',?,'publish','submitted','fp','{}',?,?)").run(owner, timestamp - 5, timestamp + 30);
   db.prepare("INSERT INTO audit_events(subject,action,status,created) VALUES (?, 'login', 303, ?)").run(owner, timestamp - 50);
   db.prepare("INSERT INTO audit_events(subject,action,status,created) VALUES ('other', 'logout', 200, ?)").run(timestamp);
-  const state = await dashboardActivity(sql, owner, { hosted:true, audit:true, publishing:false, recovery:false, google:false }, timestamp);
+  let batches=0;
+  const d1Sql=(statement,...args)=>{
+    assert.doesNotMatch(statement,/\bUNION\b/i,'do not combine all draft modules into one D1 compound SELECT');
+    return sql(statement,...args);
+  };
+  const batch=async statements=>{batches++;return Promise.all(statements.map(statement=>statement.all()));};
+  const state = await dashboardActivity(d1Sql, owner, { batch,hosted:true, audit:true, publishing:false, recovery:false, google:false }, timestamp);
+  assert.equal(batches,1);
   assert.deepEqual(state.drafts, { projects:8, articles:1, total:10 });
-  assert.deepEqual(state.publications, { pending:1, recent:1 });
+  assert.deepEqual(state.publications, { pending:2, recent:1 });
   assert.equal(state.recent.length, 6);
   assert.equal(state.recent[0].path, '/admin/projects?entry=draft-0');
   assert.deepEqual(state.security.map(row => row.action), ['login']);
-  assert.doesNotMatch(JSON.stringify(state), /private-other-project|Fixture body/);
+  assert.doesNotMatch(JSON.stringify(state), /private-other-project|Fixture body|removed/);
+});
+
+test('dashboard distinguishes zero records from failed D1 reads and preserves independent sections', async t=>{
+  const {sql}=database(t);
+  const config={hosted:true,audit:true,publishing:false};
+  const empty=await dashboardActivity(sql,'portfolio-owner',config,1797850000);
+  assert.deepEqual(empty.drafts,{projects:0,articles:0,total:0});
+  assert.deepEqual(empty.recent,[]);
+  assert.deepEqual(empty.publications,{pending:0,recent:0});
+  assert.deepEqual(empty.security,[]);
+  const failed=[];
+  const state=await dashboardActivity(sql,'portfolio-owner',{
+    ...config,batch:async()=>{throw Error('D1 request failed');},onReadFailure:section=>failed.push(section),
+  },1797850000);
+  assert.equal(state.drafts,null);
+  assert.equal(state.recent,null);
+  assert.deepEqual(state.publications,empty.publications);
+  assert.deepEqual(state.security,[]);
+  assert.equal(state.integrations.publishing,false);
+  assert.deepEqual(failed,['drafts']);
 });

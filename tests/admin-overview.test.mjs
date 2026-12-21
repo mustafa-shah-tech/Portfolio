@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { createWorker } from '../admin-auth/worker.mjs';
 import { contentCounts } from '../admin-auth/counts.mjs';
 import { overview } from '../admin-auth/overview.mjs';
+import { blogSlugs } from '../admin-auth/blog.mjs';
 import { projects } from '../src/data/projects.ts';
 import { certificates } from '../src/data/certificates.ts';
 const now='2026-12-15T00:00:00Z';
@@ -28,6 +29,22 @@ test('deployment records use actual validated workflow result and explicit unava
   assert.equal(v.deployments.productionQA.state,'unavailable');
  }
 });
+test('rate-limited workflow details fall back to official branch badges with no invented run fields',async()=>{
+ const data=await overview(async url=>{
+  const target=new URL(url);
+  if(target.hostname==='api.github.com')return new Response('',{status:403});
+  assert.equal(target.hostname,'github.com');
+  assert.equal(target.searchParams.get('branch'),'main');
+  return new Response('<svg><title>Production QA - '+(target.pathname.includes('production-qa')?'passing':'no status')+'</title></svg>',{
+   headers:{'Content-Type':'image/svg+xml'},
+  });
+ },now);
+ assert.equal(data.deployments.githubPages.state,'empty');
+ assert.equal(data.deployments.productionQA.status,'passing');
+ assert.equal(data.deployments.productionQA.source,'badge');
+ assert.equal(data.deployments.productionQA.updatedAt,undefined);
+ assert.equal(data.deployments.productionQA.url,'https://github.com/mustafa-shah-tech/Portfolio/actions/workflows/production-qa.yml');
+});
 test('overview endpoints deny unauthenticated and foreign requests before external access',async()=>{
  let calls=0;
  const worker=createWorker(async()=>{calls++;return network()});
@@ -43,7 +60,10 @@ test('overview endpoints deny unauthenticated and foreign requests before extern
  const res=await req('/api/overview',{Cookie:'admin_session='+session});
  assert.equal(res.status,200);
  assert.equal(res.headers.get('cache-control'),'no-store');
- assert.equal((await res.json()).counts.projects,projects.length);
+ const {counts}=await res.json();
+ assert.equal(counts.projects,projects.length);
+ assert.equal(counts.articles,blogSlugs.length);
+ assert.ok(counts.articles>0);
  assert.equal(calls,2);
  const html=await req('/admin',{Cookie:'admin_session='+session});
  assert.equal(html.status,200);
