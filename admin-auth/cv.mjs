@@ -3,6 +3,7 @@ import { siteMetadata } from '../src/data/site.ts';
 import { certificates } from '../src/data/certificates.ts';
 import { escapeHtml, findProject } from './projects.mjs';
 export const originalCv={summary:resume.summary,developmentNote:resume.developmentNote};
+const cvSections=['experience','projects','skills','education','certificates'];
 export function validateCv(v){
  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==2||!Object.hasOwn(v,'summary')||!Object.hasOwn(v,'developmentNote'))throw Error('Only CV narrative fields are editable');
  const out={};
@@ -13,6 +14,15 @@ export function validateCv(v){
  }
  return out;
 }
+export function validateCvWorkspace(value){
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!['summary','developmentNote','sections'].includes(key)))throw Error('Invalid CV draft fields');
+ const {summary,developmentNote,sections}=value;
+ const narrative=validateCv({summary,developmentNote});
+ if(sections===undefined)return narrative;
+ if(!Array.isArray(sections)||!sections.length||sections.length>cvSections.length||new Set(sections).size!==sections.length||
+  !sections.every(key=>cvSections.includes(key)))throw Error('Select at least one approved CV section once');
+ return {...narrative,sections:cvSections.filter(key=>sections.includes(key))};
+}
 const pair=(label,detail)=>'<li><strong>'+escapeHtml(label)+'</strong> · '+escapeHtml(detail)+'</li>';
 const section=(title,body)=>'<section><h2>'+escapeHtml(title)+'</h2>'+body+'</section>';
 const list=items=>'<ul>'+items.join('')+'</ul>';
@@ -20,6 +30,7 @@ const experienceItems=Object.values(experience).map(item=>pair(item.title,item.d
 const projects=Array.from(new Set([...resume.projectSlugs,...resume.extendedProjectSlugs])).map(findProject).filter(Boolean);
 
 export function cvPreview(v,contact=[]){
+ const includes=key=>!v.sections||v.sections.includes(key);
  const details=contact.filter(item=>item.visible).map(item=>{
   if(item.id==='location')return '<li>'+escapeHtml(item.value)+'</li>';
   const url=item.id==='email'?'mailto:'+item.value:item.value;
@@ -28,11 +39,11 @@ export function cvPreview(v,contact=[]){
  return '<article><header><h1>'+escapeHtml(siteMetadata.name)+'</h1><p>'+escapeHtml(siteMetadata.jobTitle)+'</p></header>'+
   (details.length?section('Contact and links',list(details)):'')+
   section('Professional summary','<p>'+escapeHtml(v.summary)+'</p>')+
-  section('Experience','<p>'+escapeHtml(v.developmentNote)+'</p>'+list(experienceItems))+
-  section('Technical skills',list(resume.skills.map(item=>pair(item.title,item.technologies.join(', ')))))+
-  section('Projects',list(projects.map(item=>pair(item.name,item.description))))+
-  section('Education',list(education.map(item=>pair(item.title,item.status))))+
-  (certificates.length?section('Certificates',list(certificates.map(item=>pair(item.title,item.issuer)))):'')+'</article>';
+  (includes('experience')?section('Experience','<p>'+escapeHtml(v.developmentNote)+'</p>'+list(experienceItems)):'')+
+  (includes('skills')?section('Technical skills',list(resume.skills.map(item=>pair(item.title,item.technologies.join(', '))))):'')+
+  (includes('projects')?section('Projects',list(projects.map(item=>pair(item.name,item.description)))):'')+
+  (includes('education')?section('Education',list(education.map(item=>pair(item.title,item.status)))):'')+
+  (includes('certificates')&&certificates.length?section('Certificates',list(certificates.map(item=>pair(item.title,item.issuer)))):'')+'</article>';
 }
 
 export function cvPrintPage(cv,contact){

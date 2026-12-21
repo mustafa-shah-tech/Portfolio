@@ -9,8 +9,12 @@ export const certificateOverride = content.certificates;
 export const pageMetadata = content.seo ?? {};
 /** @type {Record<string, Record<string, unknown> & { order?: number }>} */
 export const projectOverrides = content.projects ?? {};
+/** @type {Record<string, string>} */
+export const projectRedirects = content.projectRedirects ?? {};
 /** @type {Record<string, {article: { title: string, description: string, date: string, category: string, tags: string[], project?: { label: string, path: string } }, body: string, featuredImage?: string}>} */
 export const publishedArticles = content.articles ?? {};
+/** @type {Record<string, string | null>} */
+export const articleRetirements = content.articleRetirements ?? {};
 /** @type {Record<string, {png: string, width: number, height: number, alt: string, caption: string}>} */
 export const publishedMedia = content.media ?? {};
 export function mediaPath(id){
@@ -18,6 +22,8 @@ export function mediaPath(id){
 }
 /** @type {{id: string, value: string}[] | undefined} */
 export const publicContactChannels = content.contact;
+/** @type {{summary?:string,developmentNote?:string,sections?:string[]}} */
+export const publishedCv = content.cv ?? {};
 /** @type {Record<string, {start: string | null, end: string | null, note: string}>} */
 export const publicHistoryDetails = content.history ?? {};
 

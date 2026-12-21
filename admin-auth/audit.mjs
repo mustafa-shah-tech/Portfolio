@@ -3,7 +3,7 @@ const authEvents=new Set([
  'login','logout','rotate','google:callback','account','account:initialize','account:username','account:password',
  'account:revoke','account:signout-all','account:recovery-email','recovery:forgot','recovery:verify','recovery:reset',
  'publication:review','publication:submit','publication:rollback-review','publication:rollback',
- 'deployment:failed','deployment:verified',
+ 'deployment:check','deployment:failed','deployment:verified',
 ]);
 export function auditAction(method,path){
  if(method!=='POST')return null;

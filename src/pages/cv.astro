@@ -3,7 +3,8 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 import { projects } from '../data/projects';
 import { contact, socialLinks } from '../data/contact';
 import { education, experience, resume } from '../data/profile';
-import { historyDates, publicHistoryDetails } from '../data/portfolio-content.mjs';
+import { historyDates, publicHistoryDetails, publishedCv } from '../data/portfolio-content.mjs';
+import { certificates } from '../data/certificates';
 import { siteMetadata } from '../data/site';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -13,6 +14,7 @@ const selectedProjects = resume.projectSlugs.map((slug) => {
   return project;
 });
 const profiles = socialLinks.filter((link) => link.primary);
+const includes = (section: string) => !publishedCv.sections || publishedCv.sections.includes(section);
 ---
 <SiteLayout title="CV | Mustafa Shah — Software & Web Developer" description="Professional CV of Mustafa Shah, including software projects, technical skills, project-based experience and education.">
   <main id="main" tabindex="-1" class="container cv-page">
@@ -39,19 +41,19 @@ const profiles = socialLinks.filter((link) => link.primary);
 
     <section class="cv-section" aria-labelledby="cv-summary">
       <h2 id="cv-summary">Summary</h2>
-      <p>{resume.summary}</p>
+      <p>{publishedCv.summary ?? resume.summary}</p>
     </section>
-    <section class="cv-section" aria-labelledby="cv-experience">
+    {includes('experience') && <section class="cv-section" aria-labelledby="cv-experience">
       <h2 id="cv-experience">Experience</h2>
       <div>
         <h3>{experience.development.title}</h3>
         <p class="cv-duration">{historyDates('development') || experience.development.duration} · Project-based development</p>
-        <p>{resume.developmentNote}</p>
+        <p>{publishedCv.developmentNote ?? resume.developmentNote}</p>
         {publicHistoryDetails.development?.note && <p>{publicHistoryDetails.development.note}</p>}
 
       </div>
-    </section>
-    <section class="cv-section" aria-labelledby="cv-projects">
+    </section>}
+    {includes('projects') && <section class="cv-section" aria-labelledby="cv-projects">
       <h2 id="cv-projects">Selected projects</h2>
       <ul class="cv-projects" role="list">
         {selectedProjects.map((project) => <li>
@@ -60,14 +62,14 @@ const profiles = socialLinks.filter((link) => link.primary);
           <p class="cv-stack">{project.stack.join(' · ')}</p>
         </li>)}
       </ul>
-    </section>
-    <section class="cv-section" aria-labelledby="cv-skills">
+    </section>}
+    {includes('skills') && <section class="cv-section" aria-labelledby="cv-skills">
       <h2 id="cv-skills">Technical skills</h2>
       <dl class="cv-skills">
         {resume.skills.map(({ title, technologies }) => <div><dt>{title}</dt><dd>{technologies.join(', ')}</dd></div>)}
       </dl>
-    </section>
-    <section class="cv-section" aria-labelledby="cv-education">
+    </section>}
+    {includes('education') && <section class="cv-section" aria-labelledby="cv-education">
       <h2 id="cv-education">Education</h2>
       <dl class="cv-education">
         {education.map(({ title, status }, index) => <div><dt>{title}</dt><dd>{status}
@@ -75,7 +77,11 @@ const profiles = socialLinks.filter((link) => link.primary);
           {publicHistoryDetails['education-' + index]?.note && <p>{publicHistoryDetails['education-' + index].note}</p>}
         </dd></div>)}
       </dl>
-    </section>
+    </section>}
+    {publishedCv.sections?.includes('certificates') && certificates.length > 0 && <section class="cv-section" aria-labelledby="cv-certificates">
+      <h2 id="cv-certificates">Certificates</h2>
+      <ul>{certificates.map(item => <li>{item.title} · {item.issuer}</li>)}</ul>
+    </section>}
   </main>
 </SiteLayout>
 <style>

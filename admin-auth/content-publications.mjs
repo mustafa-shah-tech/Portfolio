@@ -6,9 +6,11 @@ import { validateCertificates } from './certificates.mjs';
 import { seoPages } from './seo-workspace.mjs';
 import { findProject, optionalProjectFields, projectEditableFields, validateDraft } from './projects.mjs';
 import { validateMarkdown } from './blog.mjs';
+import originalArticles from './blog-source.mjs';
 import { restoreContactDraft } from './contact.mjs';
 import { validateHistory } from './history.mjs';
 import { inspectPng } from './media.mjs';
+import { validateCvWorkspace } from './cv.mjs';
 
 export const contentPath='src/data/portfolio-content.json';
 const file='/contents/'+contentPath;
@@ -17,6 +19,8 @@ const reviewId=/^[a-f0-9]{64}$/;
 const mediaId=/^[a-f0-9]{64}$/;
 const branchFor=id=>'portfolio-admin/content-'+id.slice(0,32);
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
+const slug=value=>typeof value==='string'&&value.length<=80&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+const hasArticle=(manifest,page)=>Object.hasOwn(originalArticles,page)||Object.hasOwn(manifest.articles??{},page);
 const articleImageIds=body=>Array.from(body.matchAll(/\/api\/media\/([a-f0-9]{64})/g),match=>match[1]);
 function assertReleasedMedia(ids,manifest){
   if(ids.some(id=>!Object.hasOwn(manifest.media||{},id)))throw Error('Select each referenced image for publication or choose an already public image.');
@@ -60,6 +64,7 @@ const adapters={
     return {article:{...frontmatter},body,...(workspace.featuredImage?{featuredImage:workspace.featuredImage}:{})};
   }},
   media:{table:'media_drafts',key:'id'},
+  cv:{table:'cv_drafts',project:validateCvWorkspace},
   history:{table:'history_drafts',project(value){
     return Object.fromEntries(validateHistory(value).filter(item=>item.confirmed).map(({id,start,end,note})=>[id,{start,end,note}]));
   }},
@@ -81,16 +86,19 @@ function selection(targets){
   if(!Array.isArray(targets)||!targets.length||targets.length>8)throw Error('Choose between one and eight saved drafts.');
   const seen=new Set();
   return targets.map(target=>{
-    if(!object(target)||!Object.hasOwn(adapters,target.module))throw Error('Unsupported publication target.');
+    if(!object(target)||(!Object.hasOwn(adapters,target.module)&&!['articleRetirements','projectRedirects'].includes(target.module)))throw Error('Unsupported publication target.');
     const {module}=target;
     const page=target.page??'';
     const valid=module==='media'?typeof page==='string'&&mediaId.test(page):module==='seo'?seoPages.some(item=>item.id===page):
-      ['projects','articles'].includes(module)?typeof page==='string'&&page.length<=80&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page):page==='';
+      ['projects','articles','articleRetirements','projectRedirects'].includes(module)?slug(page):page==='';
     if(!valid)throw Error('Invalid publication page.');
-    const key=module+':'+page;
+    const redirect=target.redirect??null;
+    if((redirect!==null&&(!['articleRetirements','projectRedirects'].includes(module)||!slug(redirect)||redirect===page))||
+      (module==='projectRedirects'&&redirect===null))throw Error('Choose a different published slug as the redirect.');
+    const key=({articleRetirements:'articles',projectRedirects:'projects'}[module]??module)+':'+page;
     if(seen.has(key))throw Error('Choose each draft once.');
     seen.add(key);
-    return {module,page};
+    return {module,page,redirect};
   }).sort((a,b)=>Number(b.module==='media')-Number(a.module==='media')||(a.module+':'+a.page).localeCompare(b.module+':'+b.page));
 }
 
@@ -109,7 +117,7 @@ async function readContent(network,credential,ref){
     typeof response.content!=='string'||response.content.length>130000)throw Error('Invalid portfolio publication file.');
   const text=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.from(response.content,'base64'));
   const manifest=JSON.parse(text);
-  if(!object(manifest)||Object.keys(manifest).some(key=>!Object.hasOwn(adapters,key)))throw Error('Unknown portfolio publication fields.');
+  if(!object(manifest)||Object.keys(manifest).some(key=>!Object.hasOwn(adapters,key)&&!['articleRetirements','projectRedirects'].includes(key)))throw Error('Unknown portfolio publication fields.');
   return {sha:response.sha,text,manifest};
 }
 
@@ -129,7 +137,20 @@ export async function contentReview({sql,network,credential,owner,body,id,now,di
   }else{
     const chosen=selection(body.targets);
     const next={...current.manifest};
-    for(const {module,page} of chosen){
+    for(const {module,page,redirect} of chosen){
+      if(module==='projectRedirects'){
+        next.projectRedirects={...next.projectRedirects,[page]:redirect};
+        continue;
+      }
+      if(module==='articleRetirements'){
+        if(!hasArticle(current.manifest,page)&&!Object.hasOwn(current.manifest.articleRetirements??{},page))throw Error('Choose an existing public article to unpublish.');
+        if(Object.hasOwn(next.articles??{},page)){
+          next.articles={...next.articles};
+          delete next.articles[page];
+        }
+        next.articleRetirements={...next.articleRetirements,[page]:redirect};
+        continue;
+      }
       const adapter=adapters[module];
       if(module==='media'){
         const item=await mediaPublication(sql,owner,page);
@@ -142,7 +163,23 @@ export async function contentReview({sql,network,credential,owner,body,id,now,di
       const projected=adapter.project(JSON.parse(row.payload),page,next);
       if(adapter.key)next[module]={...next[module],[page]:projected};
       else next[module]=projected;
+      if(module==='articles'&&Object.hasOwn(next.articleRetirements??{},page)){
+        next.articleRetirements={...next.articleRetirements};
+        delete next.articleRetirements[page];
+        if(!Object.keys(next.articleRetirements).length)delete next.articleRetirements;
+      }
       versions.push({module,page,revision:row.revision});
+    }
+    for(const [page,redirect] of Object.entries(next.articleRetirements??{})){
+      if(redirect!==null&&(!slug(page)||!slug(redirect)||!hasArticle(next,redirect)||Object.hasOwn(next.articleRetirements,redirect))){
+        throw Error('Each redirect must go directly to a published article. Update any redirect pointing at an article you are unpublishing.');
+      }
+    }
+    const hasProject=page=>Boolean(findProject(page))||Object.hasOwn(next.projects??{},page);
+    for(const [page,redirect] of Object.entries(next.projectRedirects??{})){
+      if(!slug(page)||!slug(redirect)||hasProject(page)||!hasProject(redirect)){
+        throw Error('Project redirects must use an unused slug and lead directly to a published project.');
+      }
     }
     if(JSON.stringify(current.manifest)===JSON.stringify(next))throw Error('No content changes to publish.');
     after=JSON.stringify(next,null,2)+'\n';
@@ -204,18 +241,19 @@ export async function contentSubmit({sql,network,credential,owner,body,now}){
 }
 
 export async function contentHistory(sql,owner){
-  const {results}=await sql("SELECT id,kind,state,created,pull_request,head_sha FROM content_publications WHERE subject=? AND state<>'review' ORDER BY created DESC LIMIT 25",owner).all();
-  return results.map(({id,kind,state,created,pull_request,head_sha})=>({
-    id,kind,state,created,commit:head_sha,branchUrl:'https://github.com/mustafa-shah-tech/Portfolio/tree/'+branchFor(id),
+  const {results}=await sql("SELECT id,kind,state,created,pull_request,head_sha,verified FROM content_publications WHERE subject=? AND state<>'review' ORDER BY created DESC LIMIT 25",owner).all();
+  return results.map(({id,kind,state,created,pull_request,head_sha,verified})=>({
+    id,kind,state,created,verified,commit:head_sha,branchUrl:'https://github.com/mustafa-shah-tech/Portfolio/tree/'+branchFor(id),
     url:pull_request?'https://github.com/mustafa-shah-tech/Portfolio/pull/'+pull_request:null,
   }));
 }
 
 export async function contentStatus({sql,network,credential,owner,id,digest}){
-  if(!reviewId.test(id))return null;
+  if(typeof id!=='string'||!reviewId.test(id))return null;
   const row=await sql("SELECT state,payload,pull_request,head_sha FROM content_publications WHERE subject=? AND id=? AND state='submitted'",owner,id).first();
   if(!row||!credential)return null;
   const pr=await readPullRequest(network,credential,row.pull_request,branchFor(id));
+  if(pr.headSha!==row.head_sha)throw Error('The pull request head is different from the reviewed commit.');
   const commit=pr.merged?pr.mergedSha:pr.headSha;
   const result={commit,pullRequest:pr.merged?'merged':pr.state,workflow:null,hosts:null};
   if(!commit)return result;
@@ -244,5 +282,18 @@ export async function contentStatus({sql,network,credential,owner,id,digest}){
       return {url,status:observed===expected?'verified':'pending'};
     }catch{return {url,status:'unavailable'};}
   }));
+  return result;
+}
+
+export async function verifyContentPublication(context){
+  const result=await contentStatus(context);
+  if(!result)return null;
+  if(result.hosts?.length===2&&result.hosts.every(host=>host.status==='verified')){
+    const row=await context.sql("UPDATE content_publications SET verified=COALESCE(verified,?) WHERE id=? AND subject=? AND state='submitted' RETURNING verified",
+      context.now,context.id,context.owner).first();
+    if(row)result.verified=row.verified;
+  }else if(result.pullRequest==='closed'){
+    await context.sql("UPDATE content_publications SET state='failed' WHERE id=? AND subject=? AND state='submitted' AND verified IS NULL",context.id,context.owner).run();
+  }
   return result;
 }

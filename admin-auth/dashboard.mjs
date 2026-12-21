@@ -57,10 +57,12 @@ export async function dashboardActivity(sql, owner, config, now) {
   const [draftActivity, publications, security] = await Promise.all([
     read('drafts', () => readDraftActivity(sql, owner, config.batch)),
     config.hosted ? read('publications', () => sql(
-      "SELECT COUNT(CASE WHEN verified IS NULL AND state IN ('pending','submitted','uncertain') THEN 1 END) +" +
-      " (SELECT COUNT(*) FROM content_publications WHERE subject=? AND state IN ('pending','submitted','uncertain')) AS pending," +
-      ' COUNT(CASE WHEN verified>=? THEN 1 END) AS recent FROM hosted_publications WHERE subject=?',
-      owner, now - 30 * 24 * 3600, owner,
+      "WITH legacy AS (SELECT COUNT(CASE WHEN verified IS NULL AND state IN ('pending','submitted','uncertain') THEN 1 END) AS pending," +
+      ' COUNT(CASE WHEN verified>=? THEN 1 END) AS recent FROM hosted_publications WHERE subject=?),' +
+      " reviewed AS (SELECT COUNT(CASE WHEN verified IS NULL AND state IN ('pending','submitted','uncertain') THEN 1 END) AS pending," +
+      ' COUNT(CASE WHEN verified>=? THEN 1 END) AS recent FROM content_publications WHERE subject=?)' +
+      ' SELECT legacy.pending+reviewed.pending AS pending,legacy.recent+reviewed.recent AS recent FROM legacy CROSS JOIN reviewed',
+      now - 30 * 24 * 3600, owner, now - 30 * 24 * 3600, owner,
     ).first()) : null,
     config.audit ? read('security', async () => (await sql(
       'SELECT action,status,created FROM audit_events WHERE subject=? ORDER BY id DESC LIMIT 5', owner,
@@ -227,10 +229,15 @@ export const dashboardScript = `
   for(const group of activityGroups)q('retry-'+group)?.addEventListener('click',loadActivity);
   loadActivity();
   function dataPanel(target,path,render) {
-    const loadPanel=async()=>{
+    const loadPanel=async event=>{
       retryButton(target,false);
       loading(target);
-      try{retryButton(target,Boolean(render(await load(path))));}
+      try{
+        const endpoint=new URL(path,location.origin);
+        if(event)endpoint.searchParams.set('retry','1');
+        const shouldRetry=render(await load(endpoint));
+        retryButton(target,Boolean(shouldRetry));
+      }
       catch(error){message(target,error.message.startsWith('Session expired')?error.message:failed);retryButton(target,true);}
     };
     q('retry-'+target).addEventListener('click',loadPanel);
@@ -250,7 +257,8 @@ export const dashboardScript = `
   dataPanel('live','/api/live-monitor',({health,deployments})=>{
     rows('live',[
       ...health.map(site=>[link(site.name,site.url),site.state==='available'?'HTTP '+site.status+' · '+(site.canonicalVerified?'Canonical verified':'Canonical unverified'):
-        (stateLabel[site.state]??'Unavailable')+(site.status?' · HTTP '+site.status:'')]),
+        (stateLabel[site.state]??'Unavailable')+(site.status?' · HTTP '+site.status:'')+
+        (site.external?' · '+site.external.source+' '+(site.external.status?'HTTP '+site.external.status:'unavailable')+' at '+new Date(site.external.checkedAt).toLocaleString():'')]),
       ...deployments.map(worker=>[text(worker.name),worker.state==='available'?'Active since '+new Date(worker.deployedAt).toLocaleString():
         worker.state==='unconfigured'?'Read-only token required':stateLabel[worker.state]??'Unavailable']),
     ]);

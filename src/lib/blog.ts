@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { mediaPath, publishedArticles } from '../data/portfolio-content.mjs';
+import { articleRetirements, mediaPath, publishedArticles } from '../data/portfolio-content.mjs';
 import { renderEditorialMarkdown } from './editorial-markdown.mjs';
 
 export const blogDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
@@ -25,7 +25,7 @@ export async function getBlogPosts() {
       featuredImage,
     });
   }
-  return [...posts.values()].sort((a, b) => b.data.date.getTime() - a.data.date.getTime()
+  return [...posts.values()].filter(post => !Object.hasOwn(articleRetirements, post.id)).sort((a, b) => b.data.date.getTime() - a.data.date.getTime()
     || a.id.localeCompare(b.id));
 }
 

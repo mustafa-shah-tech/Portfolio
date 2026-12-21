@@ -1,4 +1,4 @@
-import { blogSlugs, originalBlog, validateMarkdown } from './blog.mjs';
+import { blogSlugs, originalBlog, publicBlogSlugs, validateMarkdown } from './blog.mjs';
 import { escapeHtml } from './projects.mjs';
 import { ownsMediaSql } from './media-library.mjs';
 
@@ -48,7 +48,7 @@ function value(slug,row) {
   return {
     slug,article:{ ...Object.fromEntries(fields.map(key=>[key,parsed.frontmatter[key]])),body:parsed.body },
     workspace:{ ...defaults,...(row?JSON.parse(row.workspace):{}) },
-    revision:row?.revision??0,updated:row?.updated??null,published:Boolean(original),
+    revision:row?.revision??0,updated:row?.updated??null,published:publicBlogSlugs.includes(slug),
   };
 }
 
@@ -80,7 +80,7 @@ export async function listArticles(sql,owner) {
     const source=draft?.metadata??originalBlog(slug);
     return {
       slug,title:frontmatterLine(source,'title')||slug,category:frontmatterLine(source,'category'),
-      date:frontmatterLine(source,'date'),updated:draft?.updated??null,published:blogSlugs.includes(slug),
+      date:frontmatterLine(source,'date'),updated:draft?.updated??null,published:publicBlogSlugs.includes(slug),
       revision:draft?.revision??0,archived:draft?JSON.parse(draft.workspace).lifecycle==='archived':false,
     };
   });

@@ -1,8 +1,9 @@
 import sources from './blog-source.mjs';
-import { publishedArticles } from '../src/data/portfolio-content.mjs';
+import { articleRetirements, publishedArticles } from '../src/data/portfolio-content.mjs';
 import { formatEditorialMarkdown } from '../src/lib/editorial-markdown.mjs';
 import { escapeHtml } from './projects.mjs';
 export const blogSlugs=[...new Set([...Object.keys(sources),...Object.keys(publishedArticles)])].sort();
+export const publicBlogSlugs=blogSlugs.filter(slug=>!Object.hasOwn(articleRetirements,slug));
 export const originalBlog=slug=>{
  const published=Object.hasOwn(publishedArticles,slug)?publishedArticles[slug]:null;
  return published?formatEditorialMarkdown(published.article,published.body):Object.hasOwn(sources,slug)?sources[slug]:null;

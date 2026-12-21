@@ -33,3 +33,25 @@ test('public health and private Cloudflare deployment status reflect provider da
   assert.ok(failure.health.every(item=>item.state==='failed'&&item.status===503&&item.lastSuccessfulCheck===first.checkedAt));
   assert.ok(calls.every(call=>call.options.redirect==='error'));
 });
+
+test('a blocked Worker probe reports independent GitHub evidence with the original timestamp',async()=>{
+  const now=Date.parse('2026-12-21T18:00:00Z');
+  const yesterday='2026-12-20T18:00:00.000Z';
+  const mirror='https://portfolio.musstafashah.workers.dev/';
+  const network=async(url,options)=>{
+    assert.equal(options.redirect,'error');
+    assert.equal(options.headers,undefined);
+    if(url===mirror)return new Response('error code: 1042',{status:404});
+    if(url===canonicalHome)return new Response('<link rel="canonical" href="'+canonicalHome+'">');
+    assert.equal(url,new URL('portfolio-health.json',canonicalHome).href);
+    return Response.json({checkedAt:yesterday,health:[{url:canonicalHome,status:200,canonicalVerified:true},
+      {url:mirror,status:200,canonicalVerified:true}]});
+  };
+  const monitor=createLiveMonitor(network);
+  const result=await monitor({},now);
+  assert.equal(result.health[1].state,'unavailable');
+  assert.equal(result.health[1].status,null);
+  assert.equal(result.health[1].lastSuccessfulCheck,null);
+  assert.deepEqual(result.health[1].external,{source:'GitHub Actions',checkedAt:yesterday,status:200,canonicalVerified:true});
+  assert.equal((await monitor({},now+48*3600000)).health[1].external,undefined);
+});

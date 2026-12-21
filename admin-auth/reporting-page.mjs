@@ -6,7 +6,7 @@ export function reportingPage(){
     '<p id="report-status" role="status">Loading analytics…</p><section class="admin-card report-panel"><h2>Website traffic</h2><div id="report-traffic"></div></section>'+
     '<section class="admin-card report-panel"><h2>Portfolio repository</h2><div id="report-repo"></div></section>'+
     '<section class="admin-card report-panel"><h2>Repository language bytes</h2><div id="report-languages"></div></section>'+
-    '<section class="admin-card report-panel"><h2>Search performance</h2><p>Requires an authorized Search Console property connection.</p></section>'+
+    '<section class="admin-card report-panel"><h2>Search performance</h2><div id="report-search"></div></section>'+
     '</main><script src="/admin/reporting.js" defer></script></html>';
 }
 
@@ -28,7 +28,20 @@ export const reportingScript=String.raw`
   }
   function message(target,text){q(target).replaceChildren(node('p',text));}
   function render(data){
-    const {repository,languages,website}=data;
+    const {repository,languages,website,search}=data;
+    if(search.state==='available'){
+      const percent=new Intl.NumberFormat(undefined,{style:'percent',maximumFractionDigits:2});
+      const total=(rows,metric)=>rows.length?number.format(rows.reduce((sum,row)=>sum+row[metric],0)):'No records';
+      q('search').replaceChildren(node('p',search.source+' · Final web-search data · Pacific time'),
+        table(['Metric','Current','Previous'],[
+          ['Clicks',total(search.current,'clicks'),total(search.previous,'clicks')],
+          ['Impressions',total(search.current,'impressions'),total(search.previous,'impressions')],
+        ]),node('p','Current period '+search.currentStart+' to '+search.endDate),
+        table(['Day','Clicks','Impressions','CTR','Average position'],search.current.map(row=>[
+          row.date,number.format(row.clicks),number.format(row.impressions),percent.format(row.ctr),number.format(row.position),
+        ])));
+    }else message('search',search.state==='unconfigured'?'Requires an authorized Search Console property connection.':
+      search.state==='empty'?'Google returned no finalized records for either period.':'Search Console data is unavailable.');
     if(repository.state==='available')q('repo').replaceChildren(table(['Metric','Count'],[
       ['Stars',number.format(repository.stars)],['Forks',number.format(repository.forks)],['Subscribers',number.format(repository.watchers)],
     ]));

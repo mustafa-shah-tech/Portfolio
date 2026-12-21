@@ -1,5 +1,5 @@
 import { contentCounts } from './counts.mjs';
-import { blogSlugs } from './blog.mjs';
+import { publicBlogSlugs } from './blog.mjs';
 const repo='mustafa-shah-tech/Portfolio';
 const github='https://github.com/'+repo+'/actions/';
 const api='https://api.github.com/repos/'+repo+'/actions/workflows/';
@@ -33,16 +33,19 @@ async function latest(network,workflow,now){
 }
 
 export function createOverview(network) {
- let snapshot;
- return () => {
+ let snapshot,inFlight;
+ return (refresh=false) => {
   const now=Date.now();
-  if(!snapshot||now>=snapshot.expires){
-   snapshot={expires:now+60000,data:overview(network,new Date(now).toISOString())};
-  }
-  return snapshot.data;
+  if(inFlight)return inFlight;
+  if(!refresh&&snapshot&&now<snapshot.expires)return snapshot.data;
+  inFlight=overview(network,new Date(now).toISOString()).then(data=>{
+   snapshot={expires:now+60000,data};
+   return data;
+  }).finally(()=>{inFlight=null;});
+  return inFlight;
  };
 }
-export const overviewCounts=()=>contentCounts(blogSlugs.length);
+export const overviewCounts=()=>contentCounts(publicBlogSlugs.length);
 export async function overview(network=fetch,now=new Date().toISOString()){
  const [githubPages,productionQA]=await Promise.all([latest(network,'deploy.yml',now),latest(network,'production-qa.yml',now)]);
  return {counts:overviewCounts(),countScope:'Curated content bundled with this Worker; excludes the automatic repository directory.',deployments:{githubPages,productionQA,cloudflare:{state:'unavailable',reason:'No direct Cloudflare deployment feed configured'}},checkedAt:now};

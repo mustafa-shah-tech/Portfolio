@@ -2,11 +2,44 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analytics } from '../admin-auth/analytics.mjs';
 import { createReports } from '../admin-auth/reporting.mjs';
+import { searchConsole } from '../admin-auth/search-console.mjs';
 import { createWorker } from '../admin-auth/worker.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const payload={full_name:'mustafa-shah-tech/Portfolio',stargazers_count:0,forks_count:2,subscribers_count:1};
+test('Search Console uses only a fixed read-only property and preserves observed zero and missing days',async()=>{
+ const property='https://mustafa-shah-tech.github.io/Portfolio/';
+ const env={SEARCH_CONSOLE_PROPERTY:property,SEARCH_CONSOLE_CLIENT_ID:'fixture-client',
+  SEARCH_CONSOLE_CLIENT_SECRET:'fixture-secret',SEARCH_CONSOLE_REFRESH_TOKEN:'fixture-refresh'};
+ const now=new Date('2026-12-22T03:00:00Z');
+ let calls=0,fixture={rows:[{keys:['2026-12-20'],clicks:0,impressions:9,ctr:0,position:7.5}]};
+ const network=async(url,request)=>{
+  calls++;
+  assert.equal(request.redirect,'error');
+  if(url==='https://oauth2.googleapis.com/token'){
+   assert.equal(request.body.get('grant_type'),'refresh_token');
+   assert.equal(request.body.get('refresh_token'),'fixture-refresh');
+   return Response.json({access_token:'fixture-access',token_type:'Bearer'});
+  }
+  assert.equal(url,'https://www.googleapis.com/webmasters/v3/sites/'+encodeURIComponent(property)+'/searchAnalytics/query');
+  assert.equal(request.headers.Authorization,'Bearer fixture-access');
+  assert.deepEqual(JSON.parse(request.body),{startDate:'2026-12-07',endDate:'2026-12-20',dimensions:['date'],type:'web',dataState:'final',rowLimit:14});
+  return Response.json(fixture);
+ };
+ assert.deepEqual(await searchConsole(network,{...env,SEARCH_CONSOLE_PROPERTY:'https://example.com/'},7,now),{state:'unconfigured'});
+ assert.equal(calls,0);
+ const result=await searchConsole(network,env,7,now);
+ assert.equal(calls,2);
+ assert.equal(result.state,'available');
+ assert.deepEqual(result.current,[{date:'2026-12-20',clicks:0,impressions:9,ctr:0,position:7.5}]);
+ assert.deepEqual(result.previous,[]);
+ assert.doesNotMatch(JSON.stringify(result),/fixture-(secret|refresh|access)/);
+ fixture={};
+ assert.equal((await searchConsole(network,env,7,now)).state,'empty');
+ fixture={rows:[{keys:['2026-12-21'],clicks:0,impressions:9,ctr:0,position:7.5}]};
+ assert.equal((await searchConsole(network,env,7,now)).state,'unavailable');
+});
 test('analytics accepts real source fields including zero; never substitutes traffic estimates',async()=>{
  const result=await analytics(async(url,opts)=>{assert.equal(url,'https://api.github.com/repos/mustafa-shah-tech/Portfolio');assert.equal(opts.redirect,'error');return Response.json(payload);},'2026-12-15T00:00:00Z');
  assert.equal(result.repository.stars,0);assert.equal(result.repository.forks,2);assert.equal(result.websiteTraffic.state,'unavailable');assert.equal(result.searchPerformance.state,'unavailable');

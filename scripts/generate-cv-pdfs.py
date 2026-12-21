@@ -17,7 +17,18 @@ CV_DATA_MODULE = '''
 import { resume, experience, education, professionalIdentity } from './src/data/profile.ts';
 import { projects } from './src/data/projects.ts';
 import { siteMetadata } from './src/data/site.ts';
-console.log(JSON.stringify({ resume, experience, education, professionalIdentity, projects, siteMetadata }));
+import { certificates } from './src/data/certificates.ts';
+import { publicContactChannels, publishedCv, publicHistoryDetails, historyDates } from './src/data/portfolio-content.mjs';
+const { sections: cvSections, ...narrative } = publishedCv;
+const cvExperience = Object.fromEntries(Object.entries(experience).map(([key,item]) => [
+    key, { ...item, duration: historyDates(key) || item.duration, note: publicHistoryDetails[key]?.note },
+]));
+const cvEducation = education.map((item,index) => {
+    const key = 'education-' + index;
+    return { ...item, dates: historyDates(key), note: publicHistoryDetails[key]?.note };
+});
+console.log(JSON.stringify({ resume:{ ...resume, ...narrative }, experience:cvExperience, education:cvEducation,
+    professionalIdentity, projects, siteMetadata, publicContactChannels, cvSections, certificates }));
 '''
 
 
@@ -37,20 +48,47 @@ ACCENT = HexColor('#000000')
 RULE = HexColor('#999999')
 
 
+def contact_lines(data, home):
+    identity = data['professionalIdentity']
+    channels = data.get('publicContactChannels')
+    if channels is None:
+        channels = [
+            {'id': 'location', 'value': identity['location']},
+            {'id': 'email', 'value': identity['email']},
+            {'id': 'whatsapp', 'value': 'https://wa.me/' + identity['phone'].removeprefix('+')},
+            {'id': 'github', 'value': identity['github']},
+            {'id': 'linkedin', 'value': identity['linkedin']},
+        ]
+        channels.insert(3, {'id': 'portfolio', 'value': home})
+    else:
+        channels = [*channels, {'id': 'portfolio', 'value': home}]
+    rows = []
+    for channel in channels:
+        kind, value = channel['id'], channel['value']
+        if kind == 'location':
+            rows.append((value, None))
+        elif kind == 'email':
+            rows.append(('Email: ' + value, 'mailto:' + value))
+        elif kind == 'whatsapp':
+            number = '+' + value.removeprefix('https://wa.me/')
+            rows.append(('Phone: ' + number, 'tel:' + number))
+        elif kind in ('portfolio', 'github', 'linkedin'):
+            label = {'portfolio': 'Portfolio', 'github': 'GitHub', 'linkedin': 'LinkedIn'}[kind]
+            rows.append((label + ': ' + value.removeprefix('https://'), value))
+    return rows
+
+
 class ResumePdf:
     def __init__(self, path, pages, data, home):
         self.resume = data['resume']
         self.experience = data['experience']
         self.education = data['education']
+        self.certificates = data['certificates']
+        self.sections = set(data.get('cvSections', ['experience', 'projects', 'skills', 'education']))
         self.site = data['siteMetadata']
-        self.identity = data['professionalIdentity']
         self.projects = {project['slug']: project for project in data['projects']}
         self.home = home
-        self.profile_links = (
-            ('Portfolio', home),
-            ('GitHub', self.identity['github']),
-            ('LinkedIn', self.identity['linkedin']),
-        )
+        self.contact = contact_lines(data, home)
         self.canvas = Canvas(str(path), pagesize=A4, pageCompression=1, invariant=1, lang='en')
         self.canvas.setTitle(self.site['title'])
         self.canvas.setAuthor(self.site['name'])
@@ -86,11 +124,12 @@ class ResumePdf:
         self.line(self.site['name'], 27 if not continuation else 23, bold=True, leading=32)
         self.line(self.site['jobTitle'], 12, bold=True, leading=17)
         if not continuation:
-            self.line(self.identity['location'], color=MUTED, leading=14)
-            self.line('Email: ' + self.identity['email'], size=8.5, color=INK, href='mailto:' + self.identity['email'], leading=12)
-            self.line('Phone: ' + self.identity['phone'], size=8.5, color=INK, href='tel:' + self.identity['phone'], leading=12)
-            for label, href in self.profile_links:
-                self.line(f'{label}: {href.removeprefix("https://")}', size=8.5, color=INK, href=href, leading=12)
+            for label, href in self.contact:
+                if href is None:
+                    self.line(label, color=MUTED, leading=14)
+                else:
+                    for part in simpleSplit(label, 'NotoSans-Regular', 8.5, WIDTH - 2 * MARGIN):
+                        self.line(part, size=8.5, href=href, leading=12)
 
     def print_projects(self, slugs, with_architecture=False):
         for slug in slugs:
@@ -113,31 +152,59 @@ class ResumePdf:
         self.page += 1
         self.y = HEIGHT - 52
 
+    def education_and_skills(self):
+        if 'skills' in self.sections:
+            self.section('Technical skills')
+            for group in self.resume['skills']:
+                self.body(group['title'] + ': ' + ', '.join(group['technologies']))
+        if 'education' in self.sections:
+            self.section('Education')
+            for item in self.education:
+                self.body(' | '.join(filter(None, [item['title'], item['status'], item['dates']])))
+                if item.get('note'):
+                    self.body(item['note'])
+
+    def print_certificates(self):
+        if 'certificates' in self.sections and self.certificates:
+            self.section('Certificates')
+            for item in self.certificates:
+                self.body(item['title'] + ' | ' + item['issuer'])
+
     def create(self):
         self.header()
         self.section('Professional summary')
         self.body(self.resume['summary'])
-        self.section('Experience')
-        self.line(self.experience['development']['title'], bold=True, leading=14)
-        self.body(self.experience['development']['duration'] + ' | Project-based development', color=MUTED)
-        self.body(self.resume['developmentNote'])
-        if self.pages == 2:
-            self.body(self.experience['laboratory']['title'] + ' | ' + self.experience['laboratory']['duration'], color=MUTED)
-        self.section('Selected projects')
-        self.print_projects(self.resume['projectSlugs'] if self.pages == 1 else self.resume['projectSlugs'][:3])
-        self.section('Technical skills')
-        for group in self.resume['skills']:
-            self.body(group['title'] + ': ' + ', '.join(group['technologies']))
-        self.section('Education')
-        for item in self.education:
-            self.body(item['title'] + ' | ' + item['status'])
+        projects = 'projects' in self.sections
+        if 'experience' in self.sections:
+            self.section('Experience')
+            self.line(self.experience['development']['title'], bold=True, leading=14)
+            self.body(self.experience['development']['duration'] + ' | Project-based development', color=MUTED)
+            self.body(self.resume['developmentNote'])
+            if self.experience['development'].get('note'):
+                self.body(self.experience['development']['note'])
+            if self.pages == 2 and projects:
+                self.body(self.experience['laboratory']['title'] + ' | ' + self.experience['laboratory']['duration'], color=MUTED)
+        if projects:
+            self.section('Selected projects')
+            self.print_projects(self.resume['projectSlugs'] if self.pages == 1 else self.resume['projectSlugs'][:3])
+        if self.pages == 1 or projects:
+            self.education_and_skills()
+        if self.pages == 1:
+            self.print_certificates()
         self.finish_page()
         if self.pages == 2:
             self.header(continuation=True)
-            self.section('Selected projects, continued')
-            self.print_projects(self.resume['projectSlugs'][3:], with_architecture=True)
-            self.section('Additional projects')
-            self.print_projects(self.resume['extendedProjectSlugs'], with_architecture=True)
+            if projects:
+                self.section('Selected projects, continued')
+                self.print_projects(self.resume['projectSlugs'][3:], with_architecture=True)
+                self.section('Additional projects')
+                self.print_projects(self.resume['extendedProjectSlugs'], with_architecture=True)
+            else:
+                if 'experience' in self.sections:
+                    self.section('Additional experience')
+                    self.body(self.experience['laboratory']['title'] + ' | ' + self.experience['laboratory']['duration'], color=MUTED)
+                self.education_and_skills()
+            self.print_certificates()
             self.finish_page()
         self.canvas.save()
 

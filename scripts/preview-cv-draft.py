@@ -14,19 +14,24 @@ generator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(generator)
 
 def validate(draft):
-    if not isinstance(draft, dict) or set(draft) != {'summary', 'developmentNote'}:
-        raise ValueError('Only narrative fields are editable')
-    for value in draft.values():
+    if not isinstance(draft, dict) or not {'summary', 'developmentNote'} <= set(draft) <= {'summary', 'developmentNote', 'sections'}:
+        raise ValueError('Unexpected CV fields')
+    narrative = {key: draft[key] for key in ['summary', 'developmentNote']}
+    for value in narrative.values():
         if not isinstance(value, str) or not value.strip() or len(value) > 600 or any(ord(c) < 32 or ord(c) == 127 or c in '<>' for c in value):
             raise ValueError('Invalid narrative')
-    return {k: v.strip() for k, v in draft.items()}
+    sections = draft.get('sections')
+    if sections is not None and (not isinstance(sections, list) or not sections or
+            not all(isinstance(key, str) and key in {'experience', 'projects', 'skills', 'education', 'certificates'} for key in sections) or
+            len(set(sections)) != len(sections)):
+        raise ValueError('Invalid CV section selection')
+    return {k: v.strip() for k, v in narrative.items()}, sections
 
 def verify(path, pages, data, home):
     reader = PdfReader(path, strict=True)
     if len(reader.pages) != pages:
         raise ValueError('Unexpected page count')
-    expected = {home, data['professionalIdentity']['github'], data['professionalIdentity']['linkedin'],
-                'mailto:' + data['professionalIdentity']['email'], 'tel:+923144928492'}
+    expected = {href for _, href in generator.contact_lines(data, home) if href}
     links = set()
     for page in reader.pages:
         for ref in page.get('/Annots', []):
@@ -47,9 +52,11 @@ def main():
     args = parser.parse_args()
     if args.draft.stat().st_size > 8192:
         raise ValueError('Draft too large')
-    draft = validate(json.loads(args.draft.read_text(encoding='utf-8')))
+    draft, sections = validate(json.loads(args.draft.read_text(encoding='utf-8')))
     data = generator.load_resume_data()
     data['resume'].update(draft)
+    if sections is not None:
+        data['cvSections'] = sections
     home = 'https://mustafa-shah-tech.github.io/Portfolio/'
     for weight in ('Regular', 'Bold'):
         name = 'NotoSans-' + weight

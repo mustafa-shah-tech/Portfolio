@@ -12,21 +12,47 @@ async function checkHealth(network,site,checkedAt){
   try{
     const response=await network(site.url,{redirect:'error',signal:AbortSignal.timeout(4500)});
     const reader=response.body?.getReader();
+    const bound=response.ok?8000:512;
     let html='';
-    if(response.ok&&reader){
+    if(reader){
       const decoder=new TextDecoder();
       try{
-        while(html.length<8000){
+        while(html.length<bound){
           const {value,done}=await reader.read();
           if(done)break;
-          html+=decoder.decode(value.subarray(0,8000-html.length),{stream:true});
+          html+=decoder.decode(value.subarray(0,bound-html.length),{stream:true});
         }
       }finally{await reader.cancel().catch(()=>{});}
-    }else await reader?.cancel().catch(()=>{});
+    }
+    if(response.status===404&&/(?:error code:|error\s+)\s*1042\b/i.test(html)){
+      return {...site,checkedAt,state:'unavailable',status:null,reason:'worker-routing',canonicalVerified:false,release:null};
+    }
     const canonical=html.match(/<link\s+rel="canonical"\s+href="([^"]+)"/)?.[1];
     return {...site,checkedAt,state:response.ok?'available':'failed',status:response.status,
       canonicalVerified:canonical===canonicalHome,release:html.match(/<meta name="portfolio-content-release" content="([a-f0-9]{64})"/)?.[1]??null};
   }catch{return {...site,checkedAt,state:'unavailable',status:null,canonicalVerified:false,release:null};}
+}
+
+export const publicSiteHealth=(network,checkedAt)=>Promise.all(sites.map(site=>checkHealth(network,site,checkedAt)));
+
+async function externalHealth(network,checkedAt){
+  try{
+    const res=await network(new URL('portfolio-health.json',canonicalHome).href,{redirect:'error',signal:AbortSignal.timeout(3500)});
+    if(!res.ok||!res.headers.get('content-type')?.includes('application/json')){
+      await res.body?.cancel();
+      return null;
+    }
+    const data=await res.json();
+    const age=Date.parse(checkedAt)-Date.parse(data.checkedAt);
+    if(!timestamp(data.checkedAt)||age<0||age>48*3600000||!Array.isArray(data.health)||data.health.length!==sites.length)return null;
+    const report=new Map();
+    for(const item of data.health){
+      if(!sites.some(site=>site.url===item?.url)||report.has(item.url)||typeof item.canonicalVerified!=='boolean'||
+        (item.status!==null&&(!Number.isInteger(item.status)||item.status<100||item.status>599)))return null;
+      report.set(item.url,{source:'GitHub Actions',checkedAt:data.checkedAt,status:item.status,canonicalVerified:item.canonicalVerified});
+    }
+    return report;
+  }catch{return null;}
 }
 
 async function cloudflareDeployment(network,name,account,token){
@@ -52,22 +78,24 @@ async function cloudflareDeployment(network,name,account,token){
 export function createLiveMonitor(network){
   let last=null,expires=0,inFlight;
   const previousSuccess=new Map();
-  return async function liveMonitor(env,time=Date.now()){
+  return async function liveMonitor(env,time=Date.now(),refresh=false){
     const account=env.CLOUDFLARE_MONITOR_ACCOUNT;
     const token=env.CLOUDFLARE_MONITOR_TOKEN;
     const configured=typeof token==='string'&&token.length>0&&/^[a-f0-9]{32}$/.test(account||'');
     const key=configured?account:'unconfigured';
-    if(last?.key===key&&time<expires)return last.data;
     if(inFlight?.key===key)return inFlight.promise;
+    if(!refresh&&last?.key===key&&time<expires)return last.data;
     const checkedAt=new Date(time).toISOString();
     const pending={key,promise:Promise.all([
-      Promise.all(sites.map(site=>checkHealth(network,site,checkedAt))),
+      publicSiteHealth(network,checkedAt),
       configured?Promise.all(workers.map(name=>cloudflareDeployment(network,name,account,token))):
         Promise.resolve(workers.map(name=>({name,state:'unconfigured'}))),
-    ]).then(([health,deployments])=>{
+    ]).then(async ([health,deployments])=>{
+      const external=health.some(site=>site.state==='unavailable')?await externalHealth(network,checkedAt):null;
       for(const site of health){
         if(site.state==='available'&&site.canonicalVerified)previousSuccess.set(site.url,checkedAt);
         site.lastSuccessfulCheck=previousSuccess.get(site.url)??null;
+        if(site.state==='unavailable'&&external?.has(site.url))site.external=external.get(site.url);
       }
       const data={checkedAt,health,deployments};
       last={key,data};expires=time+60000;
@@ -96,9 +124,10 @@ export const monitorScript=String.raw`
       if(!response.ok)throw Error('Unavailable');
       const data=await response.json();
       const health=data.health.map(site=>row(site.name,[
-        site.status?'HTTP '+site.status:site.state,site.canonicalVerified?'Canonical verified':'Canonical unverified',
+        site.status?'HTTP '+site.status:site.reason==='worker-routing'?'Direct Worker probe unavailable':site.state,site.canonicalVerified?'Canonical verified':'Canonical unverified',
         site.release?'Release '+site.release.slice(0,12):'Release marker unavailable',
         'Last successful check '+when(site.lastSuccessfulCheck),
+        ...(site.external?[site.external.source+' '+(site.external.status?'HTTP '+site.external.status:'unavailable')+' at '+when(site.external.checkedAt)]:[]),
       ].join(' · ')));
       q('sites').replaceChildren(...health);
       const deployments=data.deployments.map(worker=>row(worker.name,worker.state==='available'?

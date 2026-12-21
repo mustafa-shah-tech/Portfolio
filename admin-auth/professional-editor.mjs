@@ -5,7 +5,7 @@ const modules={
   skills:{title:'Skills',summary:'Manage skill groups and their project associations.',preview:'Skills preview'},
   history:{title:'Experience and education',summary:'Add dates and notes to your approved records.',preview:'Experience and education preview'},
   certificates:{title:'Certificates',summary:'Keep issuer evidence with each private certificate proposal.',preview:'Certificates preview'},
-  cv:{title:'CV and résumé',summary:'Draft the CV narrative and review it with the current shared portfolio records.',preview:'CV preview'},
+  cv:{title:'CV and résumé',summary:'Choose the sections and narrative for the reviewed website CV and PDF releases.',preview:'CV preview'},
   contact:{title:'Contact and social links',summary:'Edit and reorder public contact channels. Use visibility controls to preview what would be shown.',preview:'Proposed public contact details'},
 };
 
@@ -210,6 +210,15 @@ export const professionalScript=String.raw`
     area(narrative,draft,'developmentNote','Development experience',{rows:5,limit:600,required:true});
     fields.append(narrative);
     const sources=group('Shared CV sections');
+    const sectionLabels={experience:'Experience',projects:'Projects',skills:'Technical skills',education:'Education',certificates:'Certificates'};
+    const selected=Object.fromEntries(Object.keys(sectionLabels).map(key=>[key,!draft.sections||draft.sections.includes(key)]));
+    for(const [key,label] of Object.entries(sectionLabels)){
+      const control=node('label',label,'professional-check');
+      const input=node('input');
+      input.type='checkbox';input.checked=selected[key];
+      input.onchange=()=>{selected[key]=input.checked;draft.sections=Object.keys(sectionLabels).filter(key=>selected[key]);onEdit();};
+      control.prepend(input);sources.append(control);
+    }
     const links=node('div',undefined,'professional-actions');
     for(const [title,path] of [['Profile','profile'],['Skills','skills'],['Projects','projects'],['Experience and education','history'],['Certificates','certificates'],['Contact','contact']]){
       const link=node('a',title,'admin-button');

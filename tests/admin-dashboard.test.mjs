@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
-import { dashboardActivity } from '../admin-auth/dashboard.mjs';
+import { dashboardActivity, dashboardScript } from '../admin-auth/dashboard.mjs';
+
+test('dashboard client script parses as served to the browser',()=>{
+  assert.doesNotThrow(()=>new Function(dashboardScript));
+});
 
 function database(t) {
   const db = new DatabaseSync(':memory:');
@@ -34,6 +38,7 @@ test('dashboard batches bounded production-compatible reads and aggregates owner
   publication.run('pending-2', 'other', 2, 'publish', 'pending', '{}', timestamp - 50, null);
   db.prepare("INSERT INTO project_drafts VALUES (?, 'removed', ?, 1, ?)").run(owner, '{"workspace":{"lifecycle":"removed"}}', timestamp + 1);
   db.prepare("INSERT INTO content_publications (id,subject,kind,state,fingerprint,payload,created,expires) VALUES ('content',?,'publish','submitted','fp','{}',?,?)").run(owner, timestamp - 5, timestamp + 30);
+  db.prepare("INSERT INTO content_publications (id,subject,kind,state,fingerprint,payload,created,expires,verified) VALUES ('verified-content',?,'publish','submitted','fp2','{}',?,?,?)").run(owner, timestamp - 5, timestamp + 30, timestamp - 1);
   db.prepare("INSERT INTO audit_events(subject,action,status,created) VALUES (?, 'login', 303, ?)").run(owner, timestamp - 50);
   db.prepare("INSERT INTO audit_events(subject,action,status,created) VALUES ('other', 'logout', 200, ?)").run(timestamp);
   let batches=0;
@@ -45,7 +50,7 @@ test('dashboard batches bounded production-compatible reads and aggregates owner
   const state = await dashboardActivity(d1Sql, owner, { batch,hosted:true, audit:true, publishing:false, recovery:false, google:false }, timestamp);
   assert.equal(batches,1);
   assert.deepEqual(state.drafts, { projects:8, articles:1, total:10 });
-  assert.deepEqual(state.publications, { pending:2, recent:1 });
+  assert.deepEqual(state.publications, { pending:2, recent:2 });
   assert.equal(state.recent.length, 6);
   assert.equal(state.recent[0].path, '/admin/projects?entry=draft-0');
   assert.deepEqual(state.security.map(row => row.action), ['login']);

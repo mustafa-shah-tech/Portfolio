@@ -176,8 +176,13 @@ try{
   try{
    await context.addCookies([{name:'admin_session',value:token,url:origin,httpOnly:true,sameSite:'Lax'}]);
    const page=await context.newPage();
+   if(width===1440)await page.route('**/api/admin-dashboard',route=>route.fulfill({status:503,body:'Temporary dashboard read failure'}),{times:1});
    await page.goto(origin+'/admin');
    assert.equal(await page.locator('html').getAttribute('data-admin-theme'),'dark');
+   if(width===1440){
+    await page.locator('#dash-total').getByText('Unavailable',{exact:true}).waitFor();
+    await page.locator('#dash-retry-drafts').click();
+   }
    await page.locator('#dash-total').getByText('0',{exact:true}).waitFor();
    await page.getByText('No private changes yet.').waitFor();
    await page.locator('#dash-deployments').getByText('Production QA workflow').waitFor();

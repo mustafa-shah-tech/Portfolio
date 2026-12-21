@@ -15,7 +15,7 @@ import { seoWorkspacePage, seoWorkspaceScript } from './seo-workspace-page.mjs';
 import { validateMedia, mediaScript, MAX_MEDIA_COUNT } from './media.mjs';
 import { manageMedia, mediaLibrary, mediaManagePath } from './media-library.mjs';
 import { mediaLibraryPage, mediaLibraryScript } from './media-library-page.mjs';
-import { originalCv, validateCv, cvPreview, cvPrintPage, cvPrintScript, cvScript } from './cv.mjs';
+import { originalCv, validateCvWorkspace, cvPreview, cvPrintPage, cvPrintScript, cvScript } from './cv.mjs';
 import { originalContact, validateContact, restoreContactDraft, contactPreview, contactScript } from './contact.mjs';
 import { approvedCertificates, originalCertificates, validateCertificates, certificatesPreview, certificatesScript } from './certificates.mjs';
 import { originalHistory, validateHistory, historyPreview, historyScript } from './history.mjs';
@@ -34,7 +34,7 @@ import { ownerId, legacyOwner, readOwner, normalizedUsername, matchesPassword, n
 import { recoveryActions, recoveryAvailable, requestRecoveryEmail, sendPasswordReset, redeemRecovery, recoveryPage, recoveryScript, notifyCredentialChange } from './recovery.mjs';
 import { googleSettings, googleCookie, googleLifetime, startGoogle, completeGoogle } from './hosted-google.mjs';
 import { reviewHostedPublish, submitHostedPublish, hostedPublicationStatus } from './hosted-publish.mjs';
-import { contentHistory, contentReview, contentStatus, contentSubmit } from './content-publications.mjs';
+import { contentHistory, contentReview, contentStatus, contentSubmit, verifyContentPublication } from './content-publications.mjs';
 import { contentPublishingScript } from './content-publishing-page.mjs';
 const localOrigin = 'http://127.0.0.1:8787';
 const hostedOrigin = 'https://portfolio-admin.musstafashah.workers.dev';
@@ -200,7 +200,7 @@ return {async fetch(req,env,ctx) {
       if(!await authorize())return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
       if(url.pathname.endsWith('.js'))return response(200,reportingScript,{'Content-Type':'text/javascript; charset=utf-8'});
-      const data=await reports(env,Number(url.searchParams.get('days')??7));
+      const data=await reports(env,Number(url.searchParams.get('days')??7),new Date(),url.searchParams.get('retry')==='1');
       return data?response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'}):response(400,'Invalid reporting period');
     }
     if(['/api/live-monitor','/admin/live-monitor.js'].includes(url.pathname)){
@@ -208,9 +208,9 @@ return {async fetch(req,env,ctx) {
       if(!await authorize())return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
       if(url.pathname.endsWith('.js'))return response(200,monitorScript,{'Content-Type':'text/javascript; charset=utf-8'});
-      return response(200,JSON.stringify(await liveMonitor(env)),{'Content-Type':'application/json; charset=utf-8'});
+      return response(200,JSON.stringify(await liveMonitor(env,Date.now(),url.searchParams.get('retry')==='1')),{'Content-Type':'application/json; charset=utf-8'});
     }
-    if(['/api/content-publish/history','/api/content-publish/status','/api/content-publish/review','/api/content-publish/submit','/admin/content-publishing.js'].includes(url.pathname)){
+    if(['/api/content-publish/history','/api/content-publish/status','/api/content-publish/review','/api/content-publish/submit','/api/content-publish/verify','/admin/content-publishing.js'].includes(url.pathname)){
       if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
@@ -232,6 +232,14 @@ return {async fetch(req,env,ctx) {
       let body;
       try{body=await readBody(req);}catch{return response(400,'Invalid request');}
       if(!body||typeof body!=='object'||Array.isArray(body))return response(400,'Invalid request');
+      if(operation==='verify'){
+        ownerAction='deployment:check';
+        try{
+          const result=await verifyContentPublication({sql,network,credential:publishCredential,owner,id:body.id,now,digest});
+          if(result?.verified)ownerAction='deployment:verified';
+          return result?json(200,result):json(404,{message:'Publication status unavailable.'});
+        }catch{return json(503,{message:'GitHub or live status is unavailable.'});}
+      }
       ownerAction=operation==='submit'?'publication:submit':body.rollback?'publication:rollback-review':'publication:review';
       try{
         if(operation==='review')return json(200,await contentReview({sql,network,credential:publishCredential,owner,body,id:random(),now,digest}));
@@ -506,7 +514,8 @@ return {async fetch(req,env,ctx) {
           if(hosted){
             const previous=rollback?await sql("SELECT id,pull_request,payload FROM hosted_publications WHERE subject=? AND kind='publish' AND state='submitted' ORDER BY created DESC,rowid DESC LIMIT 1",subject).first():null;
             if(rollback&&!previous)return response(404,'No recorded publication');
-            review=await reviewHostedPublish({network,credential:publishCredential,draft:JSON.parse(draft.payload),previous});
+            const {summary,developmentNote}=validateCvWorkspace(JSON.parse(draft.payload));
+            review=await reviewHostedPublish({network,credential:publishCredential,draft:{summary,developmentNote},previous});
           }else if(rollback){
             const history=await sql('SELECT file_sha,payload FROM publish_history WHERE subject=?',subject).first();
             if(!history)return response(404,'No recorded publication');
@@ -586,16 +595,16 @@ return {async fetch(req,env,ctx) {
       if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
       const row=await sql('SELECT payload,revision FROM cv_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();
       const revision=row?.revision??0;
-      if(url.pathname==='/api/cv/export')return row?response(200,JSON.stringify(validateCv(JSON.parse(row.payload))),{'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="cv-draft.json"'}):response(404,'Save a draft first');
+      if(url.pathname==='/api/cv/export')return row?response(200,JSON.stringify(validateCvWorkspace(JSON.parse(row.payload))),{'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="cv-draft.json"'}):response(404,'Save a draft first');
       if(url.pathname==='/api/cv/print'){
         const contact=await sql('SELECT payload FROM contact_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();
         const channels=contact?restoreContactDraft(JSON.parse(contact.payload)):originalContact;
-        const cv=row?validateCv(JSON.parse(row.payload)):originalCv;
+        const cv=row?validateCvWorkspace(JSON.parse(row.payload)):originalCv;
         return response(200,cvPrintPage(cv,channels),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
       }
-      if(!action)return json(200,{cv:row?validateCv(JSON.parse(row.payload)):originalCv,revision});
+      if(!action)return json(200,{cv:row?validateCvWorkspace(JSON.parse(row.payload)):originalCv,revision});
       let body,cv;
-      try{body=await readBody(req);if(!body||Object.keys(body).length!==2||!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Invalid revision or request');cv=validateCv(body.cv);}catch(e){return json(400,{error:e.message});}
+      try{body=await readBody(req);if(!body||Object.keys(body).length!==2||!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Invalid revision or request');cv=validateCvWorkspace(body.cv);}catch(e){return json(400,{error:e.message});}
       if(body.revision!==revision)return json(409,{error:'Draft changed; reload'});
       const preview=cvPreview(cv);
       if(url.pathname.endsWith('/preview'))return json(200,{preview,revision});
@@ -818,7 +827,7 @@ return {async fetch(req,env,ctx) {
       if(req.method!=='GET') return response(405,'Method not allowed',{Allow:'GET'});
       if(rejectForeignSite) return response(403,'Invalid origin');
       if(!await authorize()) return response(401,'Unauthorized');
-      if(url.pathname==='/api/overview') return response(200,JSON.stringify(await overview()),{'Content-Type':'application/json; charset=utf-8'});
+      if(url.pathname==='/api/overview') return response(200,JSON.stringify(await overview(url.searchParams.get('retry')==='1')),{'Content-Type':'application/json; charset=utf-8'});
       return response(200,dashboardPage(overviewCounts(),{hosted,audit:auditEnabled,date:new Date()}),{
         'Content-Type':'text/html; charset=utf-8',
         'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

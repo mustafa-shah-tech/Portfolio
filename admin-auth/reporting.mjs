@@ -1,4 +1,5 @@
 import { analytics } from './analytics.mjs';
+import { searchConsole } from './search-console.mjs';
 
 export const reportDays=[7,14,30];
 const identifier=/^[a-f0-9]{32}$/;
@@ -55,15 +56,18 @@ async function traffic(network,env,days,date){
 
 export function createReports(network){
   const cached=new Map();
-  return async function reports(env,days,now=new Date()){
+  return async function reports(env,days,now=new Date(),refresh=false){
     if(!reportDays.includes(days))return null;
-    const key=[days,env.CLOUDFLARE_ANALYTICS_ACCOUNT,env.CLOUDFLARE_ANALYTICS_SITE,Boolean(env.CLOUDFLARE_ANALYTICS_TOKEN)].join(':');
+    const key=[days,env.CLOUDFLARE_ANALYTICS_ACCOUNT,env.CLOUDFLARE_ANALYTICS_SITE,Boolean(env.CLOUDFLARE_ANALYTICS_TOKEN),
+      env.SEARCH_CONSOLE_PROPERTY,Boolean(env.SEARCH_CONSOLE_REFRESH_TOKEN)].join(':');
     const current=cached.get(key);
-    if(current&&now.getTime()<current.expires)return current.result;
+    if(current&&(!current.done||(!refresh&&now.getTime()<current.expires)))return current.result;
     if(cached.size>=6)cached.clear();
-    const result=Promise.all([analytics(network,now.toISOString()),languageDistribution(network),traffic(network,env,days,now)])
-      .then(([data,languages,website])=>({days,checkedAt:now.toISOString(),repository:data.repository,languages,website,search:{state:'unconfigured'}}));
-    cached.set(key,{expires:now.getTime()+60000,result});
-    return result;
+    const entry={expires:now.getTime()+60000,done:false,result:null};
+    entry.result=Promise.all([analytics(network,now.toISOString()),languageDistribution(network),traffic(network,env,days,now),searchConsole(network,env,days,now)])
+      .then(([data,languages,website,search])=>({days,checkedAt:now.toISOString(),repository:data.repository,languages,website,search}))
+      .finally(()=>{entry.done=true;});
+    cached.set(key,entry);
+    return entry.result;
   };
 }

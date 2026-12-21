@@ -55,17 +55,6 @@ jobs:
           for pdf in public/downloads/mustafa-shah-cv*.pdf; do
             pdftoppm -r 120 -png "$pdf" "/tmp/cv-preview/$(basename "$pdf" .pdf)"
           done
-          /tmp/cv-venv/bin/python - <<'PY'
-          from pypdf import PdfReader
-          for name, count in [('mustafa-shah-cv.pdf', 1), ('mustafa-shah-cv-extended.pdf', 2)]:
-              reader = PdfReader('public/downloads/' + name)
-              assert len(reader.pages) == count, name
-              text = ' '.join(page.extract_text() for page in reader.pages)
-              assert 'Mustafa Shah' in text and 'musstafashah@gmail.com' in text, name
-              links = [a.get_object().get('/A', {}).get('/URI') for page in reader.pages for a in page.get('/Annots', [])]
-              assert 'mailto:musstafashah@gmail.com' in links, name
-              print(name, count, 'pages; text and email link verified')
-          PY
 
       - name: Task 99 verify generated CV facts and links
         run: /tmp/cv-venv/bin/python scripts/verify-cv-pdfs.py
@@ -87,6 +76,10 @@ jobs:
         env:
           PUBLIC_BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
         run: npm run build
+
+      - name: Record public HTTP checks from GitHub Actions
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: node scripts/public-health-snapshot.mjs
 
       - name: Assert public build isolation
         run: node scripts/assert-public-isolation.mjs dist
