@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createWorker } from '../admin-auth/worker.mjs';
 import { contentCounts } from '../admin-auth/counts.mjs';
-import { overview,overviewPage } from '../admin-auth/overview.mjs';
+import { overview } from '../admin-auth/overview.mjs';
 import { projects } from '../src/data/projects.ts';
 import { certificates } from '../src/data/certificates.ts';
 const now='2026-12-15T00:00:00Z';
@@ -25,7 +25,7 @@ test('deployment records use actual validated workflow result and explicit unava
  for(const fetcher of [async()=>{throw Error('offline')},async()=>new Response('',{status:403}),async()=>Response.json({workflow_runs:[{...run,head_branch:'other'}]})]){
   const v=await overview(fetcher,now);
   assert.equal(v.deployments.githubPages.state,'unavailable');
-  assert.match(overviewPage(v),/Unavailable/);
+  assert.equal(v.deployments.productionQA.state,'unavailable');
  }
 });
 test('overview endpoints deny unauthenticated and foreign requests before external access',async()=>{
@@ -47,7 +47,8 @@ test('overview endpoints deny unauthenticated and foreign requests before extern
  assert.equal(calls,2);
  const html=await req('/admin',{Cookie:'admin_session='+session});
  assert.equal(html.status,200);
- assert.match(await html.text(),/Authenticated read-only dashboard/);
+ assert.match(await html.text(),/Portfolio dashboard/);
+ assert.equal(calls,2,'dashboard document must not wait for an upstream integration');
  env.ADMIN_GOOGLE_SUB='other';
  assert.equal((await req('/api/overview',{Cookie:'admin_session='+session})).status,401);
 });

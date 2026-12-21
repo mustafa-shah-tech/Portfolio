@@ -15,7 +15,8 @@ import { projectRefs, originalSkills, validateSkills, skillsPreview, skillsPage,
 import { identity, originalProfile, validateProfile, profilePreview, profilePage, profileScript } from './profile.mjs';
 import { blogSlugs, originalBlog, validateMarkdown, blogPreview, blogPage, blogScript } from './blog.mjs';
 import { catalog, findProject, validateDraft, readBody, projectPage, editorScript } from './projects.mjs';
-import { overview, overviewPage, overviewScript } from './overview.mjs';
+import { overview, overviewCounts } from './overview.mjs';
+import { dashboardActivity, dashboardPage, dashboardScript } from './dashboard.mjs';
 import { ownerId, legacyOwner, readOwner, normalizedUsername, matchesPassword, needsPasswordUpgrade, allowAccountAttempt, listOwnerSessions, updateOwner, accountPage, accountScript } from './account.mjs';
 import { recoveryActions, recoveryAvailable, requestRecoveryEmail, sendPasswordReset, redeemRecovery, recoveryPage, recoveryScript, notifyCredentialChange } from './recovery.mjs';
 import { googleSettings, googleCookie, googleLifetime, startGoogle, completeGoogle } from './hosted-google.mjs';
@@ -652,20 +653,25 @@ return {async fetch(req,env,ctx) {
         await sql('UPDATE project_drafts SET payload=?,revision=revision+1,updated=? WHERE subject=? AND slug=? AND revision=? RETURNING revision',JSON.stringify(project),now,env.ADMIN_GOOGLE_SUB,base.slug,revision).first();
       return saved?json(200,{project,revision:saved.revision}):json(409,{error:'Draft changed; reload'});
     }
-    if(hosted&&url.pathname==='/admin/overview.js'){
+    if(['/admin/dashboard.js','/api/admin-dashboard'].includes(url.pathname)){
       if(rejectForeignSite)return response(403,'Invalid origin');
       if(!await authorize())return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
-      return response(200,overviewScript,{'Content-Type':'text/javascript; charset=utf-8'});
+      if(url.pathname.endsWith('.js'))return response(200,dashboardScript,{'Content-Type':'text/javascript; charset=utf-8'});
+      const data=await dashboardActivity(sql,env.ADMIN_GOOGLE_SUB,{
+        hosted,audit:auditEnabled,publishing:Boolean(publishCredential),recovery:mailEnabled,google:Boolean(google),
+      },now);
+      return response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
     }
     if(['/admin','/admin/','/api/overview'].includes(url.pathname)) {
       if(req.method!=='GET') return response(405,'Method not allowed',{Allow:'GET'});
       if(rejectForeignSite) return response(403,'Invalid origin');
       if(!await authorize()) return response(401,'Unauthorized');
-      const data=await overview(network);
-      if(url.pathname==='/api/overview') return response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
-      const scripts=hosted?" script-src 'self'; connect-src 'self';":'';
-      return response(200,overviewPage(data,auditEnabled,hosted),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none';"+scripts});
+      if(url.pathname==='/api/overview') return response(200,JSON.stringify(await overview(network)),{'Content-Type':'application/json; charset=utf-8'});
+      return response(200,dashboardPage(overviewCounts(),{hosted,audit:auditEnabled,date:new Date()}),{
+        'Content-Type':'text/html; charset=utf-8',
+        'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+      });
     }
     if(url.pathname==='/auth/session' && req.method==='GET') {
       const auth=await authorize();

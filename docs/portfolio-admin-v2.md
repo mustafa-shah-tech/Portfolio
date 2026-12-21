@@ -33,7 +33,7 @@ Use Wrangler with `admin-auth/wrangler.hosted.jsonc` and the existing authorized
 | 01 Architecture, backups and baseline | Verified in production | Owner sign-in, public hosts, private backup restoration and schema comparison verified. |
 | 02 Design system | Verified with local or browser fixtures | Shared typography, contrast, controls, surfaces, dialogs and sign-in styling. Persistent theme settings and additional editor components remain. |
 | 03 Shell and navigation | Verified with local or browser fixtures | Desktop sidebar, mobile drawer, appearance, notifications and authenticated destination and project/article title search. Chromium covered 320–1920 px. Production owner acceptance pending. |
-| 04 Dashboard | Not implemented | Operational metrics and quick actions from real sources. |
+| 04 Dashboard | Verified with local or browser fixtures | Curated counts, D1 draft and publication counts, recent changes, security activity and lazy-loaded integration states. Creation links depend on the corresponding editor. |
 | 05 Projects | Verified with local or browser fixtures | Existing project edits and previews only. |
 | 06 Articles | Verified with local or browser fixtures | Existing Markdown drafts only. |
 | 07 Profile and professional data | Verified with local or browser fixtures | Existing draft editors only. |

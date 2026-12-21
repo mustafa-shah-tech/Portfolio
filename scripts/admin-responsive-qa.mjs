@@ -177,6 +177,9 @@ try{
    const page=await context.newPage();
    await page.goto(origin+'/admin');
    assert.equal(await page.locator('html').getAttribute('data-admin-theme'),'dark');
+   await page.locator('#dash-total').getByText('0',{exact:true}).waitFor();
+   await page.getByText('No private changes yet.').waitFor();
+   await page.locator('#dash-deployments').getByText('Direct Cloudflare status').waitFor();
    if(width<760){
     const open=page.getByRole('button',{name:'Open navigation'});
     await open.click();

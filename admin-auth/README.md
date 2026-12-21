@@ -2,6 +2,8 @@
 
 The [V2 tracker](../docs/portfolio-admin-v2.md) records the baseline, architecture, backup verification and phase acceptance. The authenticated shell stores theme and sidebar choices in the current browser. **Appearance** offers Dark, Light and System. **Search admin** opens with `Ctrl+K` or `Command+K` and includes admin destinations and project and article titles. The index is fetched only for an authorized session.
 
+The dashboard renders curated counts from the portfolio source. It loads owner-scoped D1 draft totals, verified publication records and audit activity after navigation. GitHub workflow records and website analytics load separately. An unavailable or unconfigured integration is shown as such.
+
 ## Hosted password sign-in
 
 The hosted Worker uses `wrangler.hosted.jsonc` and the existing `portfolio-admin` D1 database. The local OAuth configuration below is only for loopback development. The hosted password hash remains a Worker secret during the login repair.
