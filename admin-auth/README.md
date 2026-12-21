@@ -29,6 +29,14 @@ Apply `0017_recovery.sql` before releasing this code. Recovery and Google sign-i
 
 Recovery links expire after 30 minutes for address verification or 15 minutes for password reset. D1 stores their digests. Redeeming a link updates the account and invalidates outstanding recovery links and sessions in the same database operation. A successful address change notifies the previously verified address when delivery is available. Google sign-in uses authorization code flow with PKCE, a five-minute browser-bound state, nonce validation and Google’s signing keys. The verified Google subject must match the independently configured owner subject.
 
+## Hosted publishing and rollback
+
+Apply `0018_hosted_publications.sql` before releasing the publishing routes. Use an existing GitHub App installation credential or a fine-grained token scoped to **mustafa-shah-tech/Portfolio** with Contents and Pull requests read/write and Actions read. Store it as the Worker secret `GITHUB_PUBLISH_TOKEN`. Enable hosted publishing with `ADMIN_PUBLISHING=enabled` only after verifying the credential scope. Publishing stays disabled when either value is absent. See [GitHub’s pull request permissions](https://docs.github.com/en/rest/pulls/pulls#create-a-pull-request).
+
+Save a CV draft, open **Reviewed publishing**, and inspect the exact changes. Approval creates a named branch and a pull request targeting `main`. The only writable path is `src/data/profile.ts`, and only the two approved CV narrative fields may change. Review and merge the pull request in GitHub after CI passes. The dashboard reports the pull request, commit workflow and live CV checks for both public hosts. It records deployment verification only after the merge commit’s deployment workflow succeeds and both hosts show the reviewed text.
+
+Approval expires after five minutes and is tied to the saved draft revision and repository state. A stale review is rejected. A failed or unconfirmed request keeps the draft and stores the attempt. Check **Deployment records** before retrying an uncertain request. A rollback also requires an explicit review and opens a new pull request. The current main-branch file must still match the previously published content. Other editors retain their D1 draft workflows.
+
 ## Local admin authentication (Task 73)
 
 Isolated from the public Astro build and existing Wrangler config. Never deploy this worker or expose the loopback port through a tunnel. No R2 or remote D1.

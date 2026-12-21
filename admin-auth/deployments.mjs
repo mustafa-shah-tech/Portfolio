@@ -39,7 +39,22 @@ async function latest(network,[workflow,label]){
 export async function deploymentStatus(network=fetch,now=new Date().toISOString()){
  return {checkedAt:now,workflows:await Promise.all(workflows.map(w=>latest(network,w))),cloudflare:{state:'unavailable',reason:'No direct Cloudflare deployment feed configured. Production QA is a separate live verification record.'}};
 }
+function publicationSection(publication){
+ if(!publication)return '';
+ const attempt=publication.pullRequestUrl?`<a href="${esc(publication.pullRequestUrl)}">Pull request</a> · ${esc(publication.pullRequest)}`:
+  `<a href="${esc(publication.branchUrl)}">Publication branch</a> · ${esc(publication.state)}`;
+ const workflow=publication.workflow?`<p><a href="${esc(publication.workflow.url)}">Commit workflow</a> · ${esc(publication.workflow.conclusion||publication.workflow.status)}</p>`:'<p>Commit workflow pending or unavailable.</p>';
+ const publicSite=publication.public?`<p><a href="https://mustafa-shah-tech.github.io/Portfolio/cv/">GitHub Pages CV</a> · ${esc(publication.public.github)}</p><p><a href="https://portfolio.musstafashah.workers.dev/cv/">Cloudflare CV</a> · ${esc(publication.public.cloudflare)}</p>`:'';
+ const failures=publication.workflow?.failedJobs?.length?'<ul>'+publication.workflow.failedJobs.map(job=>`<li>${esc(job.name)} · ${esc(job.conclusion)}</li>`).join('')+'</ul>':'';
+ const previous=publication.previous?`<p><a href="${esc(publication.previous.pullRequestUrl)}">Previous verified publication</a> · ${esc(publication.previous.commit)}</p>`:'';
+ return `<section><h2>Latest CV publication</h2><p>${attempt}</p>
+ <p>Requested ${new Date(publication.created*1000).toISOString()}</p>
+ ${publication.commit?`<p>Commit: ${esc(publication.commit)}</p>`:''}${workflow}${failures}${publicSite}${previous}
+ ${publication.verified?`<p>Verified ${new Date(publication.verified*1000).toISOString()}</p>`:''}
+ ${publication.rollbackAvailable?'<p><a href="/admin/publish">Review a rollback</a></p>':''}
+ ${publication.upstreamUnavailable?'<p>Publication status could not be refreshed.</p>':''}</section>`;
+}
 export function deploymentsPage(d){
  const sections=d.workflows.map(w=>'<section><h2>'+esc(w.label)+'</h2>'+(w.state!=='available'?'<p>Unavailable</p>':'<p>'+esc(w.conclusion??w.status)+'</p><p>Commit: <a href="'+link+'/commit/'+esc(w.commit)+'">'+esc(w.commit)+'</a></p><p>Created: '+esc(w.createdAt)+' · Updated: '+esc(w.updatedAt)+'</p><p><a href="'+esc(w.url)+'">Workflow record</a></p>'+(w.jobsState!=='available'?'<p>Job details unavailable</p>':w.jobs.length===0?'<p>No jobs reported yet</p>':'<ul>'+w.jobs.map(j=>'<li><a href="'+esc(j.url)+'">'+esc(j.name)+'</a>: '+esc(j.conclusion??j.status)+'<p>Started: '+esc(j.startedAt??'Unavailable')+' · Completed: '+esc(j.completedAt??'Unavailable')+'</p>'+(j.failedSteps.length?'<ul>'+j.failedSteps.map(s=>'<li>'+esc(s.name)+': '+esc(s.conclusion)+'</li>').join('')+'</ul>':'')+'</li>').join('')+'</ul>'))+'</section>').join('');
- return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Deployment records</title><style>body{font:16px/1.5 system-ui;background:#0d1623;color:#edf4ff;max-width:1000px;margin:auto;padding:1rem;overflow-wrap:anywhere}a{color:#91baff}section{border:1px solid #52647d;padding:1rem;margin:1rem 0;border-radius:10px}</style><main><a href="/admin">Overview</a><h1>Deployment and QA records</h1><p>Latest main-branch workflow attempts, not a guarantee of current live health. Runs may refer to different commits. Reload to refresh.</p>'+sections+'<h2>Direct Cloudflare deployment</h2><p>'+esc(d.cloudflare.reason)+'</p><p>Retrieved: '+esc(d.checkedAt)+'</p></main></html>';
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Deployment records</title><style>body{font:16px/1.5 system-ui;background:#0d1623;color:#edf4ff;max-width:1000px;margin:auto;padding:1rem;overflow-wrap:anywhere}a{color:#91baff}section{border:1px solid #52647d;padding:1rem;margin:1rem 0;border-radius:10px}</style><main><a href="/admin">Overview</a><h1>Deployment and QA records</h1>'+publicationSection(d.publication)+'<p>Latest main-branch workflow attempts, not a guarantee of current live health. Runs may refer to different commits. Reload to refresh.</p>'+sections+'<h2>Direct Cloudflare deployment</h2><p>'+esc(d.cloudflare.reason)+'</p><p>Retrieved: '+esc(d.checkedAt)+'</p></main></html>';
 }

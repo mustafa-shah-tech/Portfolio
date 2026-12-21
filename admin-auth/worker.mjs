@@ -17,6 +17,7 @@ import { overview, overviewPage } from './overview.mjs';
 import { ownerId, legacyOwner, readOwner, normalizedUsername, matchesPassword, allowAccountAttempt, listOwnerSessions, updateOwner, accountPage, accountScript } from './account.mjs';
 import { recoveryActions, recoveryAvailable, requestRecoveryEmail, sendPasswordReset, redeemRecovery, recoveryPage, recoveryScript } from './recovery.mjs';
 import { googleSettings, googleCookie, googleLifetime, startGoogle, completeGoogle } from './hosted-google.mjs';
+import { reviewHostedPublish, submitHostedPublish, hostedPublicationStatus } from './hosted-publish.mjs';
 const localOrigin = 'http://127.0.0.1:8787';
 const hostedOrigin = 'https://portfolio-admin.musstafashah.workers.dev';
 const random = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2,'0')).join('');
@@ -74,6 +75,7 @@ export function createWorker(network=fetch) {
 return {async fetch(req,env,ctx) {
   const url=new URL(req.url);
   const hosted=env.ADMIN_MODE==='password';
+  const publishCredential=(!hosted||env.ADMIN_PUBLISHING==='enabled')&&env.GITHUB_PUBLISH_TOKEN;
   const origin=hosted?hostedOrigin:localOrigin;
   const redirect=origin+'/auth/callback';
   const foreignSite=['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site'));
@@ -261,7 +263,6 @@ return {async fetch(req,env,ctx) {
       return json(result.status,{message:result.message,signIn:result.signIn===true},result.signIn?{'Set-Cookie':setCookie(sessionName,'',0)}:{});
     }
     if(hosted&&url.pathname.startsWith('/auth/')&&!['/auth/session','/auth/logout','/auth/rotate'].includes(url.pathname))return response(404,'Not found');
-    if(hosted&&(url.pathname.startsWith('/api/publish/')||url.pathname.startsWith('/admin/publish')))return response(403,'Hosted publishing disabled');
     if(url.pathname==='/auth/login' && req.method==='GET') {
       if(rejectForeignSite) return response(403,'Invalid origin');
       const state=random(), verifier=random();
@@ -298,14 +299,14 @@ return {async fetch(req,env,ctx) {
       if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
-      return url.pathname.endsWith('.js')?response(200,publishScript,{'Content-Type':'text/javascript; charset=utf-8'}):response(200,publishPage(Boolean(env.GITHUB_PUBLISH_TOKEN)),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      return url.pathname.endsWith('.js')?response(200,publishScript,{'Content-Type':'text/javascript; charset=utf-8'}):response(200,publishPage(Boolean(publishCredential),hosted),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
     if(['/api/publish/review','/api/publish/commit','/api/publish/rollback-review'].includes(url.pathname)){
       if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       if(req.method!=='POST')return response(405,'Method not allowed');
       if(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session))return response(403,'Invalid CSRF or origin');
-      if(!env.GITHUB_PUBLISH_TOKEN)return response(503,'Publishing disabled');
+      if(!publishCredential)return response(503,'Publishing disabled');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       let body;try{body=await readBody(req);}catch{return response(400,'Invalid request');}
       if(!body||typeof body!=='object'||Array.isArray(body))return response(400,'Invalid request');
@@ -316,25 +317,35 @@ return {async fetch(req,env,ctx) {
         if(Object.keys(body).length!==0)return response(400,'Invalid review request');
         let review;
         try{
-          if(url.pathname.endsWith('/rollback-review')){
+          const rollback=url.pathname.endsWith('/rollback-review');
+          if(hosted){
+            const previous=rollback?await sql("SELECT id,pull_request,payload FROM hosted_publications WHERE subject=? AND kind='publish' AND state='submitted' ORDER BY created DESC,rowid DESC LIMIT 1",subject).first():null;
+            if(rollback&&!previous)return response(404,'No recorded publication');
+            review=await reviewHostedPublish({network,credential:publishCredential,draft:JSON.parse(draft.payload),previous});
+          }else if(rollback){
             const history=await sql('SELECT file_sha,payload FROM publish_history WHERE subject=?',subject).first();
             if(!history)return response(404,'No recorded publication');
             const old=JSON.parse(history.payload);
-            const current=await readSource(network,env.GITHUB_PUBLISH_TOKEN);
+            const current=await readSource(network,publishCredential);
             if(current.sha!==history.file_sha||current.source!==old.after)return response(409,'Remote changed; manual review required');
             review={sha:current.sha,before:current.source,after:old.before};
-          }else review=await reviewPublish(network,env.GITHUB_PUBLISH_TOKEN,JSON.parse(draft.payload));
+          }else review=await reviewPublish(network,publishCredential,JSON.parse(draft.payload));
         }catch{return response(409,'Cannot review current repository source');}
         const id=random();
         await sql('INSERT INTO publish_reviews VALUES(?,?,?,?,?) ON CONFLICT(subject) DO UPDATE SET id=excluded.id,revision=excluded.revision,payload=excluded.payload,expires=excluded.expires',subject,id,draft.revision,JSON.stringify(review),now+300).run();
-        return json(200,{id,...review});
+        return json(200,{id,sha:review.sha,before:review.before,after:review.after});
       }
       if(Object.keys(body).length!==2||body.approved!==true||typeof body.id!=='string'||!token.test(body.id))return response(400,'Explicit approval required');
-      const row=await sql('DELETE FROM publish_reviews WHERE subject=? AND id=? AND revision=? AND expires>? RETURNING payload',subject,body.id,draft.revision,now).first();
+      const row=await sql(`DELETE FROM publish_reviews WHERE subject=? AND id=? AND revision=? AND expires>?
+        AND EXISTS(SELECT 1 FROM cv_drafts WHERE subject=? AND revision=?) RETURNING payload`,subject,body.id,draft.revision,now,subject,draft.revision).first();
       if(!row)return response(409,'Review expired, used or changed');
       try{
         const review=JSON.parse(row.payload);
-        const result=await commitPublish(network,env.GITHUB_PUBLISH_TOKEN,review);
+        if(hosted){
+          const result=await submitHostedPublish({sql,network,credential:publishCredential,subject,id:body.id,revision:draft.revision,review,now});
+          return json(result.status,result);
+        }
+        const result=await commitPublish(network,publishCredential,review);
         await sql('INSERT INTO publish_history VALUES(?,?,?,?) ON CONFLICT(subject) DO UPDATE SET commit_sha=excluded.commit_sha,file_sha=excluded.file_sha,payload=excluded.payload',subject,result.commit,result.fileSha,row.payload).run();
         return json(200,result);
       }catch{return response(409,'Publish not confirmed; inspect repository before retrying');}
@@ -344,6 +355,7 @@ return {async fetch(req,env,ctx) {
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
       const data=await deploymentStatus(network);
+      if(hosted)data.publication=await hostedPublicationStatus({sql,network,credential:publishCredential,subject:ownerId,now});
       return url.pathname==='/api/deployments'?response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'}):response(200,deploymentsPage(data),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
     if(['/admin/analytics','/api/analytics'].includes(url.pathname)){
