@@ -14,7 +14,7 @@ import { identity, originalProfile, validateProfile, profilePreview, profilePage
 import { blogSlugs, originalBlog, validateMarkdown, blogPreview, blogPage, blogScript } from './blog.mjs';
 import { catalog, findProject, validateDraft, readBody, projectPage, editorScript } from './projects.mjs';
 import { overview, overviewPage, overviewScript } from './overview.mjs';
-import { ownerId, legacyOwner, readOwner, normalizedUsername, matchesPassword, allowAccountAttempt, listOwnerSessions, updateOwner, accountPage, accountScript } from './account.mjs';
+import { ownerId, legacyOwner, readOwner, normalizedUsername, matchesPassword, needsPasswordUpgrade, allowAccountAttempt, listOwnerSessions, updateOwner, accountPage, accountScript } from './account.mjs';
 import { recoveryActions, recoveryAvailable, requestRecoveryEmail, sendPasswordReset, redeemRecovery, recoveryPage, recoveryScript, notifyCredentialChange } from './recovery.mjs';
 import { googleSettings, googleCookie, googleLifetime, startGoogle, completeGoogle } from './hosted-google.mjs';
 import { reviewHostedPublish, submitHostedPublish, hostedPublicationStatus } from './hosted-publish.mjs';
@@ -177,6 +177,7 @@ return {async fetch(req,env,ctx) {
       publicAudit='login';
       const owner=await credentials();
       if(!owner)return response(503,'Admin setup required');
+      if(needsPasswordUpgrade(owner))return renderLogin(503,'Sign-in needs a one-time private password upgrade. Use the recovery window with your current password.');
       const quota=owner.version===0?'sign-in':`sign-in:${owner.version}`;
       if(!await allowAccountAttempt(sql,digest,req,quota,now))return response(429,'Too many attempts; retry later',{'Retry-After':String(900-now%900)});
       const valid=await matchesPassword(password,owner);

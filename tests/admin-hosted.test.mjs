@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { pbkdf2Sync,generateKeyPairSync,sign } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { createWorker } from '../admin-auth/worker.mjs';
 import { passwordRecord } from '../admin-auth/account.mjs';
 const origin='https://portfolio-admin.musstafashah.workers.dev';
@@ -10,7 +12,7 @@ const password='fixture-only-long-password-123';
 const salt='ab'.repeat(16);
 function setup(network=async()=>{throw Error('External access forbidden in test');}){
  const db=new DatabaseSync(':memory:');
- for(const f of ['0001_auth.sql','0014_audit.sql','0015_login_challenges.sql','0016_owner_account.sql','0017_recovery.sql'])db.exec(readFileSync(new URL('../admin-auth/migrations/'+f,import.meta.url),'utf8'));
+ for(const f of ['0001_auth.sql','0014_audit.sql','0015_login_challenges.sql','0016_owner_account.sql','0017_recovery.sql','0019_owner_password_algorithm.sql'])db.exec(readFileSync(new URL('../admin-auth/migrations/'+f,import.meta.url),'utf8'));
  const env={ADMIN_MODE:'password',ADMIN_GOOGLE_SUB:'portfolio-owner',ADMIN_PASSWORD_HASH:salt+':'+pbkdf2Sync(password,Buffer.from(salt,'hex'),100000,32,'sha256').toString('hex'),DB:{prepare(q){return{bind(...a){return{first:async()=>db.prepare(q).get(...a),run:async()=>db.prepare(q).run(...a),all:async()=>({results:db.prepare(q).all(...a)})}}}}}};
  const worker=createWorker(network);
  const request=(path,init={})=>worker.fetch(new Request(origin+path,init),env);
@@ -70,7 +72,7 @@ test('production-format legacy credentials keep their exact UTF-8 and form-encod
  assert.equal(signedIn.status,303);
  const session=sessionCookie(signedIn);
  assert.equal((await accountRequest(session,{action:'initialize',currentPassword:legacy})).status,200);
- assert.equal(db.prepare('SELECT iterations FROM owner_account').get().iterations,600000);
+ assert.equal(db.prepare('SELECT password_algorithm FROM owner_account').get().password_algorithm,'scrypt-n16384-r8-p5-v1');
  delete env.ADMIN_PASSWORD_HASH;
  assert.equal((await submit(await form(),legacy,origin)).status,303);
  assert.equal((await request('/auth/session',{headers:{Cookie:session}})).status,200);
@@ -82,7 +84,7 @@ test('private owner enrollment preserves existing drafts and starts a fresh sign
  db.prepare('INSERT INTO cv_drafts VALUES(?,?,?,?)').run('portfolio-owner','{"fixture":"keep"}',7,100);
  const replacement='a new private fixture password + & %';
  const record=await passwordRecord(replacement);
- const provision=()=>db.prepare(enrollment).get('portfolio.owner',record.salt,record.passwordHash,String(record.iterations));
+ const provision=()=>db.prepare(enrollment).get('portfolio.owner',record.salt,record.passwordHash);
  const legacySession=sessionCookie(await login());
  assert.equal(provision(),undefined,'An active owner session blocks management enrollment');
  db.exec('UPDATE sessions SET expires=0');
@@ -101,6 +103,48 @@ test('private owner enrollment preserves existing drafts and starts a fresh sign
  assert.equal(db.prepare("SELECT attempts FROM owner_attempt_windows WHERE operation='sign-in'").get().attempts,5);
  assert.ok(env.ADMIN_PASSWORD_HASH);
 });
+
+test('private verifier upgrade preserves the existing managed credential and drafts',async()=>{
+ const {db,request,form,submit,sessionCookie,accountRequest}=setup();
+ db.exec(readFileSync(new URL('../admin-auth/migrations/0009_cv_drafts.sql',import.meta.url),'utf8'));
+ db.prepare('INSERT INTO cv_drafts VALUES(?,?,?,?)').run('portfolio-owner','{"fixture":"keep"}',7,100);
+ const current='  fixture +&=% \u00fc\u00df \u6f22\u5b57  ';
+ const oldHash=pbkdf2Sync(current,Buffer.from(salt,'hex'),600000,32,'sha256').toString('hex');
+ db.prepare("INSERT INTO owner_account(id,username,salt,password_hash,iterations,version,created,updated) VALUES('portfolio-owner','portfolio.owner',?,?,600000,4,100,100)").run(salt,oldHash);
+ const previous=db.prepare('SELECT * FROM owner_account').get();
+ assert.equal(previous.password_algorithm,'pbkdf2-sha256');
+ const loginAs=async(pass,username=' portfolio.owner ') => submit(await form(),pass,origin,{username});
+ const unavailable=await loginAs(current);
+ assert.equal(unavailable.status,503);
+ assert.match(await unavailable.text(),/one-time private password upgrade/);
+ assert.equal(db.prepare('SELECT count(*) AS count FROM owner_attempt_windows').get().count,0);
+
+ function privateVerifier(candidate) {
+  const helper=fileURLToPath(new URL('../scripts/admin-owner-credential.mjs',import.meta.url));
+  const processResult=spawnSync(process.execPath,[helper],{input:JSON.stringify({password:candidate,previous}),encoding:'utf8'});
+  assert.equal(processResult.status,0);
+  assert.equal(processResult.stderr,'');
+  return JSON.parse(processResult.stdout);
+ }
+ assert.deepEqual(privateVerifier(current.trim()),{matched:false});
+ const record=privateVerifier(current);
+ assert.equal(record.matched,true);
+ const upgrade=db.prepare(readFileSync(new URL('../admin-auth/owner-verifier-upgrade.sql',import.meta.url),'utf8'));
+ assert.equal(upgrade.get(record.salt,record.passwordHash,'3'),undefined);
+ assert.equal(upgrade.get(record.salt,record.passwordHash,'4').version,5);
+ assert.equal(upgrade.get(record.salt,record.passwordHash,'5'),undefined);
+ assert.equal((await loginAs(password,'admin')).status,401);
+ assert.equal((await loginAs(current.trim())).status,401);
+ const signIn=await loginAs(current);
+ assert.equal(signIn.status,303);
+ const cookie=sessionCookie(signIn);
+ const dashboard=await request('/admin',{headers:{Cookie:cookie}});
+ assert.equal(dashboard.status,200);
+ const {username,initialized}=await (await accountRequest(cookie)).json();
+ assert.deepEqual({username,initialized},{username:'portfolio.owner',initialized:true});
+ assert.equal(db.prepare('SELECT payload FROM cv_drafts').get().payload,'{"fixture":"keep"}');
+});
+
 test('hosted login challenge is bound to the browser and consumed once',async()=>{
  const {db,form,submit}=setup();
  const first=await form(), second=await form();

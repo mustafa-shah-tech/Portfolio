@@ -1,5 +1,8 @@
+import {scryptSync,timingSafeEqual} from 'node:crypto';
+
 export const ownerId = 'portfolio-owner';
-const passwordIterations = 600000;
+const scryptAlgorithm = 'scrypt-n16384-r8-p5-v1';
+const scryptOptions = {N:16384,r:8,p:5,maxmem:32*1024*1024};
 const hex = bytes => Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 const unhex = value => Uint8Array.from(value.match(/../g),byte=>parseInt(byte,16));
 const encode = value => new TextEncoder().encode(value);
@@ -7,11 +10,11 @@ const encode = value => new TextEncoder().encode(value);
 export function legacyOwner(value) {
   if(!/^[a-f0-9]{32}:[a-f0-9]{64}$/.test(value||''))return null;
   const [salt,password_hash]=value.split(':');
-  return {username:'admin',salt,password_hash,iterations:100000,version:0};
+  return {username:'admin',salt,password_hash,iterations:100000,version:0,password_algorithm:'pbkdf2-sha256'};
 }
 
 export function readOwner(sql) {
-  return sql('SELECT username,salt,password_hash,iterations,version,created,updated,recovery_email,recovery_verified FROM owner_account WHERE id=?',ownerId).first();
+  return sql('SELECT username,salt,password_hash,iterations,version,created,updated,recovery_email,recovery_verified,password_algorithm FROM owner_account WHERE id=?',ownerId).first();
 }
 
 export function normalizedUsername(value) {
@@ -24,23 +27,31 @@ function validPassword(value) {
   return typeof value==='string'&&value.length>0&&value.length<=256;
 }
 
-async function derive(password,salt,iterations) {
+async function derivePbkdf2(password,salt,iterations) {
   const key=await crypto.subtle.importKey('raw',encode(password),'PBKDF2',false,['deriveBits']);
   return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:unhex(salt),iterations},key,256));
 }
 
 export async function matchesPassword(password,account) {
-  if(!account||!validPassword(password))return false;
-  const actual=await derive(password,account.salt,account.iterations);
-  const expected=unhex(account.password_hash);
-  let mismatch=0;
-  for(let i=0;i<actual.length;i++)mismatch|=actual[i]^expected[i];
-  return mismatch===0;
+  if(!account||!validPassword(password)||!/^[a-f0-9]{32}$/.test(account.salt)||!/^[a-f0-9]{64}$/.test(account.password_hash))return false;
+  let actual;
+  if(account.password_algorithm===scryptAlgorithm){
+    actual=scryptSync(encode(password),unhex(account.salt),32,scryptOptions);
+  }else if(account.password_algorithm==='pbkdf2-sha256'){
+    actual=await derivePbkdf2(password,account.salt,account.iterations);
+  }else{
+    return false;
+  }
+  return timingSafeEqual(actual,unhex(account.password_hash));
 }
 
-export async function passwordRecord(password) {
-  const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
-  return {salt,passwordHash:hex(await derive(password,salt,passwordIterations)),iterations:passwordIterations};
+export function needsPasswordUpgrade(account) {
+  return account?.password_algorithm==='pbkdf2-sha256'&&account.iterations>100000;
+}
+
+export function passwordRecord(password) {
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  return {salt:hex(salt),passwordHash:hex(scryptSync(encode(password),salt,32,scryptOptions)),algorithm:scryptAlgorithm};
 }
 
 export function acceptableNewPassword(password,confirmation,username) {
@@ -75,10 +86,10 @@ export async function updateOwner({sql,digest,auth,account,body,now}) {
   if(!await matchesPassword(currentPassword,account))return {status:401,message:'Current password is incorrect.'};
   if(action==='initialize'){
     if(account.version!==0)return {status:409,message:'The account is already initialized.'};
-    const {salt,passwordHash,iterations}=await passwordRecord(currentPassword);
-    const updated=await sql(`INSERT INTO owner_account(id,username,salt,password_hash,iterations,version,created,updated)
-      SELECT ?,?,?,?,?,1,?,? WHERE EXISTS(SELECT 1 FROM sessions WHERE digest=? AND subject=? AND expires>?)
-      ON CONFLICT(id) DO NOTHING RETURNING version`,ownerId,account.username,salt,passwordHash,iterations,now,now,auth.key,ownerId,now).first();
+    const {salt,passwordHash,algorithm}=passwordRecord(currentPassword);
+    const updated=await sql(`INSERT INTO owner_account(id,username,salt,password_hash,iterations,version,created,updated,password_algorithm)
+      SELECT ?,?,?,?,600000,1,?,?,? WHERE EXISTS(SELECT 1 FROM sessions WHERE digest=? AND subject=? AND expires>?)
+      ON CONFLICT(id) DO NOTHING RETURNING version`,ownerId,account.username,salt,passwordHash,now,now,algorithm,auth.key,ownerId,now).first();
     return updated?{status:200,message:'Account initialized.'}:{status:409,message:'The account or session changed. Reload and try again.'};
   }
   if(account.version===0)return {status:409,message:'Initialize the owner account first.'};
@@ -91,7 +102,7 @@ export async function updateOwner({sql,digest,auth,account,body,now}) {
       AND EXISTS (SELECT 1 FROM owner_account WHERE id=? AND version=?) RETURNING expires`,target.key,ownerId,now,auth.key,ownerId,now,ownerId,account.version).first();
     return removed?{status:200,message:'Session revoked.'}:{status:409,message:'The account or session changed. Reload and try again.'};
   }
-  let {username,salt,password_hash:passwordHash,iterations}=account;
+  let {username,salt,password_hash:passwordHash,password_algorithm:algorithm}=account;
   if(action==='username'){
     username=normalizedUsername(body.username);
     if(!username)return {status:400,message:'Use 3–40 letters, digits, periods, underscores or hyphens.'};
@@ -101,11 +112,11 @@ export async function updateOwner({sql,digest,auth,account,body,now}) {
     if(!acceptableNewPassword(body.password,body.confirmation,username)||body.password===currentPassword){
       return {status:400,message:'Use a different password with at least 15 characters and confirm it.'};
     }
-    ({salt,passwordHash,iterations}=await passwordRecord(body.password));
+    ({salt,passwordHash,algorithm}=passwordRecord(body.password));
   }
-  const updated=await sql(`UPDATE owner_account SET username=?,salt=?,password_hash=?,iterations=?,version=version+1,updated=?
+  const updated=await sql(`UPDATE owner_account SET username=?,salt=?,password_hash=?,password_algorithm=?,version=version+1,updated=?
     WHERE id=? AND version=? AND EXISTS(SELECT 1 FROM sessions WHERE digest=? AND subject=? AND expires>?) RETURNING version`,
-  username,salt,passwordHash,iterations,now,ownerId,account.version,auth.key,ownerId,now).first();
+  username,salt,passwordHash,algorithm,now,ownerId,account.version,auth.key,ownerId,now).first();
   return updated?{status:200,message:'Sign in again to continue.',signIn:true}:{status:409,message:'The account or session changed. Reload and try again.'};
 }
 

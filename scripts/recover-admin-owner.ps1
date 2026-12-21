@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^[a-f0-9]{32}$')]
-    [string]$AccountId
+    [string]$AccountId,
+    [switch]$Upgrade
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,7 +16,9 @@ if ($hostedConfig.name -ne 'portfolio-admin' -or $database.Count -ne 1 -or
     $database[0].database_id -notmatch '^[a-f0-9-]{36}$') {
     throw 'The hosted admin database binding could not be verified.'
 }
-$enrollment = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '../admin-auth/owner-enrollment.sql'))
+$sqlFile = if ($Upgrade) { 'owner-verifier-upgrade.sql' } else { 'owner-enrollment.sql' }
+$ownerWrite = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "../admin-auth/$sqlFile"))
+$readPrevious = "SELECT salt,password_hash,password_algorithm,iterations,version FROM owner_account WHERE id = 'portfolio-owner' AND password_algorithm = 'pbkdf2-sha256' AND iterations = 600000"
 $endpoint = "https://api.cloudflare.com/client/v4/accounts/$AccountId/d1/database/$($database[0].database_id)/query"
 
 function Invoke-RecoveryQuery($Statement, $Parameters) {
@@ -43,8 +46,36 @@ function Invoke-RecoveryQuery($Statement, $Parameters) {
     $response.result[0].results
 }
 
+function Get-PrivateVerifier($Password, $Username, $Previous) {
+    $start = New-Object Diagnostics.ProcessStartInfo
+    $start.FileName = (Get-Command node.exe -ErrorAction Stop).Source
+    $start.Arguments = '"' + (Join-Path $PSScriptRoot 'admin-owner-credential.mjs') + '"'
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardInput = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $payload = @{ password = $Password; username = $Username; previous = $Previous } | ConvertTo-Json -Compress
+    $bytes = [Text.Encoding]::UTF8.GetBytes($payload)
+    $process = $null
+    try {
+        $process = [Diagnostics.Process]::Start($start)
+        $stdin = $process.StandardInput.BaseStream
+        $stdin.Write($bytes, 0, $bytes.Length)
+        $stdin.Close()
+        $output = $process.StandardOutput.ReadToEnd()
+        $null = $process.StandardError.ReadToEnd()
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0) { throw 'Local password verification failed.' }
+        $output | ConvertFrom-Json
+    } finally {
+        [Array]::Clear($bytes, 0, $bytes.Length)
+        if ($process) { $process.Dispose() }
+    }
+}
+
 $form = New-Object Windows.Forms.Form
-$form.Text = 'Portfolio Admin - Private account recovery'
+$form.Text = if ($Upgrade) { 'Portfolio Admin - Repair sign-in' } else { 'Portfolio Admin - Private account recovery' }
 $form.ClientSize = New-Object Drawing.Size(470, 330)
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedDialog'
@@ -71,68 +102,79 @@ function Add-Input([int]$Y, [int]$MaxLength, [bool]$Masked) {
     $inputBox
 }
 
-$null = Add-Label 'Choose the username and password for your existing portfolio owner account. Passwords stay in this window and are not sent to Cloudflare.' 16 42
-$null = Add-Label 'Username (3-40 letters, digits, periods, underscores or hyphens)' 68
-$usernameField = Add-Input 92 40 $false
-$null = Add-Label 'Password (at least 15 characters)' 123
+if ($Upgrade) {
+    $null = Add-Label 'Enter the password you chose in the private recovery window. The repair keeps your current username and password.' 16 42
+    $null = Add-Label 'Your password is verified on this computer.' 68
+    $null = Add-Label 'Current password' 123
+} else {
+    $null = Add-Label 'Choose the username and password for your existing portfolio owner account. Your password stays on this computer.' 16 42
+    $null = Add-Label 'Username (3-40 letters, digits, periods, underscores or hyphens)' 68
+    $usernameField = Add-Input 92 40 $false
+    $null = Add-Label 'Password (at least 15 characters)' 123
+}
 $passwordField = Add-Input 147 256 $true
 $null = Add-Label 'Confirm password' 178
 $confirmationField = Add-Input 202 256 $true
 $statusLabel = Add-Label '' 236 42
 $save = New-Object Windows.Forms.Button
-$save.Text = 'Initialize owner account'
+$save.Text = if ($Upgrade) { 'Repair sign-in' } else { 'Initialize owner account' }
 $save.Location = New-Object Drawing.Point(20, 286)
 $save.Size = New-Object Drawing.Size(185, 30)
 $form.Controls.Add($save)
 $form.AcceptButton = $save
 
 $save.Add_Click({
-    $username = $usernameField.Text.Trim().ToLowerInvariant()
+    $username = if ($Upgrade) { '' } else { $usernameField.Text.Trim().ToLowerInvariant() }
     $password = $passwordField.Text
-    if ($username -cnotmatch '^[a-z0-9][a-z0-9._-]{2,39}$') {
+    if (-not $Upgrade -and $username -cnotmatch '^[a-z0-9][a-z0-9._-]{2,39}$') {
         $statusLabel.Text = 'Enter a valid username.'
         return
     }
-    $length = [Globalization.StringInfo]::ParseCombiningCharacters($password).Length
-    if ($length -lt 15 -or -not $password.Trim() -or $password -ieq $username -or
-        $password -match '^(password|1234567890|qwerty|letmein|admin)+[\d!._-]*$' -or $password -cne $confirmationField.Text) {
-        $statusLabel.Text = 'Use a strong password of at least 15 characters and confirm it.'
+    if (-not $password -or $password -cne $confirmationField.Text) {
+        $statusLabel.Text = 'Enter the same password in both fields.'
         return
     }
 
     $save.Enabled = $false
     $passwordField.Clear()
     $confirmationField.Clear()
-    $statusLabel.Text = 'Checking Cloudflare authorization and initializing the account...'
+    $statusLabel.Text = 'Checking Cloudflare authorization and your password locally...'
     $form.Refresh()
-    $salt = New-Object byte[] 16
-    $passwordBytes = [Text.Encoding]::UTF8.GetBytes($password)
-    $password = $null
-    $keyDerivation = $null
-    $verifier = $null
     try {
-        $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-        try { $rng.GetBytes($salt) } finally { $rng.Dispose() }
-        $iterations = 600000
-        $keyDerivation = [Security.Cryptography.Rfc2898DeriveBytes]::new($passwordBytes, $salt, $iterations, [Security.Cryptography.HashAlgorithmName]::SHA256)
-        $verifier = $keyDerivation.GetBytes(32)
-        $saltHex = [BitConverter]::ToString($salt).Replace('-', '').ToLowerInvariant()
-        $verifierHex = [BitConverter]::ToString($verifier).Replace('-', '').ToLowerInvariant()
-        $rows = @(Invoke-RecoveryQuery $enrollment @($username, $saltHex, $verifierHex, [string]$iterations))
-        if ($rows.Count -ne 1 -or $rows[0].version -ne 1) {
-            $statusLabel.Text = 'No changes made. The account already exists or has an active session.'
+        $previous = $null
+        if ($Upgrade) {
+            $owners = @(Invoke-RecoveryQuery $readPrevious @())
+            if ($owners.Count -ne 1) {
+                $statusLabel.Text = 'No old verifier found. Try signing in at Portfolio Admin.'
+                return
+            }
+            $previous = $owners[0]
+        }
+        $verifier = Get-PrivateVerifier $password $username $previous
+        $password = $null
+        if (-not $verifier.matched) {
+            $statusLabel.Text = if ($Upgrade) { 'That password did not match your existing account.' } else { 'Use a strong password of at least 15 characters.' }
+            return
+        }
+        $parameters = if ($Upgrade) {
+            @($verifier.salt, $verifier.passwordHash, [string]$previous.version)
+        } else {
+            @($username, $verifier.salt, $verifier.passwordHash)
+        }
+        $expectedVersion = if ($Upgrade) { $previous.version + 1 } else { 1 }
+        $rows = @(Invoke-RecoveryQuery $ownerWrite $parameters)
+        if ($rows.Count -ne 1 -or $rows[0].version -ne $expectedVersion) {
+            $statusLabel.Text = 'No changes made. The account changed or has an active session.'
             return
         }
         $form.AcceptButton = $null
-        $statusLabel.Text = 'Account initialized. Sign in to Portfolio Admin with the credentials you chose.'
+        $statusLabel.Text = if ($Upgrade) { 'Password upgraded. Sign in with your existing username and password.' } else { 'Account initialized. Sign in with the credentials you chose.' }
         try { Start-Process 'https://portfolio-admin.musstafashah.workers.dev/auth/login' }
-        catch { $statusLabel.Text = 'Account initialized. Open the Portfolio Admin sign-in page in your browser.' }
+        catch { $statusLabel.Text = 'Account updated. Open the Portfolio Admin sign-in page in your browser.' }
     } catch {
-        $statusLabel.Text = 'Could not confirm initialization. Check Cloudflare sign-in and owner status before retrying.'
+        $statusLabel.Text = 'Could not confirm the account update. Check Cloudflare sign-in before retrying.'
     } finally {
-        [Array]::Clear($passwordBytes, 0, $passwordBytes.Length)
-        if ($verifier) { [Array]::Clear($verifier, 0, $verifier.Length) }
-        if ($keyDerivation) { $keyDerivation.Dispose() }
+        $password = $null
         if ($form.AcceptButton) { $save.Enabled = $true }
     }
 })

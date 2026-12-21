@@ -81,9 +81,9 @@ export async function redeemRecovery(context,action,body) {
       challenge.email,now,now,ownerId,owner.version,...values).first();
   }else{
     if(!acceptableNewPassword(body.password,body.confirmation,owner.username))return {status:400,message:'Use at least 15 characters and confirm the password.',retry:true};
-    const {salt,passwordHash,iterations}=await passwordRecord(body.password);
-    updated=await sql(`UPDATE owner_account SET salt=?,password_hash=?,iterations=?,updated=?,version=version+1 ${valid}`,
-      salt,passwordHash,iterations,now,ownerId,owner.version,...values).first();
+    const {salt,passwordHash,algorithm}=passwordRecord(body.password);
+    updated=await sql(`UPDATE owner_account SET salt=?,password_hash=?,password_algorithm=?,updated=?,version=version+1 ${valid}`,
+      salt,passwordHash,algorithm,now,ownerId,owner.version,...values).first();
   }
   if(!updated)return {status:400,message:'This link is invalid or has expired.'};
   if(owner.recovery_email){
