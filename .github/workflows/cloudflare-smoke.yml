@@ -15,11 +15,14 @@ jobs:
           import xml.etree.ElementTree as ET
           from html.parser import HTMLParser
           origin = 'https://portfolio.musstafashah.workers.dev'
+          canonical = 'https://mustafa-shah-tech.github.io/Portfolio'
+          def open_url(url):
+              request = urllib.request.Request(url, headers={'User-Agent': 'Portfolio-Smoke-Test/1.0', 'Accept': '*/*'})
+              return urllib.request.urlopen(request, timeout=30)
           def get(path):
               print('GET', origin + path, flush=True)
-              request = urllib.request.Request(origin + path, headers={'User-Agent': 'Portfolio-Smoke-Test/1.0', 'Accept': '*/*'})
               try:
-                  response = urllib.request.urlopen(request, timeout=30)
+                  response = open_url(origin + path)
               except urllib.error.HTTPError as e:
                   print('HTTP', e.code, 'URL', e.url, 'CF-Ray', e.headers.get('CF-Ray'), 'CF-Mitigated', e.headers.get('CF-Mitigated'), 'Server', e.headers.get('Server'), flush=True)
                   print(e.read(1000).decode(errors='replace'), flush=True)
@@ -40,19 +43,19 @@ jobs:
               assert loc.text.startswith(origin + '/'), loc.text
               data, _, _ = get(loc.text[len(origin):])
               for entry in ET.fromstring(data).findall('.//s:loc', ns):
-                  assert entry.text.startswith(origin + '/'), entry.text
-                  routes.add(entry.text[len(origin):])
+                  assert entry.text.startswith(canonical + '/'), entry.text
+                  routes.add(entry.text[len(canonical):])
           assert {'/', '/about/', '/projects/', '/blog/', '/cv/', '/contact/'} <= routes
           for path in sorted(routes):
               body, headers, url = get(path)
               parser = Canonical()
               parser.feed(body.decode())
-              assert parser.value == origin + path, (path, parser.value)
+              assert parser.value == canonical + path, (path, parser.value)
               assert headers.get('X-Content-Type-Options') == 'nosniff', path
               assert headers.get('X-Frame-Options') == 'DENY', path
               print('OK', path)
           robots, _, _ = get('/robots.txt')
-          assert (origin + '/sitemap-index.xml').encode() in robots
+          assert (canonical + '/sitemap-index.xml').encode() in robots
           for path in ['/downloads/mustafa-shah-cv.pdf', '/downloads/mustafa-shah-cv-extended.pdf']:
               body, _, _ = get(path)
               assert body.startswith(b'%PDF-'), path
@@ -66,4 +69,17 @@ jobs:
           except urllib.error.HTTPError as e:
               assert e.code == 404, e.code
           print('Verified', len(routes), 'canonical routes and deployment smoke checks')
+          admin = 'https://portfolio-admin.musstafashah.workers.dev'
+          with open_url(admin + '/auth/login') as r:
+              assert r.status == 200 and r.headers.get('Referrer-Policy') == 'same-origin'
+              assert b'name="login_token"' in r.read()
+              assert any(c.startswith('__Host-admin_login=') and '; Secure' in c and '; HttpOnly' in c
+                         for c in r.headers.get_all('Set-Cookie', []))
+          for path in ['/auth/session', '/api/account', '/api/audit', '/api/deployments']:
+              try:
+                  open_url(admin + path).close()
+                  raise AssertionError('Private route did not require login: ' + path)
+              except urllib.error.HTTPError as e:
+                  assert e.code == 401, (path, e.code)
+          print('Verified hosted login form and signed-out private routes')
           PY
