@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pbkdf2Sync } from 'node:crypto';
+import { pbkdf2Sync,generateKeyPairSync,sign } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { createWorker } from '../admin-auth/worker.mjs';
 const origin='https://portfolio-admin.musstafashah.workers.dev';
 const password='fixture-only-long-password-123';
 const salt='ab'.repeat(16);
-function setup(){
+function setup(network=async()=>{throw Error('External access forbidden in test');}){
  const db=new DatabaseSync(':memory:');
- for(const f of ['0001_auth.sql','0015_login_challenges.sql','0016_owner_account.sql'])db.exec(readFileSync(new URL('../admin-auth/migrations/'+f,import.meta.url),'utf8'));
+ for(const f of ['0001_auth.sql','0015_login_challenges.sql','0016_owner_account.sql','0017_recovery.sql'])db.exec(readFileSync(new URL('../admin-auth/migrations/'+f,import.meta.url),'utf8'));
  const env={ADMIN_MODE:'password',ADMIN_GOOGLE_SUB:'portfolio-owner',ADMIN_PASSWORD_HASH:salt+':'+pbkdf2Sync(password,Buffer.from(salt,'hex'),100000,32,'sha256').toString('hex'),DB:{prepare(q){return{bind(...a){return{first:async()=>db.prepare(q).get(...a),run:async()=>db.prepare(q).run(...a),all:async()=>({results:db.prepare(q).all(...a)})}}}}}};
- const worker=createWorker(async()=>{throw Error('External access forbidden in test')});
+ const worker=createWorker(network);
  const request=(path,init={})=>worker.fetch(new Request(origin+path,init),env);
  async function form() {
   const res=await request('/auth/login');
@@ -147,4 +147,110 @@ test('owner can revoke another session without exposing session credentials, the
  assert.equal((await request('/auth/session',{headers:{Cookie:first}})).status,200);
  assert.equal((await accountRequest(first,{action:'signout-all',currentPassword:password})).status,200);
  assert.equal((await request('/auth/session',{headers:{Cookie:first}})).status,401);
+});
+
+test('recovery verifies email, returns generic reset responses, and revokes sessions after single-use reset',async()=>{
+ const {env,db,login,sessionCookie,request,accountRequest}=setup();
+ const inbox=[];
+ env.RECOVERY_MAILER={fetch:async(url,init)=>{
+  assert.equal(url,'https://recovery-mailer.internal/send');
+  inbox.push(JSON.parse(init.body));
+  return new Response('',{status:200});
+ }};
+ async function recover(action,fields){
+  const page=await request('/auth/recovery/'+action);
+  assert.equal(page.status,200);
+  assert.equal(page.headers.get('Referrer-Policy'),'no-referrer');
+  const form=(await page.text()).match(/name="challenge" value="([a-f0-9]+)"/);
+  return request('/auth/recovery/'+action,{method:'POST',headers:{Origin:origin,Cookie:sessionCookie(page),'Content-Type':'application/json'},body:JSON.stringify({challenge:form[1],...fields})});
+ }
+ const extractToken=message=>message.text.match(/#([a-f0-9]{64})/)[1];
+ const session=sessionCookie(await login());
+ assert.equal((await accountRequest(session,{action:'initialize',currentPassword:password})).status,200);
+ const email='owner@example.com';
+ const change={action:'recovery-email',currentPassword:password,email};
+ assert.equal((await accountRequest(session,{...change,currentPassword:'incorrect'})).status,401);
+ assert.equal((await accountRequest(session,change)).status,200);
+ assert.equal(inbox.length,1);
+ assert.equal((await (await accountRequest(session)).json()).recoveryEmail,null);
+ const verification=extractToken(inbox[0]);
+ const stored=db.prepare('SELECT digest FROM recovery_challenges WHERE purpose=?').get('verify').digest;
+ assert.notEqual(verification,stored);
+ const verified=await recover('verify',{token:verification});
+ assert.equal(verified.status,200);
+ assert.equal((await recover('verify',{token:verification})).status,400);
+ assert.equal((await request('/auth/session',{headers:{Cookie:session}})).status,401);
+ const afterVerify=sessionCookie(await login());
+ assert.equal((await (await accountRequest(afterVerify)).json()).recoveryEmail,email);
+ const unknown=await recover('forgot',{email:'unknown@example.com'});
+ assert.equal(inbox.length,1);
+ const known=await recover('forgot',{email});
+ assert.equal(await unknown.text(),await known.text());
+ assert.equal(inbox.length,2);
+ const expiring=extractToken(inbox[1]);
+ db.exec("UPDATE recovery_challenges SET expires=0 WHERE purpose='reset'");
+ const next='fixture reset credential - long and unique';
+ assert.equal((await recover('reset',{token:expiring,password:next,confirmation:next})).status,400);
+ await recover('forgot',{email});
+ const resetToken=extractToken(inbox[2]);
+ assert.equal((await recover('reset',{token:resetToken,password:next,confirmation:'mismatch'})).status,400);
+ assert.equal((await recover('reset',{token:resetToken,password:next,confirmation:next})).status,200);
+ assert.equal((await recover('reset',{token:resetToken,password:next,confirmation:next})).status,400);
+ assert.equal((await request('/auth/session',{headers:{Cookie:afterVerify}})).status,401);
+ assert.equal((await login()).status,401);
+ assert.equal((await login(next)).status,303);
+ assert.equal(inbox[3].to,email);
+ assert.doesNotMatch(JSON.stringify(inbox[3]),/#|password reset token/i);
+});
+
+test('hosted Google sign-in requires PKCE, signed claims and the provisioned owner subject',async()=>{
+ const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const clientId='fixture.apps.googleusercontent.com',owner='fixture_owner';
+ const kid='fixture-key';
+ const jwk={...publicKey.export({format:'jwk'}),kid,alg:'RS256',use:'sig'};
+ const encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
+ let authorization,claims={},exchangeCount=0;
+ const {env,login,sessionCookie,request,accountRequest}=setup(async(url,init)=>{
+  if(url==='https://www.googleapis.com/oauth2/v3/certs')return Response.json({keys:[jwk]});
+  assert.equal(url,'https://oauth2.googleapis.com/token');
+  assert.equal(init.redirect,'error');
+  assert.equal(init.body.get('redirect_uri'),origin+'/auth/google/callback');
+  assert.equal(init.body.get('client_id'),clientId);
+  const bytes=new TextEncoder().encode(init.body.get('code_verifier'));
+  const actual=Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('base64url');
+  assert.equal(actual,authorization.get('code_challenge'));
+  exchangeCount++;
+  const now=Math.floor(Date.now()/1000);
+  const header=encode({alg:'RS256',kid});
+  const payload=encode({iss:'https://accounts.google.com',aud:clientId,sub:owner,nonce:authorization.get('nonce'),email_verified:true,exp:now+300,iat:now,...claims});
+  return Response.json({id_token:header+'.'+payload+'.'+sign('sha256',Buffer.from(header+'.'+payload),privateKey).toString('base64url')});
+ });
+ assert.equal((await request('/auth/google')).status,404);
+ assert.equal((await request('/auth/recovery/forgot')).status,404);
+ const session=sessionCookie(await login());
+ await accountRequest(session,{action:'initialize',currentPassword:password});
+ Object.assign(env,{ADMIN_GOOGLE_CLIENT_ID:clientId,ADMIN_GOOGLE_CLIENT_SECRET:'fixture',ADMIN_GOOGLE_OWNER_SUB:owner});
+ async function begin(){
+  const res=await request('/auth/google');
+  assert.equal(res.status,302);
+  authorization=new URL(res.headers.get('Location')).searchParams;
+  assert.equal(authorization.get('code_challenge_method'),'S256');
+  assert.match(res.headers.get('Set-Cookie'),/^__Host-admin_google=.*Secure$/);
+  const path='/auth/google/callback?'+new URLSearchParams({state:authorization.get('state'),code:'fixture-code'});
+  return {path,Cookie:sessionCookie(res)};
+ }
+ for(const invalid of [{sub:'other'},{nonce:'wrong'},{aud:'another-client'},{iss:'https://example.com'},{exp:0}]){
+  claims=invalid;
+  const {path,Cookie}=await begin();
+  assert.equal((await request(path,{headers:{Cookie}})).status,403);
+ }
+ claims={};
+ const {path,Cookie}=await begin();
+ assert.equal((await request(path)).status,400);
+ const success=await request(path,{headers:{Cookie}});
+ assert.equal(success.status,303);
+ assert.equal(success.headers.get('Location'),'/admin');
+ assert.equal((await request('/auth/session',{headers:{Cookie:sessionCookie(success)}})).status,200);
+ assert.equal((await request(path,{headers:{Cookie}})).status,400);
+ assert.equal(exchangeCount,6);
 });

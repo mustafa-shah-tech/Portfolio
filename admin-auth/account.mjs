@@ -11,7 +11,7 @@ export function legacyOwner(value) {
 }
 
 export function readOwner(sql) {
-  return sql('SELECT username,salt,password_hash,iterations,version,created,updated FROM owner_account WHERE id=?',ownerId).first();
+  return sql('SELECT username,salt,password_hash,iterations,version,created,updated,recovery_email,recovery_verified FROM owner_account WHERE id=?',ownerId).first();
 }
 
 export function normalizedUsername(value) {
@@ -152,6 +152,13 @@ ul{padding-inline-start:1.5rem}
       <label>Confirm new password<input type="password" name="confirmation" autocomplete="new-password" required minlength="15" maxlength="256"></label>
       <button type="submit">Change password</button>
     </form>
+    <h2>Recovery email</h2>
+    <p id="account-recovery"></p>
+    <form data-action="recovery-email" hidden>
+      <label>New recovery email<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+      ${currentPasswordField}
+      <button type="submit">Send verification email</button>
+    </form>
     <h2>Active sessions</h2>
     <ul id="account-sessions"></ul>
     <form data-action="revoke" hidden>
@@ -187,6 +194,9 @@ async function loadAccount(){
   formFor('initialize').hidden=account.initialized;
   controls.hidden=!account.initialized;
   formFor('revoke').hidden=true;
+  formFor('recovery-email').hidden=!account.recoveryAvailable;
+  document.querySelector('#account-recovery').textContent=account.recoveryEmail?'Verified address: '+account.recoveryEmail:
+    (account.recoveryAvailable?'Add a verified recovery email.':'Recovery email delivery is unavailable.');
   const sessions=document.querySelector('#account-sessions');
   sessions.replaceChildren();
   for(const session of account.sessions){

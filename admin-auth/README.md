@@ -20,6 +20,15 @@ Sign in with the existing credentials, open **Account settings**, and use **Init
 
 Changing the username or password, revoking another session, or signing out everywhere requires the current password and an authenticated CSRF token. Usernames are normalized to lowercase. Password changes require a matching confirmation and at least 15 characters. Session IDs are random, stored as digests, and expire after one hour. The account settings list exposes only derived session references and expiry times. Account management and sign-in have separate per-source limits.
 
+## Recovery email and owner Google sign-in
+
+Apply `0017_recovery.sql` before releasing this code. Recovery and Google sign-in are independently disabled until their configuration is present. Password sign-in continues to use the existing owner account.
+
+- **Recovery email.** Bind an existing, verified email transport service as `RECOVERY_MAILER`. Its Worker service endpoint `POST https://recovery-mailer.internal/send` accepts JSON with `to`, `subject` and `text` and returns 2xx only after accepting a message for delivery. Keep provider credentials in the transport’s protected secrets. Sign in and use **Account settings → Recovery email** to verify an address. Then confirm delivery of a reset email to the verified address. The code is locally tested with a mock transport. Production delivery requires configuration and verification.
+- **Google sign-in.** Use an OAuth web client in a Google project you control. Add `https://portfolio-admin.musstafashah.workers.dev/auth/google/callback` as an authorized redirect URI. If the consent screen is in testing, add the owner as a test user. Provision `ADMIN_GOOGLE_CLIENT_ID` and `ADMIN_GOOGLE_CLIENT_SECRET` for the Worker and set `ADMIN_GOOGLE_OWNER_SUB` to the stable `sub` from a Google ID token verified independently for the owner. An email address is insufficient. Initialize the D1 owner account before enabling Google sign-in. Confirm the owner can sign in and a different Google account is rejected. See [Google’s OpenID Connect setup](https://developers.google.com/identity/openid-connect/openid-connect).
+
+Recovery links expire after 30 minutes for address verification or 15 minutes for password reset. D1 stores their digests. Redeeming a link updates the account and invalidates outstanding recovery links and sessions in the same database operation. A successful address change notifies the previously verified address when delivery is available. Google sign-in uses authorization code flow with PKCE, a five-minute browser-bound state, nonce validation and Google’s signing keys. The verified Google subject must match the independently configured owner subject.
+
 ## Local admin authentication (Task 73)
 
 Isolated from the public Astro build and existing Wrangler config. Never deploy this worker or expose the loopback port through a tunnel. No R2 or remote D1.
