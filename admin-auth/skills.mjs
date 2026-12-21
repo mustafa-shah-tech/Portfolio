@@ -31,9 +31,6 @@ export function validateSkills(v){
 export function skillsPreview(v){
  return '<article><h1>Skills draft</h1><p>Core: '+v.core.map(escapeHtml).join(', ')+'</p>'+v.groups.map(g=>'<section><h2>'+escapeHtml(g.title)+'</h2><ul>'+g.entries.map(e=>'<li><strong>'+escapeHtml(e.name)+'</strong> — '+escapeHtml(e.use)+'<p>Projects: '+e.projects.map(escapeHtml).join(', ')+'</p></li>').join('')+'</ul></section>').join('')+'</article>';
 }
-export function skillsPage(){
- return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Skills drafts</title><style>body{font:16px/1.5 system-ui;background:#0d1623;color:#edf4ff;max-width:900px;margin:auto;padding:1rem}label,textarea,button{display:block;margin:.7rem 0}textarea{width:95%;height:30rem}iframe{width:100%;min-height:400px;background:white}a{color:#91baff}</style><main><a href="/admin">Overview</a><h1>Skills drafts</h1><p>Edit skill groups and core skills as JSON. Category IDs and icons are fixed. Project references must use existing slugs.</p><p id="refs"></p><label for="skills">Skills JSON</label><textarea id="skills" spellcheck="false"></textarea><button id="preview">Validate and preview</button><button id="save">Save local draft</button><p role="status" id="status"></p><iframe id="result" title="Skills preview" sandbox=""></iframe></main><script src="/admin/skills.js"></script></html>';
-}
 export const skillsScript=`const q=id=>document.getElementById(id);let revision=0,csrf='';
 function disable(v){q('preview').disabled=q('save').disabled=v;}
 async function api(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(body)});if(!r.ok)throw Error('Request failed: '+r.status+' '+(await r.text()).slice(0,180));return r.json();}

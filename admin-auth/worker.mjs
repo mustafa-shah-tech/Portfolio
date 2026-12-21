@@ -9,10 +9,10 @@ import { originalSeo, validateSeo, seoPreview, seoPage, seoScript } from './seo.
 import { validateMedia, mediaPage, mediaScript, MAX_MEDIA_COUNT } from './media.mjs';
 import { originalCv, validateCv, cvPreview, cvPage, cvScript } from './cv.mjs';
 import { originalContact, validateContact, restoreContactDraft, contactPreview, contactPage, contactScript } from './contact.mjs';
-import { approvedCertificates, originalCertificates, validateCertificates, certificatesPreview, certificatesPage, certificatesScript } from './certificates.mjs';
-import { originalHistory, validateHistory, historyPreview, historyPage, historyScript } from './history.mjs';
-import { projectRefs, originalSkills, validateSkills, skillsPreview, skillsPage, skillsScript } from './skills.mjs';
-import { identity, originalProfile, validateProfile, profilePreview, profilePage, profileScript } from './profile.mjs';
+import { approvedCertificates, originalCertificates, validateCertificates, certificatesPreview, certificatesScript } from './certificates.mjs';
+import { originalHistory, validateHistory, historyPreview, historyScript } from './history.mjs';
+import { projectRefs, originalSkills, validateSkills, skillsPreview, skillsScript } from './skills.mjs';
+import { identity, originalProfile, validateProfile, profilePreview, profileScript } from './profile.mjs';
 import { blogSlugs, originalBlog, validateMarkdown, blogPreview, blogScript } from './blog.mjs';
 import { articleRevisions, articleWorkspacePath, listArticles, readArticle, writeArticle } from './article-workspace.mjs';
 import { articleWorkspacePage, articleWorkspaceScript } from './article-workspace-page.mjs';
@@ -21,6 +21,7 @@ import { listWorkspaceProjects, projectWorkspacePath, readWorkspaceProject, upda
 import { workspaceProjectsPage, projectWorkspaceScript } from './project-workspace-page.mjs';
 import { overview, overviewCounts } from './overview.mjs';
 import { dashboardActivity, dashboardPage, dashboardScript } from './dashboard.mjs';
+import { professionalPage, professionalScript } from './professional-editor.mjs';
 import { ownerId, legacyOwner, readOwner, normalizedUsername, matchesPassword, needsPasswordUpgrade, allowAccountAttempt, listOwnerSessions, updateOwner, accountPage, accountScript } from './account.mjs';
 import { recoveryActions, recoveryAvailable, requestRecoveryEmail, sendPasswordReset, redeemRecovery, recoveryPage, recoveryScript, notifyCredentialChange } from './recovery.mjs';
 import { googleSettings, googleCookie, googleLifetime, startGoogle, completeGoogle } from './hosted-google.mjs';
@@ -222,11 +223,12 @@ return {async fetch(req,env,ctx) {
       const result=await updateWorkspaceProject({sql,owner:env.ADMIN_GOOGLE_SUB,slug,body,now});
       return json(result.status,result.data??{error:result.error});
     }
-    if(['/admin/appearance','/admin/shell.js','/api/admin-search'].includes(url.pathname)){
+    if(['/admin/appearance','/admin/shell.js','/admin/professional-editor.js','/api/admin-search'].includes(url.pathname)){
       if(rejectForeignSite)return response(403,'Invalid origin');
       if(!await authorize())return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
       if(url.pathname==='/admin/shell.js')return response(200,shellScript,{'Content-Type':'text/javascript; charset=utf-8'});
+      if(url.pathname==='/admin/professional-editor.js')return response(200,professionalScript,{'Content-Type':'text/javascript; charset=utf-8'});
       if(url.pathname==='/api/admin-search'){
         const entries=await adminSearch(sql,env.ADMIN_GOOGLE_SUB,shellOptions);
         return response(200,JSON.stringify({entries}),{'Content-Type':'application/json; charset=utf-8'});
@@ -555,7 +557,7 @@ return {async fetch(req,env,ctx) {
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
       if(req.method!==(action?'POST':'GET'))return response(405,'Method not allowed',{Allow:action?'POST':'GET'});
-      if(url.pathname==='/admin/certificates')return response(200,certificatesPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      if(url.pathname==='/admin/certificates')return response(200,professionalPage('certificates'),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
       if(url.pathname==='/admin/certificates.js')return response(200,certificatesScript,{'Content-Type':'text/javascript; charset=utf-8'});
       if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
       const row=await sql('SELECT payload,revision FROM certificates_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();
@@ -577,7 +579,7 @@ return {async fetch(req,env,ctx) {
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
       if(req.method!==(action?'POST':'GET'))return response(405,'Method not allowed',{Allow:action?'POST':'GET'});
-      if(url.pathname==='/admin/history')return response(200,historyPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      if(url.pathname==='/admin/history')return response(200,professionalPage('history'),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
       if(url.pathname==='/admin/history.js')return response(200,historyScript,{'Content-Type':'text/javascript; charset=utf-8'});
       if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
       const row=await sql('SELECT payload,revision FROM history_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();
@@ -599,7 +601,7 @@ return {async fetch(req,env,ctx) {
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
       if(req.method!==(action?'POST':'GET'))return response(405,'Method not allowed',{Allow:action?'POST':'GET'});
-      if(url.pathname==='/admin/skills')return response(200,skillsPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      if(url.pathname==='/admin/skills')return response(200,professionalPage('skills'),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
       if(url.pathname==='/admin/skills.js')return response(200,skillsScript,{'Content-Type':'text/javascript; charset=utf-8'});
       if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
       const row=await sql('SELECT payload,revision FROM skills_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();
@@ -621,7 +623,7 @@ return {async fetch(req,env,ctx) {
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       const action=url.pathname.endsWith('/preview')||url.pathname.endsWith('/draft');
       if(req.method!==(action?'POST':'GET'))return response(405,'Method not allowed',{Allow:action?'POST':'GET'});
-      if(url.pathname==='/admin/profile')return response(200,profilePage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      if(url.pathname==='/admin/profile')return response(200,professionalPage('profile'),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
       if(url.pathname==='/admin/profile.js')return response(200,profileScript,{'Content-Type':'text/javascript; charset=utf-8'});
       if(action&&(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session)))return response(403,'Invalid CSRF or origin');
       const row=await sql('SELECT payload,revision FROM profile_drafts WHERE subject=?',env.ADMIN_GOOGLE_SUB).first();

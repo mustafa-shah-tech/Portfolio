@@ -19,10 +19,6 @@ export function profilePreview(profile){
  const headings={intro:'About',approach:'How I work',priorities:'Priorities',careerDirection:'Career direction',summary:'CV summary',developmentNote:'Development experience'};
  return '<article><h1>'+escapeHtml(identity.name)+'</h1><p>'+escapeHtml(identity.jobTitle)+'</p><p>'+escapeHtml(identity.location)+'</p>'+Object.entries(profile).map(([k,v])=>'<h2>'+escapeHtml(headings[k])+'</h2><p>'+escapeHtml(v)+'</p>').join('')+'</article>';
 }
-export function profilePage(){
- const fields=Object.keys(originalProfile).map(k=>'<label for="'+k+'">'+k+'</label><textarea id="'+k+'" maxlength="4000" rows="5" required></textarea>').join('');
- return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Profile drafts</title><style>body{font:16px/1.5 system-ui;background:#0d1623;color:#edf4ff;max-width:900px;margin:auto;padding:1rem}label,textarea,button{display:block;margin:.7rem 0}textarea{width:95%}iframe{width:100%;min-height:400px;background:white}a{color:#91baff}</style><main><a href="/admin">Overview</a><h1>Profile drafts</h1><p>Identity is read-only. Edit approved biography fields only. Review factual accuracy before any future publishing.</p><p id="identity"></p>'+fields+'<button id="preview">Validate and preview</button><button id="save">Save local draft</button><p role="status" id="status"></p><iframe id="result" title="Biography preview" sandbox=""></iframe></main><script src="/admin/profile.js"></script></html>';
-}
 export const profileScript=`const q=id=>document.getElementById(id);let revision=0,csrf='',keys=[];
 function disable(v){q('preview').disabled=q('save').disabled=v;}
 async function api(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(body)});if(!r.ok)throw Error('Request failed: '+r.status);return r.json();}

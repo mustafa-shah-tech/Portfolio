@@ -36,7 +36,7 @@ Use Wrangler with `admin-auth/wrangler.hosted.jsonc` and the existing authorized
 | 04 Dashboard | Verified with local or browser fixtures | Curated counts, D1 draft and publication counts, recent changes, security activity and lazy-loaded integration states. Creation links depend on the corresponding editor. |
 | 05 Projects | Verified with local or browser fixtures | Private creation, form editing, preview, duplicate, archive, restore and confirmed removal of unpublished entries. Table and card views, filters and display order. Repository/live values indicate link presence. Reviewed publication and slug redirects remain. |
 | 06 Articles | Verified with local or browser fixtures | Private creation and editing, Markdown preview and toolbar, word count, heading navigation, archive/restore and revision restoration. Metadata and images stay with the draft. Reviewed publication and unpublishing depend on Phase 11. Scheduling is deferred. |
-| 07 Profile and professional data | Verified with local or browser fixtures | Existing draft editors only. |
+| 07 Profile and professional data | Verified with local or browser fixtures | Structured biography, skill, experience, education and certificate draft editors using existing validators. Editable identity, richer professional fields and publish adapters remain. |
 | 08 CV and contact | Verified with local or browser fixtures | Existing drafts and CV export. |
 | 09 Media | Verified with local or browser fixtures | Existing private PNG library only. |
 | 10 SEO | Verified with local or browser fixtures | Existing draft fields and preview. |
@@ -56,3 +56,4 @@ Use Wrangler with `admin-auth/wrangler.hosted.jsonc` and the existing authorized
 | 03 | [`f7ccb4d`](https://github.com/mustafa-shah-tech/Portfolio/commit/f7ccb4debb06fc6bafbb601e57545b3202602e12) | Private search, sidebar, drawer and persistent theme tests passed locally. All push workflows passed. |
 | 04 | [`f14db50`](https://github.com/mustafa-shah-tech/Portfolio/commit/f14db5004e4785f0691961f3671d9637ee89336f) | 144 tests passed, plus all push workflows and [live smoke](https://github.com/mustafa-shah-tech/Portfolio/actions/runs/50870320833). |
 | 05 | [`7d195e5`](https://github.com/mustafa-shah-tech/Portfolio/commit/7d195e54f4659cf81e8430e85534f94f7676c6bd) | 145 tests passed. Chromium created, previewed and reloaded a private draft. All push workflows passed. |
+| 06 | [`4b90527`](https://github.com/mustafa-shah-tech/Portfolio/commit/4b90527209a8ecfd6a5f8c270510ef9d120080a8) | 146 tests and Chromium article creation, preview, reload and revision checks passed. Production migration 0020 followed private export verification and preserved the draft count and initialized owner. |

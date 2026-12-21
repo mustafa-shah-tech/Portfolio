@@ -311,6 +311,27 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
   console.log('V2_ARTICLE_EDITOR_PASS');
  }finally{await articles.close()}
+ const professional=await browser.newContext({viewport:{width:390,height:850},reducedMotion:'reduce'});
+ try{
+  await professional.addCookies([{name:'admin_session',value:token,url:origin,httpOnly:true,sameSite:'Lax'}]);
+  const page=await professional.newPage();
+  await page.goto(origin+'/admin/profile');
+  await page.getByLabel('Hero introduction',{exact:true}).fill('Fixture developer introduction');
+  await page.getByRole('button',{name:'Preview',exact:true}).click();
+  await page.frameLocator('#professional-result').getByText('Fixture developer introduction').waitFor();
+  await page.getByRole('button',{name:'Save draft',exact:true}).click();
+  await page.getByText('Private draft saved.').waitFor();
+  await page.reload();
+  assert.equal(await page.getByLabel('Hero introduction',{exact:true}).inputValue(),'Fixture developer introduction');
+  await page.goto(origin+'/admin/skills');
+  await page.getByLabel('Associated projects').first().waitFor();
+  await page.goto(origin+'/admin/history');
+  await page.getByText('Education',{exact:true}).last().waitFor();
+  await page.goto(origin+'/admin/certificates');
+  await page.getByRole('button',{name:'Add certificate',exact:true}).click();
+  await page.getByLabel('Issuer verification URL',{exact:true}).waitFor();
+  console.log('V2_PROFESSIONAL_EDITOR_PASS');
+ }finally{await professional.close()}
 }finally{
  await browser?.close();
  if(hostedServer)await new Promise(r=>hostedServer.close(r));
