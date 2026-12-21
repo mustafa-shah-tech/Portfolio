@@ -351,7 +351,7 @@ jobs:
             for (const reducedMotion of ['no-preference','reduce']) {
               const context=await browser.newContext({viewport:{width:1280,height:900},reducedMotion,javaScriptEnabled:false});
               const page=await context.newPage();
-              await page.goto(origin+base,{waitUntil:'domcontentloaded'});
+              await page.goto(origin+base,{waitUntil:'load'});
               const backdrop=page.locator('.portrait-backdrop');
               assert.equal(await backdrop.getAttribute('aria-hidden'),'true');
               const layers=await backdrop.locator('.portrait-backdrop-plane, .portrait-backdrop-outline').evaluateAll(elements=>elements.map(el=>({animation:getComputedStyle(el).animationName,transform:getComputedStyle(el).transform})));
