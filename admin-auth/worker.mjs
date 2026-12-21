@@ -42,20 +42,24 @@ function loginPage(challenge, message, {legacy,recovery,google}) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portfolio Admin</title>
 <style>
-body{background:#101927;color:#edf4ff;font:16px system-ui;padding:2rem}
-main{max-width:400px;margin:8vh auto}
-label,input,button{display:block;width:100%;box-sizing:border-box;margin:1rem 0}
-input,button{padding:14px;font:inherit;border-radius:8px}
-button{background:#a6c9ff;color:#102038;border:0}
-a{color:#a6c9ff}
+body{margin:0;padding:var(--admin-space)}
+main{max-width:27rem;margin:clamp(1rem,11vh,7rem) auto}
+main h1{margin:.25rem 0 1.5rem}
+form{display:grid;gap:1rem}
+label,input,button{display:block;width:100%}
+label{font-size:.9rem}
+input{margin-top:.4rem}
+form button{margin-top:.6rem}
+.signin-mark{display:grid;width:2.55rem;height:2.55rem;place-items:center;border-radius:var(--admin-radius);background:var(--admin-primary);color:var(--admin-primary-text);font-family:var(--admin-mono);font-weight:750;margin-bottom:1rem}
 </style>
-<main>
+<main class="admin-card">
+  <span class="signin-mark" aria-hidden="true">MS</span>
   <h1>Portfolio Admin</h1>
   ${message?`<p role="alert">${message}</p>`:''}
   <form method="post" action="/auth/login"><input type="hidden" name="login_token" value="${challenge}">
     <label>Username<input type="text" name="username"${legacy?' value="admin"':''} autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="80"></label>
     <label>Password<input type="password" name="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="256"></label>
-    <button>Sign in</button>
+    <button type="submit">Sign in</button>
   </form>
   ${google?'<p><a href="/auth/google">Sign in with Google</a></p>':''}
   ${recovery?'<p><a href="/auth/recovery/forgot">Forgot your password?</a></p>':''}

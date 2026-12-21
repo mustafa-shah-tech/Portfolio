@@ -1,3 +1,5 @@
+import { designCss } from './design.mjs';
+
 // Shared CSS for server-rendered admin pages; no script or external dependency.
 export const responsiveCss=`
 *,*::before,*::after{box-sizing:border-box}
@@ -27,18 +29,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
  table{font-size:.85rem}
  td,th{padding:.35rem}
 }
-/* Task 93: existing controls follow OS theme without extra UI or scripts. */
-:root{color-scheme:dark;--admin-bg:#0d1623;--admin-text:#edf4ff;--admin-panel:#152235;--admin-link:#a6c9ff;--admin-border:#8295ae;--admin-field:#17263a;--admin-focus:#b6d6ff}
-body{background:var(--admin-bg);color:var(--admin-text)}
-a{color:var(--admin-link);text-decoration:underline;text-underline-offset:.15em}
-section{background:var(--admin-panel);border-color:var(--admin-border)}
-input,textarea,select,button{background:var(--admin-field);color:var(--admin-text);border:1px solid var(--admin-border);border-radius:.3rem}
-button:disabled{cursor:default;opacity:.7}
-input::file-selector-button{background:var(--admin-field);color:var(--admin-text);border:1px solid var(--admin-border)}
-a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--admin-focus)!important;outline-offset:3px!important}
-@media(prefers-color-scheme:light){
- :root{color-scheme:light;--admin-bg:#f5f7fc;--admin-text:#17243a;--admin-panel:#fff;--admin-link:#174c98;--admin-border:#536781;--admin-field:#fff;--admin-focus:#174c98}
-}
+${designCss}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}
 }

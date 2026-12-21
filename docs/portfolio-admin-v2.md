@@ -31,7 +31,7 @@ Use Wrangler with `admin-auth/wrangler.hosted.jsonc` and the existing authorized
 | Phase | Status | Checkpoint |
 | --- | --- | --- |
 | 01 Architecture, backups and baseline | Verified in production | Owner sign-in, public hosts, private backup restoration and schema comparison verified. |
-| 02 Design system | Not implemented | Shared tokens, controls and theme support. |
+| 02 Design system | Verified with local or browser fixtures | Shared typography, contrast, controls, surfaces, dialogs and sign-in styling. Persistent theme settings and additional editor components remain. |
 | 03 Shell and navigation | Not implemented | Private navigation, responsive menu, search and preferences. |
 | 04 Dashboard | Not implemented | Operational metrics and quick actions from real sources. |
 | 05 Projects | Verified with local or browser fixtures | Existing project edits and previews only. |

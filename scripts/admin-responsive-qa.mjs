@@ -75,6 +75,13 @@ try{
    await context.route(external,route=>route.fulfill({contentType:'text/html',body:`<a href="${fixtureOrigin}/admin">Open admin</a>`}));
    const page=await context.newPage();
    await page.goto(fixtureOrigin+'/?legacy-policy');
+   assert.equal(await page.locator('main.admin-card').count(),1,'Sign-in uses the shared card');
+   assert.equal(await page.locator('form').getAttribute('action'),'/auth/login');
+   assert.equal(await page.locator('input[name=login_token]').count(),1);
+   assert.equal(await page.locator('button[type=submit]').evaluate(button=>{
+    const styles=getComputedStyle(button);
+    return styles.backgroundColor===getComputedStyle(document.querySelector('.signin-mark')).backgroundColor;
+   }),true,'Sign-in uses the shared primary color');
    await page.locator('[name=password]').fill(password);
    await page.getByRole('button',{name:'Sign in'}).click();
    await page.getByText('Invalid origin').waitFor();
