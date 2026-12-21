@@ -86,7 +86,8 @@ jobs:
                 for(const url of urls){
                   assert.equal(new URL(url).origin,site.origin);
                   assert.ok(new URL(url).pathname.startsWith(site.pathname));
-                  assert.ok((await page.goto(url,{waitUntil:'load'})).ok());
+                  const navigation=await page.goto(url,{waitUntil:'load'});
+                  assert.ok(navigation?.ok(),`${url} returned HTTP ${navigation?.status()??'unavailable'}`);
                   await page.locator('html.controls-ready').waitFor({state:'attached'});
                   assert.ok(await page.locator('main').isVisible());
                   assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),new URL(new URL(url).pathname.slice(site.pathname.length),'https://mustafa-shah-tech.github.io/Portfolio/').href);

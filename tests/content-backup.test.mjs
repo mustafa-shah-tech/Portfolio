@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,symlinkSync,statSync } from 'node:fs';
+import { mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,symlinkSync,statSync,renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -23,7 +23,7 @@ function setup(t){
 }
 test('review and restore historical content without modifying Git history',t=>{
  const {root,git,file,backup}=setup(t),head=git('rev-parse','HEAD');
- assert.equal(statSync(backup).mode&0o777,0o600);
+ if(process.platform!=='win32')assert.equal(statSync(backup).mode&0o777,0o600);
  const review=reviewRestore(root,backup);assert.equal(review.files.filter(x=>x.changed).length,2);
  const result=restoreContent(root,backup,review.approval);t.after(()=>rmSync(join(result.rollback,'..'),{recursive:true,force:true}));
  assert.equal(result.changed,2);assert.equal(readFileSync(file('profile'),'utf8'),'original profile');assert.equal(readFileSync(file('projects'),'utf8'),'original projects');
@@ -52,8 +52,17 @@ test('stale approvals, dirty worktrees and unapproved paths fail closed',t=>{
 });
 test('symlink restoration targets are rejected without touching external files',t=>{
  const {root,base,file,backup}=setup(t);
- const outside=join(base,'external');writeFileSync(outside,'preserve');
- rmSync(file('profile'));symlinkSync(outside,file('profile'));
+ let outside;
+ if(process.platform==='win32'){
+  const outsideDir=join(base,'external'),data=join(root,'src','data');
+  renameSync(data,outsideDir);
+  outside=join(outsideDir,'profile.ts');
+  writeFileSync(outside,'preserve');
+  symlinkSync(outsideDir,data,'junction');
+ }else{
+  outside=join(base,'external');writeFileSync(outside,'preserve');
+  rmSync(file('profile'));symlinkSync(outside,file('profile'));
+ }
  assert.throws(()=>reviewRestore(root,backup),/Unsafe target/);
  assert.equal(readFileSync(outside,'utf8'),'preserve');
 });

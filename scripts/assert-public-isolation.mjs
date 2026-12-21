@@ -1,7 +1,8 @@
 import { readdir,readFile,lstat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join,resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 const forbiddenName=/(?:^|\/)(?:admin-auth|admin-preview|\.wrangler|\.dev\.vars(?:\..*)?|\.env(?:\..*)?|cv-draft\.json|media_drafts|[^/]+\.(?:sqlite3?|db)(?:-wal|-shm)?)(?:\/|$)/i;
-const forbiddenContent=['PORTFOLIO_PRIVATE_DRAFT_SENTINEL_87','portfolio-admin-csrf:v1:','ADMIN_GOOGLE_SUB','GOOGLE_CLIENT_SECRET','CREATE TABLE media_drafts','CREATE TABLE seo_drafts'];
+const forbiddenContent=['PORTFOLIO_PRIVATE_DRAFT_SENTINEL_87','portfolio-admin-csrf:v1:','ADMIN_PASSWORD_HASH','ADMIN_GOOGLE_SUB','GOOGLE_CLIENT_SECRET','CREATE TABLE media_drafts','CREATE TABLE seo_drafts','CREATE TABLE owner_account','CREATE TABLE recovery_challenges'];
 export async function assertPublicIsolation(root){
  let count=0;
  async function walk(dir,relative=''){
@@ -21,6 +22,6 @@ export async function assertPublicIsolation(root){
  if(!count)throw Error('Empty public build');
  return count;
 }
-if(process.argv[1]&&new URL(import.meta.url).pathname===process.argv[1]){
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  console.log('Public isolation passed:',await assertPublicIsolation(process.argv[2]||'dist'),'files');
 }

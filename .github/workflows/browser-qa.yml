@@ -682,8 +682,13 @@ jobs:
                   }
                   const last=gallery.locator('.home-project-link').last();
                   await last.focus();
-                  await page.waitForFunction(()=>document.querySelector('.home-gallery').scrollLeft>0);
-                  assert.ok(await last.isVisible());
+                  await page.waitForFunction(()=>{
+                    const gallery=document.querySelector('.home-gallery');
+                    const focused=document.activeElement;
+                    if(!gallery.contains(focused)||!focused.matches('.home-project-link'))return false;
+                    const viewport=gallery.getBoundingClientRect(),link=focused.getBoundingClientRect();
+                    return link.left>=viewport.left-1&&link.right<=viewport.right+1;
+                  });
                 }
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
               }finally{await context.close();}

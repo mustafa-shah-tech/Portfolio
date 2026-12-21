@@ -13,11 +13,11 @@ export async function readSource(network,credential){
 export function replaceNarrative(source,before,after){
  before=validateCv(before);after=validateCv(after);
  for(const k of ['summary','developmentNote']){
-  const old=before[k],lines=source.split('\n');
+  const old=before[k],lines=source.split(/(\r?\n)/);
   const matches=lines.map((line,i)=>({line,i})).filter(({line})=>line==='  '+k+": '"+old.replaceAll('\\','\\\\').replaceAll("'","\\'")+"',"||line==='  '+k+': '+JSON.stringify(old)+',');
   if(matches.length!==1)throw Error('Local and remote source differ');
   if(old!==after[k])lines[matches[0].i]='  '+k+': '+JSON.stringify(after[k]).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+',';
-  source=lines.join('\n');
+  source=lines.join('');
  }
  return source;
 }

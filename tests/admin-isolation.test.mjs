@@ -17,7 +17,11 @@ test('public isolation rejects private paths, draft markers and symlinks',async(
   await writeFile(join(root,'index.html'),'PORTFOLIO_PRIVATE_DRAFT_SENTINEL_87');
   await assert.rejects(()=>assertPublicIsolation(root),/Private marker/);
   await writeFile(join(root,'index.html'),'Public content');
-  await symlink(join(root,'index.html'),join(root,'copy.html'));
+  if(process.platform==='win32'){
+   const target=join(root,'assets');
+   await mkdir(target);
+   await symlink(target,join(root,'copy-assets'),'junction');
+  }else await symlink(join(root,'index.html'),join(root,'copy.html'));
   await assert.rejects(()=>assertPublicIsolation(root),/Symlink/);
  }finally{await rm(root,{recursive:true,force:true});}
 });

@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createWorker } from '../admin-auth/worker.mjs';
-import { blogSlugs,originalBlog,validateMarkdown,blogPreview,blogScript } from '../admin-auth/blog.mjs';
+import { blogSlugs,originalBlog,validateMarkdown,blogScript } from '../admin-auth/blog.mjs';
 const slug=blogSlugs[0],source=originalBlog(slug),origin='http://127.0.0.1:8787',session='c'.repeat(64);
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const headers={Cookie:'admin_session='+session,Origin:origin,'X-CSRF-Token':hash('portfolio-admin-csrf:v1:'+session),'Content-Type':'application/json'};
@@ -20,7 +20,7 @@ function setup(){
 test('existing Markdown passes constrained frontmatter validation and snapshot matches files',()=>{
  for(const s of blogSlugs){
   const original=originalBlog(s);
-  assert.equal(original,readFileSync(new URL('../src/content/blog/'+s+'.md',import.meta.url),'utf8'));
+  assert.equal(original,readFileSync(new URL('../src/content/blog/'+s+'.md',import.meta.url),'utf8').replaceAll('\r\n','\n'));
   assert.ok(validateMarkdown(original).frontmatter.title);
  }
  assert.doesNotThrow(()=>new Function(blogScript));

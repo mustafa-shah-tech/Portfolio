@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
+import {createServer as createHttpsServer} from 'node:https';
+import {execFileSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
-import {readFileSync,readdirSync} from 'node:fs';
+import {mkdtempSync,readFileSync,readdirSync,unlinkSync,rmdirSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {createWorker} from '../admin-auth/worker.mjs';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'/tmp/portfolio-qa/node_modules/playwright/index.mjs');
 const db=new DatabaseSync(':memory:');
@@ -12,6 +16,7 @@ const token='a'.repeat(64),subject='qa-owner',origin='http://127.0.0.1:8787';
 db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),subject,Math.floor(Date.now()/1000)+3600);
 const DB={prepare(q){return{bind(...a){return{first:async()=>db.prepare(q).get(...a),all:async()=>({results:db.prepare(q).all(...a)}),run:async()=>db.prepare(q).run(...a)}}}}};
 const env={DB,ADMIN_AUDIT:'enabled',ADMIN_GOOGLE_SUB:subject,GOOGLE_CLIENT_ID:'fixture',GOOGLE_CLIENT_SECRET:'fixture'};
+const hostedRoutes=['projects','blog','profile','skills','history','certificates','contact','cv','media','seo','analytics','deployments'];
 const worker=createWorker(async()=>new Response('',{status:503}));
 const server=createServer(async(req,res)=>{
  try{
@@ -22,10 +27,11 @@ const server=createServer(async(req,res)=>{
 await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(8787,'127.0.0.1',resolve)});
 let browser;
 let hostedServer;
+let certificateDirectory;
 try{
  browser=await chromium.launch();
 
- // Use a loopback server so the browser follows real redirects and handles cookies.
+ // Use loopback HTTPS so Chromium applies the same cookie rules as the hosted portal.
  const hostedOrigin='https://portfolio-admin.musstafashah.workers.dev';
  const password='Fixture +&=% password';
  const {pbkdf2Sync}=await import('node:crypto');
@@ -34,7 +40,12 @@ try{
  ADMIN_PASSWORD_HASH:salt.toString('hex')+':'+pbkdf2Sync(password,salt,100000,32,'sha256').toString('hex')};
  const submissions=[];
  let fixtureOrigin;
- hostedServer=createServer(async(req,res)=>{
+ certificateDirectory=mkdtempSync(join(tmpdir(),'portfolio-admin-browser-'));
+ const keyPath=join(certificateDirectory,'key.pem'),certPath=join(certificateDirectory,'cert.pem');
+ const gitOpenSSL=process.platform==='win32'&&join(process.env.ProgramFiles||'C:\\Program Files','Git','usr','bin','openssl.exe');
+ const openssl=gitOpenSSL&&existsSync(gitOpenSSL)?gitOpenSSL:'openssl';
+ execFileSync(openssl,['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1','-keyout',keyPath,'-out',certPath],{stdio:'ignore'});
+ hostedServer=createHttpsServer({key:readFileSync(keyPath),cert:readFileSync(certPath)},async(req,res)=>{
   try{
    const headers=new Headers(req.headers);
    const source=headers.get('Origin'),referrer=headers.get('Referer');
@@ -55,9 +66,9 @@ try{
   }catch{res.writeHead(500);res.end();}
  });
  await new Promise((resolve,reject)=>{hostedServer.once('error',reject);hostedServer.listen(0,'127.0.0.1',resolve)});
- fixtureOrigin='http://127.0.0.1:'+hostedServer.address().port;
+ fixtureOrigin='https://127.0.0.1:'+hostedServer.address().port;
  for(const width of [360,1440]){
-  const context=await browser.newContext({viewport:{width,height:800},isMobile:width===360,hasTouch:width===360});
+  const context=await browser.newContext({viewport:{width,height:800},isMobile:width===360,hasTouch:width===360,ignoreHTTPSErrors:true,colorScheme:width===360?'dark':'light'});
   try{
    submissions.length=0;
    const external='https://navigation.example/';
@@ -102,6 +113,12 @@ try{
     await page.getByRole('button',{name:'Initialize account'}).click();
     await page.getByRole('button',{name:'Change username'}).waitFor();
     await page.getByText(/This session/).waitFor();
+   }
+   for(const module of hostedRoutes){
+    const navigation=await page.goto(fixtureOrigin+'/admin/'+module);
+    assert.equal(navigation.status(),200,module);
+    assert.ok(await page.locator('main').isVisible(),module);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),module+' horizontal overflow');
    }
    console.log('HOSTED_LOGIN_FORM_PASS',width);
   }finally{await context.close()}
@@ -165,5 +182,12 @@ try{
  await browser?.close();
  if(hostedServer)await new Promise(r=>hostedServer.close(r));
  await new Promise(r=>server.close(r));
+ if(certificateDirectory){
+  for(const filename of ['key.pem','cert.pem']){
+   const file=join(certificateDirectory,filename);
+   if(existsSync(file))unlinkSync(file);
+  }
+  rmdirSync(certificateDirectory);
+ }
  db.close();
 }
