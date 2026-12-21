@@ -1,6 +1,7 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { education, experience } from '../data/profile';
+import { historyDates, publicHistoryDetails } from '../data/portfolio-content.mjs';
 import { projects } from '../data/projects';
 import '../styles/profile.css';
 
@@ -28,6 +29,8 @@ const work = [
 
     <section class="profile-section" aria-labelledby="development">
       <h2 id="development">{experience.development.title}</h2>
+      {historyDates('development') && <p>{historyDates('development')}</p>}
+      {publicHistoryDetails.development?.note && <p>{publicHistoryDetails.development.note}</p>}
       <div class="experience-work">
         {work.map((item) => <article>
           <h3>{item.title}</h3>
@@ -40,13 +43,17 @@ const work = [
     <section class="profile-section" aria-labelledby="education">
       <h2 id="education">Education</h2>
       <dl class="profile-item-list">
-        {education.map(({ title, status }) => <div><dt>{title}</dt><dd>{status}</dd></div>)}
+        {education.map(({ title, status }, index) => <div><dt>{title}</dt><dd>{status}
+          {historyDates('education-' + index) && <p>{historyDates('education-' + index)}</p>}
+          {publicHistoryDetails['education-' + index]?.note && <p>{publicHistoryDetails['education-' + index].note}</p>}
+        </dd></div>)}
       </dl>
     </section>
 
     <section class="profile-section" aria-labelledby="laboratory">
       <h2 id="laboratory">Additional experience</h2>
-      <p><strong>{experience.laboratory.title}</strong> <span class="experience-duration">{experience.laboratory.duration}</span></p>
+      <p><strong>{experience.laboratory.title}</strong> <span class="experience-duration">{historyDates('laboratory') || experience.laboratory.duration}</span></p>
+      {publicHistoryDetails.laboratory?.note && <p>{publicHistoryDetails.laboratory.note}</p>}
     </section>
   </main>
 </SiteLayout>

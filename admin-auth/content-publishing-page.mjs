@@ -10,6 +10,8 @@ export function contentPublishingPanel(enabled){
     '<fieldset><legend>Saved drafts</legend><label><input type="checkbox" name="content-target" value="profile"> About biography</label>'+
     '<label><input type="checkbox" name="content-target" value="skills"> Skills</label>'+
     '<label><input type="checkbox" name="content-target" value="certificates"> Certificates</label>'+
+    '<label><input type="checkbox" name="content-target" value="history"> Experience and education</label>'+
+    '<label><input type="checkbox" name="content-target" value="contact"> Contact and social links on the website</label>'+
     '<label>Project drafts <select id="content-projects" multiple size="4">'+projects+'</select></label>'+
     '<label>Article drafts <select id="content-articles" multiple size="4"></select></label>'+
     '<label>SEO pages <select id="content-seo" multiple size="4">'+options+'</select></label></fieldset>'+

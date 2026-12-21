@@ -7,9 +7,16 @@ import TikTokIcon from '../assets/icons/tiktok.svg';
 import WeChatIcon from '../assets/icons/wechat.svg';
 import DiscordIcon from '../assets/icons/discord.svg';
 import { professionalIdentity } from './profile';
+import { publicContactChannels } from './portfolio-content.mjs';
 
-export const contact = { email: professionalIdentity.email, whatsapp: `https://wa.me/${professionalIdentity.phone.slice(1)}`, location: professionalIdentity.location };
-export const socialLinks = [
+const defaultContact = { email: professionalIdentity.email, whatsapp: `https://wa.me/${professionalIdentity.phone.slice(1)}`, location: professionalIdentity.location };
+const channels = publicContactChannels ? new Map(publicContactChannels.map(({ id, value }) => [id, value])) : null;
+export const contact = {
+  email: channels ? channels.get('email') : defaultContact.email,
+  whatsapp: channels ? channels.get('whatsapp') : defaultContact.whatsapp,
+  location: channels ? channels.get('location') : defaultContact.location,
+};
+const defaultSocialLinks = [
   {
     "label": "GitHub",
     "href": professionalIdentity.github,
@@ -55,3 +62,10 @@ export const socialLinks = [
   ,{ label: 'WeChat', href: professionalIdentity.wechat, Icon: WeChatIcon, description: 'Connect on WeChat.', primary: false },
   { label: 'Discord', href: professionalIdentity.discord, Icon: DiscordIcon, description: 'Connect on Discord.', primary: false }
 ];
+const socialIds: Record<string, string> = { GitHub: 'github', LinkedIn: 'linkedin', X: 'x', Instagram: 'instagram',
+  Facebook: 'facebook', TikTok: 'tiktok', WeChat: 'wechat', Discord: 'discord' };
+const socialById = new Map(defaultSocialLinks.map(link => [socialIds[link.label], link]));
+export const socialLinks = publicContactChannels ? publicContactChannels.flatMap(({ id, value }) => {
+  const original = socialById.get(id);
+  return original ? [{ ...original, href: value }] : [];
+}) : defaultSocialLinks;

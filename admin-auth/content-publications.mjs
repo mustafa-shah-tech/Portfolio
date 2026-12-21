@@ -6,6 +6,8 @@ import { validateCertificates } from './certificates.mjs';
 import { seoPages } from './seo-workspace.mjs';
 import { findProject, optionalProjectFields, projectEditableFields, validateDraft } from './projects.mjs';
 import { validateMarkdown } from './blog.mjs';
+import { restoreContactDraft } from './contact.mjs';
+import { validateHistory } from './history.mjs';
 
 export const contentPath='src/data/portfolio-content.json';
 const file='/contents/'+contentPath;
@@ -49,6 +51,12 @@ const adapters={
     if(workspace.lifecycle==='archived')throw Error('Restore the article before publishing.');
     if(workspace.featuredImage||/\/api\/media\/[a-f0-9]{64}/.test(body))throw Error('Article images need a public asset review before publishing.');
     return {article:{...frontmatter},body};
+  }},
+  history:{table:'history_drafts',project(value){
+    return Object.fromEntries(validateHistory(value).filter(item=>item.confirmed).map(({id,start,end,note})=>[id,{start,end,note}]));
+  }},
+  contact:{table:'contact_drafts',project(value){
+    return restoreContactDraft(value).filter(channel=>channel.visible).map(({id,value})=>({id,value}));
   }},
   seo:{table:'seo_page_drafts',key:'page',project(value){
     const {title,description,socialTitle,socialDescription,socialImage,imageAlt,index,sitemap}=value;

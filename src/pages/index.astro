@@ -36,7 +36,7 @@ const toolkit = coreSkills.slice(0, 8);
               alt="Mustafa Shah" width="1577" height="1718" decoding="async" />
             </div>
           </div>
-          <figcaption>{contact.location}</figcaption>
+          {contact.location && <figcaption>{contact.location}</figcaption>}
         </figure>
         <div class="home-introduction">
           <p class="home-headline">Where ideas become reality</p>
@@ -128,7 +128,7 @@ const toolkit = coreSkills.slice(0, 8);
         </div>
         <div>
           <div class="home-actions">
-            <a class="button button-primary" href={`mailto:${contact.email}`}>Email me</a>
+            {contact.email && <a class="button button-primary" href={`mailto:${contact.email}`}>Email me</a>}
             <a class="button button-quiet" href={`${base}contact/`}>Contact options</a>
           </div>
           <div class="home-inline-links">

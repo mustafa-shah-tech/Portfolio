@@ -7,6 +7,8 @@ import { contentPath, contentReview, contentStatus, contentSubmit } from '../adm
 import { originalProfile } from '../admin-auth/profile.mjs';
 import { catalog } from '../admin-auth/projects.mjs';
 import { renderEditorialMarkdown } from '../src/lib/editorial-markdown.mjs';
+import { originalContact } from '../admin-auth/contact.mjs';
+import { originalHistory } from '../admin-auth/history.mjs';
 
 test('reviewed content keeps an exact allowlist and rejects replay and stale drafts',async t=>{
   const db=new DatabaseSync(':memory:');
@@ -27,6 +29,10 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
   }));
   db.prepare('INSERT INTO blog_drafts(subject,slug,markdown,revision,updated) VALUES(?,?,?,1,100)').run(owner,'fixture-article',
     '---\ntitle: Fixture article\ndescription: Fixture summary\ndate: "2026-12-21"\ncategory: Development\ntags: ["fixture"]\n---\n## Heading\n\n<custom>Plain text</custom>\n\n[Read](https://example.com/)');
+  db.prepare('INSERT INTO contact_drafts VALUES (?,?,1,100)').run(owner,JSON.stringify(originalContact.map(channel=>
+    channel.id==='email'?{...channel,value:'private-fixture@example.com',visible:false}:channel)));
+  db.prepare('INSERT INTO history_drafts VALUES (?,?,1,100)').run(owner,JSON.stringify(originalHistory.map((entry,index)=>
+    index===0?{...entry,note:'Fixture education detail',confirmed:true}:entry)));
   const sql=(statement,...args)=>({
     first:async()=>db.prepare(statement).get(...args),
     all:async()=>({results:db.prepare(statement).all(...args)}),
@@ -61,7 +67,8 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
     assert.fail('Unexpected GitHub route '+path);
   };
   const context={sql,network,credential:'fixture',owner,digest,now:101};
-  const body={targets:[{module:'profile'},{module:'seo',page:'home'},{module:'projects',page:project.slug},{module:'projects',page:'fixture-new-route'},{module:'articles',page:'fixture-article'}]};
+  const body={targets:[{module:'profile'},{module:'seo',page:'home'},{module:'projects',page:project.slug},{module:'projects',page:'fixture-new-route'},
+    {module:'articles',page:'fixture-article'},{module:'contact'},{module:'history'}]};
   const first='1'.repeat(64),second='2'.repeat(64),third='3'.repeat(64);
   await assert.rejects(contentReview({...context,id:first,body:{targets:[{module:'workflow'}]}}),/Unsupported/);
   const reviewed=await contentReview({...context,id:first,body});
@@ -71,6 +78,9 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
   assert.ok(!Object.hasOwn(JSON.parse(reviewed.after).projects[project.slug],'slug'));
   assert.equal(JSON.parse(reviewed.after).projects['fixture-new-route'].name,'Fixture new route');
   assert.doesNotMatch(reviewed.after,/owner-private-repo/);
+  assert.doesNotMatch(reviewed.after,/private-fixture@example.com/);
+  assert.ok(!JSON.parse(reviewed.after).contact.some(channel=>channel.id==='email'));
+  assert.equal(JSON.parse(reviewed.after).history[originalHistory[0].id].note,'Fixture education detail');
   const article=JSON.parse(reviewed.after).articles['fixture-article'];
   assert.equal(article.article.title,'Fixture article');
   const preview=renderEditorialMarkdown(article.body);

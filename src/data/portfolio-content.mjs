@@ -11,6 +11,15 @@ export const pageMetadata = content.seo ?? {};
 export const projectOverrides = content.projects ?? {};
 /** @type {Record<string, {article: { title: string, description: string, date: string, category: string, tags: string[], project?: { label: string, path: string } }, body: string}>} */
 export const publishedArticles = content.articles ?? {};
+/** @type {{id: string, value: string}[] | undefined} */
+export const publicContactChannels = content.contact;
+/** @type {Record<string, {start: string | null, end: string | null, note: string}>} */
+export const publicHistoryDetails = content.history ?? {};
+
+export function historyDates(id){
+  const entry=publicHistoryDetails[id];
+  return entry?.start ? [entry.start,entry.end].filter(Boolean).join(' – ') : '';
+}
 
 export function canonicalPageKey(path) {
   const route = path.replace(/^\/|\/$/g, '');

@@ -16,7 +16,7 @@ const linkedIn = socialLinks.find((social) => social.label === 'LinkedIn')?.href
         <p class="profile-kicker">About</p>
         <h1>{siteMetadata.name}</h1>
         <p class="about-occupation">{siteMetadata.jobTitle}</p>
-        <p class="profile-lede">{biographyOverride.intro ?? ("I’m an independent developer from " + contact.location + ", also known as Shah G. I build web applications, Windows utilities and automation tools. My work includes Khaata, Android Inspector Pro and DevToolbox.")}</p>
+        <p class="profile-lede">{biographyOverride.intro ?? ("I’m an independent developer" + (contact.location ? " from " + contact.location : "") + ", also known as Shah G. I build web applications, Windows utilities and automation tools. My work includes Khaata, Android Inspector Pro and DevToolbox.")}</p>
         <div class="profile-actions">
           <a class="button button-primary" href={`${base}projects/`}>View my projects</a>
           {linkedIn && <a class="button button-quiet" href={linkedIn} rel="me">Connect on LinkedIn</a>}
