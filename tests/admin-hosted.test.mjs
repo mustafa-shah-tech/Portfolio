@@ -4,6 +4,7 @@ import { pbkdf2Sync,generateKeyPairSync,sign } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { createWorker } from '../admin-auth/worker.mjs';
+import { passwordRecord } from '../admin-auth/account.mjs';
 const origin='https://portfolio-admin.musstafashah.workers.dev';
 const password='fixture-only-long-password-123';
 const salt='ab'.repeat(16);
@@ -56,6 +57,49 @@ test('hosted login quota is enforced before password verification',async()=>{
  assert.equal((await submit(await form(),password,origin,{ip:'192.0.2.19'})).status,303);
  db.exec('UPDATE owner_attempt_windows SET bucket=0');
  assert.equal((await login()).status,303);
+});
+
+const enrollment=readFileSync(new URL('../admin-auth/owner-enrollment.sql',import.meta.url),'utf8');
+
+test('production-format legacy credentials keep their exact UTF-8 and form-encoded password',async()=>{
+ const {env,db,request,form,submit,sessionCookie,accountRequest}=setup();
+ const legacy='  fixture +&=% Grüß 漢字  ';
+ env.ADMIN_PASSWORD_HASH=salt+':'+pbkdf2Sync(legacy,Buffer.from(salt,'hex'),100000,32,'sha256').toString('hex');
+ assert.equal((await submit(await form(),legacy.trim(),origin)).status,401);
+ const signedIn=await submit(await form(),legacy,origin,{username:' Admin '});
+ assert.equal(signedIn.status,303);
+ const session=sessionCookie(signedIn);
+ assert.equal((await accountRequest(session,{action:'initialize',currentPassword:legacy})).status,200);
+ assert.equal(db.prepare('SELECT iterations FROM owner_account').get().iterations,600000);
+ delete env.ADMIN_PASSWORD_HASH;
+ assert.equal((await submit(await form(),legacy,origin)).status,303);
+ assert.equal((await request('/auth/session',{headers:{Cookie:session}})).status,200);
+});
+
+test('private owner enrollment preserves existing drafts and starts a fresh sign-in quota',async()=>{
+ const {db,env,request,form,submit,login,sessionCookie,accountRequest}=setup();
+ db.exec(readFileSync(new URL('../admin-auth/migrations/0009_cv_drafts.sql',import.meta.url),'utf8'));
+ db.prepare('INSERT INTO cv_drafts VALUES(?,?,?,?)').run('portfolio-owner','{"fixture":"keep"}',7,100);
+ const replacement='a new private fixture password + & %';
+ const record=await passwordRecord(replacement);
+ const provision=()=>db.prepare(enrollment).get('portfolio.owner',record.salt,record.passwordHash,String(record.iterations));
+ const legacySession=sessionCookie(await login());
+ assert.equal(provision(),undefined,'An active owner session blocks management enrollment');
+ db.exec('UPDATE sessions SET expires=0');
+ for(let i=0;i<4;i++)assert.equal((await login('incorrect')).status,401);
+ assert.equal((await login()).status,429);
+ assert.equal(provision().version,1);
+ assert.equal(provision(),undefined,'Management enrollment cannot overwrite a configured owner');
+ assert.equal(db.prepare('SELECT COUNT(*) AS count FROM sessions').get().count,1);
+ assert.equal((await request('/auth/session',{headers:{Cookie:legacySession}})).status,401);
+ assert.equal((await submit(await form(),password,origin,{username:'admin'})).status,401);
+ const loginAfterEnrollment=await submit(await form(),replacement,origin,{username:'portfolio.owner'});
+ assert.equal(loginAfterEnrollment.status,303);
+ const {username,initialized}=await (await accountRequest(sessionCookie(loginAfterEnrollment))).json();
+ assert.deepEqual({username,initialized},{username:'portfolio.owner',initialized:true});
+ assert.equal(db.prepare('SELECT payload FROM cv_drafts').get().payload,'{"fixture":"keep"}');
+ assert.equal(db.prepare("SELECT attempts FROM owner_attempt_windows WHERE operation='sign-in'").get().attempts,5);
+ assert.ok(env.ADMIN_PASSWORD_HASH);
 });
 test('hosted login challenge is bound to the browser and consumed once',async()=>{
  const {db,form,submit}=setup();

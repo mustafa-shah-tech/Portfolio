@@ -175,9 +175,10 @@ return {async fetch(req,env,ctx) {
       if(form.getAll('username').length!==1||form.getAll('password').length!==1||!username||username.length>80||!password||password.length>256||form.getAll('login_token').length>1)return response(400,'Invalid request');
       if(!await consumeFormChallenge('login',form.get('login_token')))return renderLogin(403,'This sign-in form has expired. Try again.');
       publicAudit='login';
-      if(!await allowAccountAttempt(sql,digest,req,'sign-in',now))return response(429,'Too many attempts; retry later',{'Retry-After':String(900-now%900)});
       const owner=await credentials();
       if(!owner)return response(503,'Admin setup required');
+      const quota=owner.version===0?'sign-in':`sign-in:${owner.version}`;
+      if(!await allowAccountAttempt(sql,digest,req,quota,now))return response(429,'Too many attempts; retry later',{'Retry-After':String(900-now%900)});
       const valid=await matchesPassword(password,owner);
       if(!valid||normalizedUsername(username)!==owner.username)return renderLogin(401,'Invalid username or password.');
       return await startHostedSession(owner.version)||renderLogin(409,'The account changed. Sign in again.');

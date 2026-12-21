@@ -20,6 +20,12 @@ Sign in with the existing credentials, open **Account settings**, and use **Init
 
 Changing the username or password, revoking another session, or signing out everywhere requires the current password and an authenticated CSRF token. Usernames are normalized to lowercase. Password changes require a matching confirmation and at least 15 characters. Session IDs are random, stored as digests, and expire after one hour. The account settings list exposes only derived session references and expiry times. Account management and sign-in have separate per-source limits.
 
+### Private owner recovery before initialization
+
+If the hosted login rejects the only known legacy credential, use the Windows recovery dialog from an authenticated Cloudflare operator session with D1 write access. Run `powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File scripts/recover-admin-owner.ps1 -AccountId YOUR_CLOUDFLARE_ACCOUNT_ID` from the repository root. Choose the username and password in the dialog. It derives a salted 600,000-iteration PBKDF2 verifier locally and sends it as a bound D1 API parameter. The plaintext password stays in the local process. The tool uses `CLOUDFLARE_API_TOKEN` when supplied through the environment, or the existing Windows Cloudflare CLI login.
+
+The enrollment statement can insert only the stable owner ID. It refuses to run when an owner row or active owner session exists. Enrollment switches sign-in to the managed D1 credential and preserves saved drafts and the legacy Worker secret. Sign in to the hosted dashboard with the chosen credentials and open **Account settings** to confirm the initialized username. The signed-in initialization form is for owners who can still authenticate through the legacy credential.
+
 ## Recovery email and owner Google sign-in
 
 Apply `0017_recovery.sql` before releasing this code. Recovery and Google sign-in are independently disabled until their configuration is present. Password sign-in continues to use the existing owner account.
