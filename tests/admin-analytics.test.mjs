@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analytics,analyticsPage } from '../admin-auth/analytics.mjs';
+import { analytics } from '../admin-auth/analytics.mjs';
+import { createReports } from '../admin-auth/reporting.mjs';
 import { createWorker } from '../admin-auth/worker.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
@@ -9,10 +10,38 @@ const payload={full_name:'mustafa-shah-tech/Portfolio',stargazers_count:0,forks_
 test('analytics accepts real source fields including zero; never substitutes traffic estimates',async()=>{
  const result=await analytics(async(url,opts)=>{assert.equal(url,'https://api.github.com/repos/mustafa-shah-tech/Portfolio');assert.equal(opts.redirect,'error');return Response.json(payload);},'2026-12-15T00:00:00Z');
  assert.equal(result.repository.stars,0);assert.equal(result.repository.forks,2);assert.equal(result.websiteTraffic.state,'unavailable');assert.equal(result.searchPerformance.state,'unavailable');
- assert.match(analyticsPage(result),/not website traffic/);
  for(const fetch of [async()=>Response.json({...payload,stargazers_count:-1}),async()=>Response.json({...payload,full_name:'other/repo'}),async()=>new Response('',{status:403}),async()=>{throw Error('network');}]){
   assert.equal((await analytics(fetch)).repository.state,'unavailable');
  }
+});
+
+test('reporting preserves source metric definitions, UTC periods and unconfigured states',async()=>{
+ const calls=[];
+ const env={CLOUDFLARE_ANALYTICS_ACCOUNT:'a'.repeat(32),CLOUDFLARE_ANALYTICS_SITE:'b'.repeat(32),CLOUDFLARE_ANALYTICS_TOKEN:'fixture-analytics'};
+ const fetch=async(url,options)=>{
+  calls.push({url,options});
+  if(url.endsWith('/languages'))return Response.json({JavaScript:200,TypeScript:100});
+  if(url.endsWith('/Portfolio'))return Response.json(payload);
+  const {variables}=JSON.parse(options.body);
+  assert.equal(variables.from,'2026-12-08T00:00:00.000Z');
+  assert.equal(variables.to,'2026-12-22T00:00:00.000Z');
+  return Response.json({data:{viewer:{accounts:[{rumPageloadEventsAdaptiveGroups:[
+   {dimensions:{date:'2026-12-14'},count:4,sum:{visits:1}},
+   {dimensions:{date:'2026-12-21'},count:12,sum:{visits:3}},
+  ]}]}}});
+ };
+ const now=new Date('2026-12-22T10:00:00Z');
+ const report=createReports(fetch);
+ assert.equal((await report({},7,now)).website.state,'unconfigured');
+ assert.equal(calls.length,2);
+ const result=await report(env,7,now);
+ assert.deepEqual(result.website.current,[{date:'2026-12-21',pageViews:12,visits:3}]);
+ assert.deepEqual(result.website.previous,[{date:'2026-12-14',pageViews:4,visits:1}]);
+ assert.equal(result.languages.items[0].bytes,200);
+ assert.ok(!JSON.stringify(result).includes(env.CLOUDFLARE_ANALYTICS_TOKEN));
+ assert.equal(await report(env,7,now),result);
+ assert.equal(calls.length,5);
+ assert.equal(await report(env,800,now),null);
 });
 test('analytics is authenticated, read-only and avoids external calls before authorization',async()=>{
  const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../admin-auth/migrations/0001_auth.sql',import.meta.url),'utf8'));

@@ -186,10 +186,12 @@ export const dashboardScript = `
         worker.state==='unconfigured'?'Read-only token required':'Unavailable']),
     ]);
   }).catch(()=>message('live','Live website checks are unavailable.'));
-  load('/api/analytics').then(({ websiteTraffic, searchPerformance }) => {
+  load('/api/reporting?days=7').then(({ website,search }) => {
+    const summary=website.state==='available'&&website.current.length?new Intl.NumberFormat().format(website.current.reduce((sum,day)=>sum+day.pageViews,0))+' page views in 7 days':
+      ({available:'No current-period records',empty:'No records',unconfigured:'Requires configuration',unavailable:'Unavailable'})[website.state];
     rows('analytics', [
-      [text('Website traffic'), websiteTraffic.state === 'available' ? 'Available' : 'No connected report'],
-      [text('Search performance'), searchPerformance.state === 'available' ? 'Available' : 'No connected report'],
+      [text('Website traffic'), summary],
+      [text('Search performance'), search.state === 'available' ? 'Available' : 'Requires configuration'],
     ]);
   }).catch(() => message('analytics','Analytics information is unavailable.'));
 })();

@@ -5,7 +5,9 @@ import { auditAction, recordAudit, auditRows, allowMutation, auditPage } from '.
 import { deploymentStatus, deploymentsPage } from './deployments.mjs';
 import { createLiveMonitor, monitorScript } from './live-monitor.mjs';
 import { reviewPublish, commitPublish, readSource, publishPage, publishScript } from './publish.mjs';
-import { analytics, analyticsPage } from './analytics.mjs';
+import { analytics } from './analytics.mjs';
+import { createReports } from './reporting.mjs';
+import { reportingPage, reportingScript } from './reporting-page.mjs';
 import { originalSeo, validateSeo, seoPreview, seoScript } from './seo.mjs';
 import { checkSeoPage, readSeoWorkspace, seoPages, seoWorkspacePath, writeSeoWorkspace } from './seo-workspace.mjs';
 import { seoWorkspacePage, seoWorkspaceScript } from './seo-workspace-page.mjs';
@@ -92,6 +94,7 @@ function renderResponse(status,body='',headers={}) {
 }
 export function createWorker(network=fetch) {
 const liveMonitor=createLiveMonitor(network);
+const reports=createReports(network);
 return {async fetch(req,env,ctx) {
   const url=new URL(req.url);
   const hosted=env.ADMIN_MODE==='password';
@@ -189,6 +192,14 @@ return {async fetch(req,env,ctx) {
       return response(429,'Too many requests',{'Retry-After':String(60-now%60)});
     }
     async function route(){
+    if(['/api/reporting','/admin/reporting.js'].includes(url.pathname)){
+      if(rejectForeignSite)return response(403,'Invalid origin');
+      if(!await authorize())return response(401,'Unauthorized');
+      if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
+      if(url.pathname.endsWith('.js'))return response(200,reportingScript,{'Content-Type':'text/javascript; charset=utf-8'});
+      const data=await reports(env,Number(url.searchParams.get('days')??7));
+      return data?response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'}):response(400,'Invalid reporting period');
+    }
     if(['/api/live-monitor','/admin/live-monitor.js'].includes(url.pathname)){
       if(rejectForeignSite)return response(403,'Invalid origin');
       if(!await authorize())return response(401,'Unauthorized');
@@ -535,8 +546,7 @@ return {async fetch(req,env,ctx) {
       if(rejectForeignSite)return response(403,'Invalid origin');
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       if(req.method!=='GET')return response(405,'Method not allowed',{Allow:'GET'});
-      const data=await analytics(network);
-      return url.pathname==='/api/analytics'?response(200,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'}):response(200,analyticsPage(data),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+      return url.pathname==='/api/analytics'?response(200,JSON.stringify(await analytics(network)),{'Content-Type':'application/json; charset=utf-8'}):response(200,reportingPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
     }
     if(url.pathname==='/admin/media'||url.pathname==='/admin/media.js'||url.pathname==='/api/media'||url.pathname.startsWith('/api/media/')){
       if(rejectForeignSite)return response(403,'Invalid origin');

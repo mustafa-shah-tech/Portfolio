@@ -20,6 +20,8 @@ Set the existing repository-scoped publishing token as the Worker secret `GITHUB
 
 **Deployments** checks both fixed public hosts and reports their HTTP status, canonical and release marker. To enable direct Worker deployment records, configure the account ID in `CLOUDFLARE_MONITOR_ACCOUNT` and add `CLOUDFLARE_MONITOR_TOKEN` as an account-scoped read-only Workers Scripts token. The token stays on the Worker. Live checks are reused for one minute per isolate. [Cloudflare deployments API](https://developers.cloudflare.com/api/workers/deployments/methods/list/)
 
+**Analytics** uses the public Portfolio repository endpoints for repository metrics. For an existing Cloudflare Web Analytics site, set `CLOUDFLARE_ANALYTICS_ACCOUNT` and `CLOUDFLARE_ANALYTICS_SITE` to the account and site IDs. Store an Analytics Read token as `CLOUDFLARE_ANALYTICS_TOKEN`. Confirm the report against the provider dashboard before accepting it. The report compares completed UTC days and exports observed aggregate rows. [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/about/) [GitHub repository languages](https://docs.github.com/en/rest/repos/repos#list-repository-languages)
+
 ## Hosted password sign-in
 
 The hosted Worker uses `wrangler.hosted.jsonc` and the existing `portfolio-admin` D1 database. The local OAuth configuration below is only for loopback development. The hosted password hash remains a Worker secret during the login repair.
