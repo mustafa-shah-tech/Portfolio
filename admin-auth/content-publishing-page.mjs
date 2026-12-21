@@ -1,14 +1,16 @@
-import { escapeHtml } from './projects.mjs';
+import { catalog, escapeHtml } from './projects.mjs';
 import { seoPages } from './seo-workspace.mjs';
 
 export function contentPublishingPanel(enabled){
   const options=seoPages.map(({id,label})=>'<option value="'+escapeHtml(id)+'">'+escapeHtml(label)+'</option>').join('');
+  const projects=catalog.map(({slug,name})=>'<option value="'+escapeHtml(slug)+'">'+escapeHtml(name)+'</option>').join('');
   return '<section class="admin-card" id="content-publication" data-enabled="'+String(enabled)+'"><h2>Portfolio content</h2>'+
     '<p>Review saved drafts and approve a pull request for the exact changes.</p>'+
     (enabled?'':'<p>Repository-scoped publishing credentials are required.</p>')+
     '<fieldset><legend>Saved drafts</legend><label><input type="checkbox" name="content-target" value="profile"> About biography</label>'+
     '<label><input type="checkbox" name="content-target" value="skills"> Skills</label>'+
     '<label><input type="checkbox" name="content-target" value="certificates"> Certificates</label>'+
+    '<label>Existing public projects <select id="content-projects" multiple size="4">'+projects+'</select></label>'+
     '<label>SEO pages <select id="content-seo" multiple size="4">'+options+'</select></label></fieldset>'+
     '<button type="button" id="content-review" disabled>Review selected drafts</button>'+
     '<details id="content-diff" hidden><summary>Exact repository changes</summary><p id="content-path"></p><h3>Before</h3><pre id="content-before"></pre><h3>After</h3><pre id="content-after"></pre></details>'+
@@ -88,6 +90,7 @@ export const contentPublishingScript=String.raw`
   q('approve').onchange=controls;
   q('review').onclick=()=>{
     const chosen=Array.from(root.querySelectorAll('[name=content-target]:checked'),input=>({module:input.value}));
+    chosen.push(...Array.from(q('projects').selectedOptions,option=>({module:'projects',page:option.value})));
     chosen.push(...Array.from(q('seo').selectedOptions,option=>({module:'seo',page:option.value})));
     if(!chosen.length){q('status').textContent='Choose at least one saved draft.';return;}
     loadReview({targets:chosen});

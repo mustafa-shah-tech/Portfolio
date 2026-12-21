@@ -7,6 +7,7 @@ export const biographyOverride = content.profile ?? {};
 export const skillsOverride = content.skills ?? {};
 export const certificateOverride = content.certificates;
 export const pageMetadata = content.seo ?? {};
+export const projectOverrides = content.projects ?? {};
 
 export function canonicalPageKey(path) {
   const route = path.replace(/^\/|\/$/g, '');

@@ -4,6 +4,7 @@ import { validateProfile } from './profile.mjs';
 import { validateSkills } from './skills.mjs';
 import { validateCertificates } from './certificates.mjs';
 import { seoPages } from './seo-workspace.mjs';
+import { findProject, optionalProjectFields, projectEditableFields, validateDraft } from './projects.mjs';
 
 export const contentPath='src/data/portfolio-content.json';
 const file='/contents/'+contentPath;
@@ -20,7 +21,22 @@ const adapters={
   certificates:{table:'certificates_drafts',project(payload){
     return validateCertificates(payload).map(({title,issuer,issued,verificationUrl})=>({title,issuer,...(issued?{issued}:{}),verificationUrl}));
   }},
-  seo:{table:'seo_page_drafts',keyed:true,project(value){
+  projects:{table:'project_drafts',key:'slug',project(value,slug){
+    const base=findProject(slug);
+    const workspace=value.workspace;
+    if(!base||value.slug!==slug||workspace?.lifecycle==='archived'||workspace?.lifecycle==='removed')throw Error('Only active curated project drafts support reviewed publishing.');
+    if(workspace?.images?.length||workspace?.featuredImage)throw Error('Project images need a public asset review before publication.');
+    const patch=Object.fromEntries(projectEditableFields.flatMap(key=>{
+      if(Object.hasOwn(value,key))return [[key,value[key]]];
+      return optionalProjectFields.includes(key)?[[key,null]]:[];
+    }));
+    if(Array.isArray(patch.features)&&!patch.features.length)throw Error('Add a project highlight before publication.');
+    validateDraft(base,patch);
+    const order=workspace?.order;
+    if(order!==undefined&&(!Number.isSafeInteger(order)||order<0||order>10000))throw Error('Invalid project display order.');
+    return {...patch,...(order===undefined?{}:{order})};
+  }},
+  seo:{table:'seo_page_drafts',key:'page',project(value){
     const {title,description,socialTitle,socialDescription,socialImage,imageAlt,index,sitemap}=value;
     if(socialImage)throw Error('Choose the default public image before publishing this SEO draft.');
     for(const [text,max] of [[title,120],[description,320],[socialTitle,120],[socialDescription,320],[imageAlt,300]]){
@@ -38,7 +54,9 @@ function selection(targets){
     if(!object(target)||!Object.hasOwn(adapters,target.module))throw Error('Unsupported publication target.');
     const {module}=target;
     const page=target.page??'';
-    if(module==='seo'?!seoPages.some(item=>item.id===page):page!=='')throw Error('Invalid publication page.');
+    const valid=module==='seo'?seoPages.some(item=>item.id===page):
+      module==='projects'?Boolean(findProject(page)):page==='';
+    if(!valid)throw Error('Invalid publication page.');
     const key=module+':'+page;
     if(seen.has(key))throw Error('Choose each draft once.');
     seen.add(key);
@@ -74,10 +92,10 @@ export async function contentReview({sql,network,credential,owner,body,id,now,di
     const next={...current.manifest};
     for(const {module,page} of chosen){
       const adapter=adapters[module];
-      const row=await sql('SELECT payload,revision FROM '+adapter.table+' WHERE subject=?'+(adapter.keyed?' AND page=?':''),owner,...(adapter.keyed?[page]:[])).first();
+      const row=await sql('SELECT payload,revision FROM '+adapter.table+' WHERE subject=?'+(adapter.key?' AND '+adapter.key+'=?':''),owner,...(adapter.key?[page]:[])).first();
       if(!row)throw Error('Save the '+module+(page?' / '+page:'')+' draft before requesting a review.');
-      const projected=adapter.project(JSON.parse(row.payload));
-      if(adapter.keyed)next[module]={...next[module],[page]:projected};
+      const projected=adapter.project(JSON.parse(row.payload),page);
+      if(adapter.key)next[module]={...next[module],[page]:projected};
       else next[module]=projected;
       versions.push({module,page,revision:row.revision});
     }
@@ -100,8 +118,8 @@ export async function contentSubmit({sql,network,credential,owner,body,now}){
   const args=[];
   const conditions=review.versions.map(({module,page,revision})=>{
     const adapter=adapters[module];
-    args.push(owner,revision,...(adapter.keyed?[page]:[]));
-    return ' AND EXISTS(SELECT 1 FROM '+adapter.table+' WHERE subject=? AND revision=?'+(adapter.keyed?' AND page=?':'')+')';
+    args.push(owner,revision,...(adapter.key?[page]:[]));
+    return ' AND EXISTS(SELECT 1 FROM '+adapter.table+' WHERE subject=? AND revision=?'+(adapter.key?' AND '+adapter.key+'=?':'')+')';
   });
   const claimed=await sql("UPDATE OR IGNORE content_publications SET state='pending' WHERE id=? AND subject=? AND expires>? AND state='review'"+
     conditions.join('')+' RETURNING id',body.id,owner,now,...args).first();

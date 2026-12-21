@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { contentPath, contentReview, contentStatus, contentSubmit } from '../admin-auth/content-publications.mjs';
 import { originalProfile } from '../admin-auth/profile.mjs';
+import { catalog } from '../admin-auth/projects.mjs';
 
 test('reviewed content keeps an exact allowlist and rejects replay and stale drafts',async t=>{
   const db=new DatabaseSync(':memory:');
@@ -12,6 +13,10 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
   const migrations=new URL('../admin-auth/migrations/',import.meta.url);
   for(const filename of readdirSync(migrations).filter(file=>file.endsWith('.sql')).sort())db.exec(readFileSync(new URL(filename,migrations),'utf8'));
   const owner='fixture-owner';
+  const project=catalog[0];
+  db.prepare('INSERT INTO project_drafts VALUES (?,?,?,1,100)').run(owner,project.slug,JSON.stringify({
+    ...project,name:'Fixture project title',workspace:{lifecycle:'active',order:1,images:[]},
+  }));
   db.prepare('INSERT INTO profile_drafts VALUES(?,?,1,100)').run(owner,JSON.stringify({...originalProfile,intro:'Fixture biography',summary:'Private CV text'}));
   db.prepare('INSERT INTO seo_page_drafts VALUES(?,?,?,1,100)').run(owner,'home',JSON.stringify({
     title:'Fixture SEO',description:'Fixture description',socialTitle:'',socialDescription:'',socialImage:'',imageAlt:'',index:true,sitemap:true,
@@ -50,12 +55,14 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
     assert.fail('Unexpected GitHub route '+path);
   };
   const context={sql,network,credential:'fixture',owner,digest,now:101};
-  const body={targets:[{module:'profile'},{module:'seo',page:'home'}]};
+  const body={targets:[{module:'profile'},{module:'seo',page:'home'},{module:'projects',page:project.slug}]};
   const first='1'.repeat(64),second='2'.repeat(64),third='3'.repeat(64);
   await assert.rejects(contentReview({...context,id:first,body:{targets:[{module:'workflow'}]}}),/Unsupported/);
   const reviewed=await contentReview({...context,id:first,body});
   assert.equal(reviewed.path,contentPath);
   assert.equal(JSON.parse(reviewed.after).profile.intro,'Fixture biography');
+  assert.equal(JSON.parse(reviewed.after).projects[project.slug].name,'Fixture project title');
+  assert.ok(!Object.hasOwn(JSON.parse(reviewed.after).projects[project.slug],'slug'));
   assert.doesNotMatch(reviewed.after,/Private CV text/);
   assert.equal((await contentSubmit({...context,body:{id:first,approved:false}})).status,400);
   db.exec('UPDATE profile_drafts SET revision=2');

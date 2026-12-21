@@ -1,3 +1,5 @@
+import { projectOverrides } from './portfolio-content.mjs';
+
 export interface Project {
   repo: string;
   sourceAvailable: boolean;
@@ -28,7 +30,7 @@ export interface Project {
 
 export const githubOwnerUrl = 'https://github.com/mustafa-shah-tech/';
 
-export const projects: readonly Project[] = [
+const curatedProjects: readonly Project[] = [
   {
     repo: 'LabTech-Pro',
     sourceAvailable: false,
@@ -327,6 +329,18 @@ export const projects: readonly Project[] = [
     "liveUrl": "https://mustafa-shah-tech.github.io/madrasa-madinatul-ilm/"
   },
 ];
+
+export const projects: readonly Project[] = curatedProjects
+  .map((project, index) => {
+    const override = projectOverrides[project.slug];
+    if (!override) return { project, order: index, index };
+    const { order, ...fields } = override;
+    const merged = { ...project, ...fields, slug: project.slug, repo: project.repo, sourceAvailable: project.sourceAvailable, demo: project.demo };
+    const publicProject = Object.fromEntries(Object.entries(merged).filter(([, value]) => value !== null)) as unknown as Project;
+    return { project: publicProject, order: Number.isSafeInteger(order) ? order : index, index };
+  })
+  .sort((a, b) => a.order - b.order || a.index - b.index)
+  .map(({ project }) => project);
 
 export const repositoryTypes: Readonly<Record<string, string>> = {
   'labtech-pro-releases': 'Release repository',

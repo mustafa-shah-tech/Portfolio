@@ -1,6 +1,8 @@
 import { projects } from '../src/data/projects.ts';
 const fields=['name','category','description','stack','features','featured','mark','status','context','architecture','decision','limitations','contribution','roadmap','liveUrl','releaseUrl','license','operatingSystem','softwareRequirements'];
 const optional=new Set(['roadmap','liveUrl','releaseUrl','license','operatingSystem','softwareRequirements']);
+export const projectEditableFields=Object.freeze(fields);
+export const optionalProjectFields=Object.freeze([...optional]);
 const arrays=new Set(['stack','features']);
 const urls=new Set(['liveUrl','releaseUrl']);
 export const catalog=projects;
