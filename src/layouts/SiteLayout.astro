@@ -7,7 +7,7 @@ import { socialLinks } from '../data/contact';
 import { siteMetadata } from '../data/site';
 import { canonicalHome } from '../data/canonical.mjs';
 import { createHash } from 'node:crypto';
-import { canonicalPageKey, pageMetadata, publishedContentJson } from '../data/portfolio-content.mjs';
+import { canonicalPageKey, mediaPath, pageMetadata, publishedContentJson, publishedMedia } from '../data/portfolio-content.mjs';
 
 interface Props {
   title?: string;
@@ -54,7 +54,9 @@ const noIndex = forceNoIndex || metadata?.index === false;
 const contentRelease = createHash('sha256').update(publishedContentJson).digest('hex');
 const personId = `${home.href}#person`;
 const websiteId = `${home.href}#website`;
-const socialImage = new URL(siteMetadata.socialImage, home);
+const customImagePath = metadata?.socialImage ? mediaPath(metadata.socialImage) : '';
+const customImage = customImagePath ? publishedMedia[metadata.socialImage] : undefined;
+const socialImage = new URL(customImagePath || siteMetadata.socialImage, home);
 const bingVerification = import.meta.env.PUBLIC_BING_SITE_VERIFICATION?.trim();
 const person = {
   '@type': 'Person',
@@ -124,8 +126,8 @@ const schemaJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={socialImage} />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:image:width" content={String(customImage?.width ?? 1200)} />
+    <meta property="og:image:height" content={String(customImage?.height ?? 630)} />
     <meta property="og:image:alt" content={imageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content={siteMetadata.twitterHandle} />

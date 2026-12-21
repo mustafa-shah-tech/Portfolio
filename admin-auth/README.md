@@ -16,9 +16,11 @@ Apply `0022_seo_page_drafts.sql` after verifying an export and before releasing 
 
 Apply `0023_content_publications.sql` after verifying an export. The hosted **Portfolio content** section reviews saved About biography, skills, certificates and page SEO drafts together. It writes only `src/data/portfolio-content.json` on a publication branch and opens a pull request. The separate CV narrative flow retains its previous review behavior. An SEO draft that uses private media needs a public asset adapter before it can be approved.
 
-Choose saved **Project drafts** to review. Existing projects keep their public slugs and repository identity. New projects require a full case study, technologies and highlights before they can create a public route. Private media is excluded until the public asset adapter is available. The review shows the exact repository data used by the public builds.
+Choose saved **Project drafts** to review. Existing projects keep their public slugs and repository identity. New projects require a full case study, technologies and highlights before they can create a public route. The review shows the exact repository data used by the public builds.
 
-Choose saved **Article drafts** to publish editorial content at the existing or new article slug. The public renderer escapes raw HTML and accepts HTTPS links. The blog listing, search filters, related entries, feed and sitemap include the released drafts. Article unpublishing and private media references require additional review support.
+Choose saved **Article drafts** to publish editorial content at the existing or new article slug. The public renderer escapes raw HTML and accepts HTTPS links. The blog listing, search filters, related entries, feed and sitemap include the released drafts. Article unpublishing requires additional review support.
+
+Select **Private images to make public** only for assets intended for the live portfolio. Public PNGs need saved alt text and may be up to 32 KiB each. Select referenced project, article and social images in the same review unless they already have a public release. The static builds serve only explicitly released images. The total reviewed content file is limited to 90,000 bytes. Neither the private filename nor storage credentials are included.
 
 **Experience and education** publishes approved dates and notes over the existing records. **Contact and social links on the website** publishes visible channels and their ordering. Hidden draft values are excluded from the release file. Existing downloadable PDF files and older repository revisions may still contain previously published details.
 

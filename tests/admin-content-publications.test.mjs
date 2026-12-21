@@ -17,18 +17,23 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
   for(const filename of readdirSync(migrations).filter(file=>file.endsWith('.sql')).sort())db.exec(readFileSync(new URL(filename,migrations),'utf8'));
   const owner='fixture-owner';
   const project=catalog[0];
+  const image='e'.repeat(64);
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==','base64');
+  const imageSha=createHash('sha256').update(png).digest('hex');
+  db.prepare('INSERT INTO media_drafts VALUES (?,?,?,1,1,?,?,?,100)').run(owner,image,'private-fixture-file.png',png.length,imageSha,png);
+  db.prepare('INSERT INTO media_metadata VALUES(?,?,?,?,1,100)').run(owner,image,'Reviewed media alt','Reviewed caption');
   db.prepare('INSERT INTO project_drafts VALUES (?,?,?,1,100)').run(owner,project.slug,JSON.stringify({
     ...project,name:'Fixture project title',workspace:{lifecycle:'active',order:1,images:[]},
   }));
   db.prepare('INSERT INTO project_drafts VALUES (?,?,?,1,100)').run(owner,'fixture-new-route',JSON.stringify({
-    ...project,slug:'fixture-new-route',name:'Fixture new route',repo:'owner-private-repo',workspace:{lifecycle:'active',order:9,images:[]},
+    ...project,slug:'fixture-new-route',name:'Fixture new route',repo:'owner-private-repo',workspace:{lifecycle:'active',order:9,images:[image]},
   }));
   db.prepare('INSERT INTO profile_drafts VALUES(?,?,1,100)').run(owner,JSON.stringify({...originalProfile,intro:'Fixture biography',summary:'Private CV text'}));
   db.prepare('INSERT INTO seo_page_drafts VALUES(?,?,?,1,100)').run(owner,'home',JSON.stringify({
     title:'Fixture SEO',description:'Fixture description',socialTitle:'',socialDescription:'',socialImage:'',imageAlt:'',index:true,sitemap:true,
   }));
   db.prepare('INSERT INTO blog_drafts(subject,slug,markdown,revision,updated) VALUES(?,?,?,1,100)').run(owner,'fixture-article',
-    '---\ntitle: Fixture article\ndescription: Fixture summary\ndate: "2026-12-21"\ncategory: Development\ntags: ["fixture"]\n---\n## Heading\n\n<custom>Plain text</custom>\n\n[Read](https://example.com/)');
+    '---\ntitle: Fixture article\ndescription: Fixture summary\ndate: "2026-12-21"\ncategory: Development\ntags: ["fixture"]\n---\n## Heading\n\n<custom>Plain text</custom>\n\n[Read](https://example.com/)\n\n![Reviewed image](/api/media/'+image+')');
   db.prepare('INSERT INTO contact_drafts VALUES (?,?,1,100)').run(owner,JSON.stringify(originalContact.map(channel=>
     channel.id==='email'?{...channel,value:'private-fixture@example.com',visible:false}:channel)));
   db.prepare('INSERT INTO history_drafts VALUES (?,?,1,100)').run(owner,JSON.stringify(originalHistory.map((entry,index)=>
@@ -68,9 +73,10 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
   };
   const context={sql,network,credential:'fixture',owner,digest,now:101};
   const body={targets:[{module:'profile'},{module:'seo',page:'home'},{module:'projects',page:project.slug},{module:'projects',page:'fixture-new-route'},
-    {module:'articles',page:'fixture-article'},{module:'contact'},{module:'history'}]};
+    {module:'articles',page:'fixture-article'},{module:'contact'},{module:'history'},{module:'media',page:image}]};
   const first='1'.repeat(64),second='2'.repeat(64),third='3'.repeat(64);
   await assert.rejects(contentReview({...context,id:first,body:{targets:[{module:'workflow'}]}}),/Unsupported/);
+  await assert.rejects(contentReview({...context,id:first,body:{targets:[{module:'articles',page:'fixture-article'}]}}),/referenced image/);
   const reviewed=await contentReview({...context,id:first,body});
   assert.equal(reviewed.path,contentPath);
   assert.equal(JSON.parse(reviewed.after).profile.intro,'Fixture biography');
@@ -83,9 +89,12 @@ test('reviewed content keeps an exact allowlist and rejects replay and stale dra
   assert.equal(JSON.parse(reviewed.after).history[originalHistory[0].id].note,'Fixture education detail');
   const article=JSON.parse(reviewed.after).articles['fixture-article'];
   assert.equal(article.article.title,'Fixture article');
-  const preview=renderEditorialMarkdown(article.body);
+  assert.equal(JSON.parse(reviewed.after).media[image].png,png.toString('base64'));
+  assert.doesNotMatch(reviewed.after,/private-fixture-file/);
+  const preview=renderEditorialMarkdown(article.body,id=>id===image?'/media/'+id+'.png':undefined);
   assert.match(preview.html,/&lt;custom&gt;Plain text/);
   assert.match(preview.html,/href="https:\/\/example.com\/"/);
+  assert.match(preview.html,/<img loading="lazy" src="\/media\//);
   assert.deepEqual(preview.headings.map(heading=>heading.text),['Heading']);
   assert.doesNotMatch(reviewed.after,/Private CV text/);
   assert.equal((await contentSubmit({...context,body:{id:first,approved:false}})).status,400);

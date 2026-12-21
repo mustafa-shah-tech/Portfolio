@@ -26,6 +26,8 @@ export interface Project {
   operatingSystem?: string;
   softwareRequirements?: string;
   demo?: 'ledger' | 'toolbox' | 'repayment';
+  images?: readonly string[];
+  featuredImage?: string;
 }
 
 export const githubOwnerUrl = 'https://github.com/mustafa-shah-tech/';

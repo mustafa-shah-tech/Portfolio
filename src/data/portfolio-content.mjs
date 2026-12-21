@@ -9,8 +9,13 @@ export const certificateOverride = content.certificates;
 export const pageMetadata = content.seo ?? {};
 /** @type {Record<string, Record<string, unknown> & { order?: number }>} */
 export const projectOverrides = content.projects ?? {};
-/** @type {Record<string, {article: { title: string, description: string, date: string, category: string, tags: string[], project?: { label: string, path: string } }, body: string}>} */
+/** @type {Record<string, {article: { title: string, description: string, date: string, category: string, tags: string[], project?: { label: string, path: string } }, body: string, featuredImage?: string}>} */
 export const publishedArticles = content.articles ?? {};
+/** @type {Record<string, {png: string, width: number, height: number, alt: string, caption: string}>} */
+export const publishedMedia = content.media ?? {};
+export function mediaPath(id){
+  return Object.hasOwn(publishedMedia,id)&&/^[a-f0-9]{64}$/.test(id) ? 'media/'+id+'.png' : '';
+}
 /** @type {{id: string, value: string}[] | undefined} */
 export const publicContactChannels = content.contact;
 /** @type {Record<string, {start: string | null, end: string | null, note: string}>} */

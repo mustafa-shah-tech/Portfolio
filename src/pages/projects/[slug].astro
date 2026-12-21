@@ -6,6 +6,7 @@ import RepaymentDemo from '../../components/RepaymentDemo.astro';
 import ProjectMark from '../../components/ProjectMark.astro';
 import '../../styles/project-links.css';
 import { githubOwnerUrl, projects } from '../../data/projects';
+import { mediaPath, publishedMedia } from '../../data/portfolio-content.mjs';
 
 export function getStaticPaths() {
   return projects.map((project) => ({ params: { slug: project.slug }, props: { project } }));
@@ -13,6 +14,7 @@ export function getStaticPaths() {
 
 const { project } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const images = [...new Set([project.featuredImage, ...(project.images ?? [])].filter((id): id is string => Boolean(id && mediaPath(id))))];
 const projectPath = `${base}projects/`;
 const repoUrl = project.sourceAvailable ? `${githubOwnerUrl}${project.repo}` : undefined;
 const contributionUrl = repoUrl && project.contributionCommit
@@ -81,6 +83,10 @@ const schemaJson = JSON.stringify({ '@context': 'https://schema.org', '@graph': 
       <div class="detail-art" data-project-art={project.slug}><ProjectMark project={project} /></div>
     </header>
 
+    {images.length > 0 && <section class="detail-section" aria-label="Project images">
+      {images.map(id => <figure><img src={base + mediaPath(id)} alt={publishedMedia[id].alt} width={publishedMedia[id].width} height={publishedMedia[id].height} loading="lazy" />
+        {publishedMedia[id].caption && <figcaption>{publishedMedia[id].caption}</figcaption>}</figure>)}
+    </section>}
     <div class="case-body">
       <aside class="case-sidebar" aria-label="Project facts">
         <dl class="case-facts">

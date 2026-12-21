@@ -14,6 +14,7 @@ export function contentPublishingPanel(enabled){
     '<label><input type="checkbox" name="content-target" value="contact"> Contact and social links on the website</label>'+
     '<label>Project drafts <select id="content-projects" multiple size="4">'+projects+'</select></label>'+
     '<label>Article drafts <select id="content-articles" multiple size="4"></select></label>'+
+    '<label>Private images to make public <select id="content-media" multiple size="4"></select></label>'+
     '<label>SEO pages <select id="content-seo" multiple size="4">'+options+'</select></label></fieldset>'+
     '<button type="button" id="content-review" disabled>Review selected drafts</button>'+
     '<details id="content-diff" hidden><summary>Exact repository changes</summary><p id="content-path"></p><h3>Before</h3><pre id="content-before"></pre><h3>After</h3><pre id="content-after"></pre></details>'+
@@ -95,6 +96,7 @@ export const contentPublishingScript=String.raw`
     const chosen=Array.from(root.querySelectorAll('[name=content-target]:checked'),input=>({module:input.value}));
     chosen.push(...Array.from(q('projects').selectedOptions,option=>({module:'projects',page:option.value})));
     chosen.push(...Array.from(q('articles').selectedOptions,option=>({module:'articles',page:option.value})));
+    chosen.push(...Array.from(q('media').selectedOptions,option=>({module:'media',page:option.value})));
     chosen.push(...Array.from(q('seo').selectedOptions,option=>({module:'seo',page:option.value})));
     if(!chosen.length){q('status').textContent='Choose at least one saved draft.';return;}
     loadReview({targets:chosen});
@@ -122,6 +124,11 @@ export const contentPublishingScript=String.raw`
     const {articles}=await response.json();
     q('articles').replaceChildren(...articles.filter(item=>item.revision>0&&!item.archived)
       .map(item=>new Option(item.title+(item.published?'':' · New article'),item.slug)));
+  }).catch(()=>{});
+  fetch('/api/media/library').then(async response=>{
+    if(!response.ok)return;
+    const {items}=await response.json();
+    q('media').replaceChildren(...items.filter(item=>item.alt&&item.size<=32768).map(item=>new Option(item.name,item.id)));
   }).catch(()=>{});
   if(enabled)fetch('/auth/session').then(response=>{
     if(!response.ok)throw Error('Sign in again to review drafts.');

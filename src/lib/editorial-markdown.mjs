@@ -8,29 +8,34 @@ export function formatEditorialMarkdown(article,body){
   return '---\n'+rows.join('\n')+'\n---\n'+body;
 }
 
-function inline(value){
+function inline(value,imagePath){
   let result='',cursor=0;
-  for(const match of value.matchAll(/`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\s]+)\)/g)){
+  for(const match of value.matchAll(/`([^`\n]+)`|(!?)\[([^\]\n]+)\]\(([^)\s]+)\)/g)){
     result+=escape(value.slice(cursor,match.index));
     if(match[1])result+='<code>'+escape(match[1])+'</code>';
-    else{
+    else if(match[2]){
+      const id=/^\/api\/media\/([a-f0-9]{64})$/.exec(match[4])?.[1];
+      const path=id&&imagePath(id);
+      result+=path?'<img loading="lazy" src="'+escape(path)+'" alt="'+escape(match[3])+'">':escape(match[0]);
+    }else{
       let href='';
       try{
-        const url=new URL(match[3]);
+        const url=new URL(match[4]);
         if(url.protocol==='https:'&&!url.username&&!url.password)href=url.href;
       }catch{}
-      result+=href?'<a href="'+escape(href)+'" rel="noopener noreferrer">'+escape(match[2])+'</a>':escape(match[0]);
+      result+=href?'<a href="'+escape(href)+'" rel="noopener noreferrer">'+escape(match[3])+'</a>':escape(match[0]);
     }
     cursor=match.index+match[0].length;
   }
   return result+escape(value.slice(cursor));
 }
 
-export function renderEditorialMarkdown(source){
+/** @param {string} source @param {(id: string) => string | undefined} [imagePath] */
+export function renderEditorialMarkdown(source,imagePath=()=>undefined){
   const html=[],headings=[];
   let paragraph=[],code=null;
   const flush=()=>{
-    if(paragraph.length)html.push('<p>'+inline(paragraph.join(' '))+'</p>');
+    if(paragraph.length)html.push('<p>'+inline(paragraph.join(' '),imagePath)+'</p>');
     paragraph=[];
   };
   for(const line of source.split('\n')){
@@ -45,7 +50,7 @@ export function renderEditorialMarkdown(source){
         const depth=Math.min(6,Math.max(2,heading[1].length));
         const slug='article-section-'+(headings.length+1);
         headings.push({depth,slug,text:heading[2]});
-        html.push('<h'+depth+' id="'+slug+'">'+inline(heading[2])+'</h'+depth+'>');
+        html.push('<h'+depth+' id="'+slug+'">'+inline(heading[2],imagePath)+'</h'+depth+'>');
       }else if(!line.trim())flush();
       else paragraph.push(line);
     }

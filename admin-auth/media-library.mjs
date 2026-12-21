@@ -1,4 +1,5 @@
 import { MAX_MEDIA_COUNT } from './media.mjs';
+import { mediaPath } from '../src/data/portfolio-content.mjs';
 
 const mediaPattern=/^[a-f0-9]{64}$/;
 export const mediaManagePath=/^\/api\/media\/([a-f0-9]{64})\/manage$/;
@@ -18,7 +19,7 @@ export async function mediaLibrary(sql,owner) {
     'COALESCE(a.revision,0) AS revision,'+counts+' FROM media_drafts m LEFT JOIN media_metadata a ON a.subject=m.subject AND a.id=m.id'+
     ' WHERE m.subject=? ORDER BY m.created DESC,m.id LIMIT ?',owner,MAX_MEDIA_COUNT,
   ).all();
-  return results;
+  return results.map(item=>({...item,published:Boolean(mediaPath(item.id))}));
 }
 
 const safeText=(value,limit)=>typeof value==='string'&&value.length<=limit&&!/[\x00-\x1f\x7f]/.test(value);
@@ -27,6 +28,7 @@ export async function manageMedia(sql,owner,id,body,now) {
   if(!mediaPattern.test(id)||!body||!Number.isSafeInteger(body.revision)||body.revision<0)return {status:400,error:'Invalid media operation.'};
   if(body.action==='remove'){
     if(body.confirm!==id)return {status:400,error:'Confirm the selected asset before removing it.'};
+    if(mediaPath(id))return {status:409,error:'This asset has a public release. Review its removal before deleting the private copy.'};
     const removed=await sql(
       'DELETE FROM media_drafts AS m WHERE m.subject=? AND m.id=? AND COALESCE('+
       '(SELECT a.revision FROM media_metadata a WHERE a.subject=m.subject AND a.id=m.id),0)=? AND '+unused+' RETURNING id',

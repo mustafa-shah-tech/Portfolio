@@ -8,13 +8,19 @@ import { findProject, optionalProjectFields, projectEditableFields, validateDraf
 import { validateMarkdown } from './blog.mjs';
 import { restoreContactDraft } from './contact.mjs';
 import { validateHistory } from './history.mjs';
+import { inspectPng } from './media.mjs';
 
 export const contentPath='src/data/portfolio-content.json';
 const file='/contents/'+contentPath;
 const pointer=/^[a-f0-9]{40}$/;
 const reviewId=/^[a-f0-9]{64}$/;
+const mediaId=/^[a-f0-9]{64}$/;
 const branchFor=id=>'portfolio-admin/content-'+id.slice(0,32);
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
+const articleImageIds=body=>Array.from(body.matchAll(/\/api\/media\/([a-f0-9]{64})/g),match=>match[1]);
+function assertReleasedMedia(ids,manifest){
+  if(ids.some(id=>!Object.hasOwn(manifest.media||{},id)))throw Error('Select each referenced image for publication or choose an already public image.');
+}
 const adapters={
   profile:{table:'profile_drafts',project(payload){
     const {intro,approach,priorities,careerDirection}=validateProfile(payload);
@@ -24,11 +30,12 @@ const adapters={
   certificates:{table:'certificates_drafts',project(payload){
     return validateCertificates(payload).map(({title,issuer,issued,verificationUrl})=>({title,issuer,...(issued?{issued}:{}),verificationUrl}));
   }},
-  projects:{table:'project_drafts',key:'slug',project(value,slug){
+  projects:{table:'project_drafts',key:'slug',project(value,slug,manifest){
     const base=findProject(slug);
     const workspace=value.workspace;
     if(value.slug!==slug||workspace?.lifecycle==='archived'||workspace?.lifecycle==='removed')throw Error('Restore the project draft before publishing.');
-    if(workspace?.images?.length||workspace?.featuredImage)throw Error('Project images need a public asset review before publication.');
+    const images=workspace?.images??[];
+    assertReleasedMedia(images,manifest);
     const patch=Object.fromEntries(projectEditableFields.flatMap(key=>{
       if(Object.hasOwn(value,key))return [[key,value[key]]];
       return optionalProjectFields.includes(key)?[[key,null]]:[];
@@ -43,29 +50,30 @@ const adapters={
     }
     const order=workspace?.order;
     if(order!==undefined&&(!Number.isSafeInteger(order)||order<0||order>10000))throw Error('Invalid project display order.');
-    return {...patch,...(order===undefined?{}:{order})};
+    return {...patch,...(order===undefined?{}:{order}),...(images.length?{images,featuredImage:workspace.featuredImage||''}:{})};
   }},
-  articles:{table:'blog_drafts',key:'slug',payload:"json_object('markdown',markdown,'workspace',workspace)",project(value){
+  articles:{table:'blog_drafts',key:'slug',payload:"json_object('markdown',markdown,'workspace',workspace)",project(value,_slug,manifest){
     const workspace=JSON.parse(value.workspace);
     const {frontmatter,body}=validateMarkdown(value.markdown);
     if(workspace.lifecycle==='archived')throw Error('Restore the article before publishing.');
-    if(workspace.featuredImage||/\/api\/media\/[a-f0-9]{64}/.test(body))throw Error('Article images need a public asset review before publishing.');
-    return {article:{...frontmatter},body};
+    assertReleasedMedia([...articleImageIds(body),...(workspace.featuredImage?[workspace.featuredImage]:[])],manifest);
+    return {article:{...frontmatter},body,...(workspace.featuredImage?{featuredImage:workspace.featuredImage}:{})};
   }},
+  media:{table:'media_drafts',key:'id'},
   history:{table:'history_drafts',project(value){
     return Object.fromEntries(validateHistory(value).filter(item=>item.confirmed).map(({id,start,end,note})=>[id,{start,end,note}]));
   }},
   contact:{table:'contact_drafts',project(value){
     return restoreContactDraft(value).filter(channel=>channel.visible).map(({id,value})=>({id,value}));
   }},
-  seo:{table:'seo_page_drafts',key:'page',project(value){
+  seo:{table:'seo_page_drafts',key:'page',project(value,_page,manifest){
     const {title,description,socialTitle,socialDescription,socialImage,imageAlt,index,sitemap}=value;
-    if(socialImage)throw Error('Choose the default public image before publishing this SEO draft.');
+    if(socialImage)assertReleasedMedia([socialImage],manifest);
     for(const [text,max] of [[title,120],[description,320],[socialTitle,120],[socialDescription,320],[imageAlt,300]]){
       if(typeof text!=='string'||text.length>max||/[\x00-\x1f\x7f<>]/.test(text))throw Error('Invalid SEO draft.');
     }
     if(!title||!description||typeof index!=='boolean'||typeof sitemap!=='boolean'||(!index&&sitemap))throw Error('Invalid SEO draft.');
-    return {title,description,socialTitle,socialDescription,imageAlt,index,sitemap};
+    return {title,description,socialTitle,socialDescription,imageAlt,index,sitemap,...(socialImage?{socialImage}:{})};
   }},
 };
 
@@ -76,14 +84,23 @@ function selection(targets){
     if(!object(target)||!Object.hasOwn(adapters,target.module))throw Error('Unsupported publication target.');
     const {module}=target;
     const page=target.page??'';
-    const valid=module==='seo'?seoPages.some(item=>item.id===page):
+    const valid=module==='media'?typeof page==='string'&&mediaId.test(page):module==='seo'?seoPages.some(item=>item.id===page):
       ['projects','articles'].includes(module)?typeof page==='string'&&page.length<=80&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page):page==='';
     if(!valid)throw Error('Invalid publication page.');
     const key=module+':'+page;
     if(seen.has(key))throw Error('Choose each draft once.');
     seen.add(key);
     return {module,page};
-  }).sort((a,b)=>(a.module+':'+a.page).localeCompare(b.module+':'+b.page));
+  }).sort((a,b)=>Number(b.module==='media')-Number(a.module==='media')||(a.module+':'+a.page).localeCompare(b.module+':'+b.page));
+}
+
+async function mediaPublication(sql,owner,id){
+  const row=await sql('SELECT m.bytes,m.sha,a.alt,a.caption,a.revision FROM media_drafts m JOIN media_metadata a ON m.subject=a.subject AND m.id=a.id WHERE m.subject=? AND m.id=?',owner,id).first();
+  if(!row||!row.alt||!mediaId.test(row.sha))throw Error('Save the asset details and alt text before reviewing publication.');
+  const bytes=Buffer.from(row.bytes);
+  if(bytes.byteLength>32768)throw Error('Use an optimized PNG of at most 32 KiB for publication.');
+  const {width,height}=inspectPng(bytes);
+  return {value:{png:bytes.toString('base64'),width,height,alt:row.alt,caption:row.caption},revision:row.revision,sha:row.sha};
 }
 
 async function readContent(network,credential,ref){
@@ -114,9 +131,15 @@ export async function contentReview({sql,network,credential,owner,body,id,now,di
     const next={...current.manifest};
     for(const {module,page} of chosen){
       const adapter=adapters[module];
+      if(module==='media'){
+        const item=await mediaPublication(sql,owner,page);
+        next.media={...next.media,[page]:item.value};
+        versions.push({module,page,revision:item.revision,sha:item.sha});
+        continue;
+      }
       const row=await sql('SELECT '+(adapter.payload||'payload')+' AS payload,revision FROM '+adapter.table+' WHERE subject=?'+(adapter.key?' AND '+adapter.key+'=?':''),owner,...(adapter.key?[page]:[])).first();
       if(!row)throw Error('Save the '+module+(page?' / '+page:'')+' draft before requesting a review.');
-      const projected=adapter.project(JSON.parse(row.payload),page);
+      const projected=adapter.project(JSON.parse(row.payload),page,next);
       if(adapter.key)next[module]={...next[module],[page]:projected};
       else next[module]=projected;
       versions.push({module,page,revision:row.revision});
@@ -139,8 +162,12 @@ export async function contentSubmit({sql,network,credential,owner,body,now}){
   if(!row)return {status:409,message:'The review expired or was already used.'};
   const review=JSON.parse(row.payload);
   const args=[];
-  const conditions=review.versions.map(({module,page,revision})=>{
+  const conditions=review.versions.map(({module,page,revision,sha})=>{
     const adapter=adapters[module];
+    if(module==='media'){
+      args.push(owner,page,revision,sha);
+      return ' AND EXISTS(SELECT 1 FROM media_metadata a JOIN media_drafts m ON a.subject=m.subject AND a.id=m.id WHERE a.subject=? AND a.id=? AND a.revision=? AND m.sha=?)';
+    }
     args.push(owner,revision,...(adapter.key?[page]:[]));
     return ' AND EXISTS(SELECT 1 FROM '+adapter.table+' WHERE subject=? AND revision=?'+(adapter.key?' AND '+adapter.key+'=?':'')+')';
   });

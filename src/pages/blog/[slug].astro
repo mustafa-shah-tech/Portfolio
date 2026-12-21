@@ -2,6 +2,7 @@
 import { render } from 'astro:content';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { blogDate, getBlogPosts, readingTime } from '../../lib/blog';
+import { mediaPath, publishedMedia } from '../../data/portfolio-content.mjs';
 import '../../styles/blog.css';
 
 export async function getStaticPaths() {
@@ -30,6 +31,7 @@ const headings = original?.headings ?? post.editorial?.headings ?? [];
 const sections = headings.filter(({ depth }) => depth === 2);
 const { title, description, date, category, tags, project } = post.data;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const leadImage = post.featuredImage && mediaPath(post.featuredImage) ? publishedMedia[post.featuredImage] : undefined;
 const filterLink = (key: 'category' | 'tag', value: string) =>
   `${base}blog/?${new URLSearchParams({ [key]: value })}#blog-articles`;
 ---
@@ -52,6 +54,8 @@ const filterLink = (key: 'category' | 'tag', value: string) =>
         </ul>
       </header>
 
+      {leadImage && <figure><img src={base + mediaPath(post.featuredImage ?? '')} alt={leadImage.alt} width={leadImage.width} height={leadImage.height} />
+        {leadImage.caption && <figcaption>{leadImage.caption}</figcaption>}</figure>}
       <div class="blog-reading-layout">
         {sections.length > 0 && (
           <div class="blog-outline">
