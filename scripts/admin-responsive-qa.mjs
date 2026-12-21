@@ -20,7 +20,7 @@ const hostedRoutes=['projects','blog','profile','skills','history','certificates
 const worker=createWorker(async()=>new Response('',{status:503}));
 const server=createServer(async(req,res)=>{
  try{
-  const body=req.method==='POST'?await new Response(req).text():undefined;
+  const body=req.method==='POST'?await new Response(req).arrayBuffer():undefined;
   const response=await worker.fetch(new Request(origin+req.url,{method:req.method,headers:req.headers,body}),env);
   res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
  }catch{res.writeHead(500);res.end();}
@@ -343,6 +343,27 @@ try{
   await page.getByRole('group',{name:'GitHub',exact:true}).getByLabel('Show publicly').waitFor();
   console.log('V2_CV_CONTACT_EDITOR_PASS');
  }finally{await professional.close()}
+ const library=await browser.newContext({viewport:{width:390,height:850},reducedMotion:'reduce'});
+ try{
+  await library.addCookies([{name:'admin_session',value:token,url:origin,httpOnly:true,sameSite:'Lax'}]);
+  const page=await library.newPage();
+  await page.goto(origin+'/admin/media');
+  const buffer=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==','base64');
+  await page.locator('#media-file').setInputFiles({name:'workspace-fixture.png',mimeType:'image/png',buffer});
+  await page.getByRole('button',{name:'Upload image'}).click();
+  await page.getByRole('button',{name:'workspace-fixture.png'}).click();
+  const details=page.getByRole('dialog',{name:'workspace-fixture.png'});
+  await details.getByLabel('Alt text').fill('Workspace fixture image');
+  await details.getByRole('button',{name:'Save details'}).click();
+  await details.getByText('Asset details saved.').waitFor();
+  await page.reload();
+  await page.getByRole('button',{name:'workspace-fixture.png'}).click();
+  assert.equal(await details.getByLabel('Alt text').inputValue(),'Workspace fixture image');
+  page.once('dialog',prompt=>prompt.accept());
+  await details.getByRole('button',{name:'Delete unused asset'}).click();
+  await page.getByText('Unused asset deleted.').waitFor();
+  console.log('V2_MEDIA_LIBRARY_PASS');
+ }finally{await library.close()}
 }finally{
  await browser?.close();
  if(hostedServer)await new Promise(r=>hostedServer.close(r));

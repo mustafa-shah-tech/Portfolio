@@ -6,7 +6,9 @@ import { deploymentStatus, deploymentsPage } from './deployments.mjs';
 import { reviewPublish, commitPublish, readSource, publishPage, publishScript } from './publish.mjs';
 import { analytics, analyticsPage } from './analytics.mjs';
 import { originalSeo, validateSeo, seoPreview, seoPage, seoScript } from './seo.mjs';
-import { validateMedia, mediaPage, mediaScript, MAX_MEDIA_COUNT } from './media.mjs';
+import { validateMedia, mediaScript, MAX_MEDIA_COUNT } from './media.mjs';
+import { manageMedia, mediaLibrary, mediaManagePath } from './media-library.mjs';
+import { mediaLibraryPage, mediaLibraryScript } from './media-library-page.mjs';
 import { originalCv, validateCv, cvPreview, cvPrintPage, cvPrintScript, cvScript } from './cv.mjs';
 import { originalContact, validateContact, restoreContactDraft, contactPreview, contactScript } from './contact.mjs';
 import { approvedCertificates, originalCertificates, validateCertificates, certificatesPreview, certificatesScript } from './certificates.mjs';
@@ -181,6 +183,20 @@ return {async fetch(req,env,ctx) {
       return response(429,'Too many requests',{'Retry-After':String(60-now%60)});
     }
     async function route(){
+    const managedMedia=mediaManagePath.exec(url.pathname);
+    if(managedMedia||['/api/media/library','/admin/media-library.js'].includes(url.pathname)){
+      if(rejectForeignSite)return response(403,'Invalid origin');
+      const auth=await authorize();if(!auth)return response(401,'Unauthorized');
+      const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
+      if(req.method!==(managedMedia?'POST':'GET'))return response(405,'Method not allowed',{Allow:managedMedia?'POST':'GET'});
+      if(url.pathname==='/admin/media-library.js')return response(200,mediaLibraryScript,{'Content-Type':'text/javascript; charset=utf-8'});
+      if(!managedMedia)return json(200,{items:await mediaLibrary(sql,env.ADMIN_GOOGLE_SUB)});
+      if(!sameOrigin(req)||req.headers.get('X-CSRF-Token')!==await csrf(auth.session))return response(403,'Invalid CSRF or origin');
+      let body;
+      try{body=await readBody(req);}catch{return json(400,{error:'Invalid media request.'});}
+      const result=await manageMedia(sql,env.ADMIN_GOOGLE_SUB,managedMedia[1],body,now);
+      return json(result.status,result.data??{error:result.error});
+    }
     const workspaceArticle=articleWorkspacePath.exec(url.pathname);
     if(workspaceArticle||url.pathname==='/admin/article-workspace.js'){
       if(rejectForeignSite)return response(403,'Invalid origin');
@@ -466,7 +482,7 @@ return {async fetch(req,env,ctx) {
       const auth=await authorize();if(!auth)return response(401,'Unauthorized');
       const json=(status,data)=>response(status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8'});
       if(req.method==='GET'){
-        if(url.pathname==='/admin/media')return response(200,mediaPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+        if(url.pathname==='/admin/media')return response(200,mediaLibraryPage(),{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
         if(url.pathname==='/admin/media.js')return response(200,mediaScript,{'Content-Type':'text/javascript; charset=utf-8'});
         if(url.pathname==='/api/media'){
           const rows=await sql('SELECT id,name,width,height,size,sha,created FROM media_drafts WHERE subject=? ORDER BY created DESC,id',env.ADMIN_GOOGLE_SUB).all();

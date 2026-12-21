@@ -1,4 +1,5 @@
 import { catalog, findProject, validateDraft } from './projects.mjs';
+import { ownsMediaSql } from './media-library.mjs';
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const mediaId = /^[a-f0-9]{64}$/;
@@ -148,13 +149,15 @@ export async function updateWorkspaceProject({ sql, owner, slug, body, now }) {
   }
 
   const payload = JSON.stringify({ ...project, workspace });
+  const guard=workspace.images.length&&workspace.lifecycle!=='removed'?' AND '+ownsMediaSql:'';
+  const mediaArgs=guard?[JSON.stringify(workspace.images),owner]:[];
   const saved = row ? await sql(
-    'UPDATE project_drafts SET payload=?,revision=revision+1,updated=? WHERE subject=? AND slug=? AND revision=? RETURNING revision',
-    payload, now, owner, slug, body.revision,
+    'UPDATE project_drafts SET payload=?,revision=revision+1,updated=? WHERE subject=? AND slug=? AND revision=?'+guard+' RETURNING revision',
+    payload, now, owner, slug, body.revision,...mediaArgs,
   ).first() : await sql(
     'INSERT INTO project_drafts(subject,slug,payload,revision,updated) SELECT ?,?,?,1,? WHERE' +
-    ' (SELECT COUNT(*) FROM project_drafts WHERE subject=?)<? ON CONFLICT(subject,slug) DO NOTHING RETURNING revision',
-    owner, slug, payload, now, owner, maxDrafts,
+    ' (SELECT COUNT(*) FROM project_drafts WHERE subject=?)<?'+guard+' ON CONFLICT(subject,slug) DO NOTHING RETURNING revision',
+    owner, slug, payload, now, owner, maxDrafts,...mediaArgs,
   ).first();
   if (!saved) return conflict;
   return { status:200, data:{ project, workspace, revision:saved.revision, updated:now, curated:Boolean(current?.curated) } };

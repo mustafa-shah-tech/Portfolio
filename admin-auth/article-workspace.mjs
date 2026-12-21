@@ -1,5 +1,6 @@
 import { blogSlugs, originalBlog, validateMarkdown } from './blog.mjs';
 import { escapeHtml } from './projects.mjs';
+import { ownsMediaSql } from './media-library.mjs';
 
 export const articleWorkspacePath = /^\/api\/article-workspace(?:\/([a-z0-9-]{1,80})(?:\/(revisions)(?:\/([1-9]\d{0,8}))?)?)?$/;
 const validSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -53,6 +54,10 @@ function value(slug,row) {
 
 const lookup=(sql,owner,slug)=>sql('SELECT markdown,workspace,revision,updated FROM blog_drafts WHERE subject=? AND slug=?',owner,slug).first();
 const conflict={ status:409,error:'Article changed or this slug already exists. Reload and retry.' };
+const imageReferences=(body,featuredImage)=>Array.from(new Set([
+  ...Array.from(body.matchAll(/!\[[^\]\n]*\]\(\/api\/media\/([a-f0-9]{64})\)/g),match=>match[1]),
+  ...(featuredImage?[featuredImage]:[]),
+]));
 
 function frontmatterLine(markdown,key) {
   // The listing needs only short metadata, so it does not retrieve article bodies.
@@ -114,8 +119,7 @@ export async function writeArticle({sql,owner,slug,body,now}) {
       workspace=metadata(body.details,workspace);
       if(workspace.updatedDate&&workspace.updatedDate<parsed.frontmatter.date)throw Error('Updated date must be on or after publication date.');
     }catch(error){return {status:400,error:error.message};}
-    const images=Array.from(parsed.body.matchAll(/!\[[^\]\n]*\]\(\/api\/media\/([a-f0-9]{64})\)/g),match=>match[1]);
-    if(workspace.featuredImage)images.push(workspace.featuredImage);
+    const images=imageReferences(parsed.body,workspace.featuredImage);
     if(images.length){
       const {results}=await sql('SELECT id FROM media_drafts WHERE subject=? LIMIT 20',owner).all();
       const owned=new Set(results.map(item=>item.id));
@@ -136,13 +140,16 @@ export async function writeArticle({sql,owner,slug,body,now}) {
   }else{
     return {status:409,error:'This lifecycle action is unavailable.'};
   }
+  const images=imageReferences(source,workspace.featuredImage);
+  const guard=images.length?' AND '+ownsMediaSql:'';
+  const mediaArgs=guard?[JSON.stringify(images),owner]:[];
   const saved=row?await sql(
-    'UPDATE blog_drafts SET markdown=?,workspace=?,revision=revision+1,updated=? WHERE subject=? AND slug=? AND revision=? RETURNING revision',
-    source,JSON.stringify(workspace),now,owner,slug,body.revision,
+    'UPDATE blog_drafts SET markdown=?,workspace=?,revision=revision+1,updated=? WHERE subject=? AND slug=? AND revision=?'+guard+' RETURNING revision',
+    source,JSON.stringify(workspace),now,owner,slug,body.revision,...mediaArgs,
   ).first():await sql(
     'INSERT INTO blog_drafts(subject,slug,markdown,workspace,revision,updated) SELECT ?,?,?,?,1,? WHERE'+
-    ' (SELECT COUNT(*) FROM blog_drafts WHERE subject=?)<? ON CONFLICT(subject,slug) DO NOTHING RETURNING revision',
-    owner,slug,source,JSON.stringify(workspace),now,owner,draftLimit,
+    ' (SELECT COUNT(*) FROM blog_drafts WHERE subject=?)<?'+guard+' ON CONFLICT(subject,slug) DO NOTHING RETURNING revision',
+    owner,slug,source,JSON.stringify(workspace),now,owner,draftLimit,...mediaArgs,
   ).first();
   if(!saved)return conflict;
   return {status:200,data:value(slug,{markdown:source,workspace:JSON.stringify(workspace),revision:saved.revision,updated:now})};

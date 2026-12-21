@@ -38,7 +38,7 @@ Use Wrangler with `admin-auth/wrangler.hosted.jsonc` and the existing authorized
 | 06 Articles | Verified with local or browser fixtures | Private creation and editing, Markdown preview and toolbar, word count, heading navigation, archive/restore and revision restoration. Metadata and images stay with the draft. Reviewed publication and unpublishing depend on Phase 11. Scheduling is deferred. |
 | 07 Profile and professional data | Verified with local or browser fixtures | Structured biography, skill, experience, education and certificate draft editors using existing validators. Editable identity, richer professional fields and publish adapters remain. |
 | 08 CV and contact | Verified with local or browser fixtures | Structured narrative and contact editing, channel order and visibility preview, shared CV sections and private print/PDF view. Full CV section selection and reviewed contact publishing remain. |
-| 09 Media | Verified with local or browser fixtures | Existing private PNG library only. |
+| 09 Media | Verified with local or browser fixtures | Private grid and list, image metadata, usage counts and reference-checked removal. Replacement uploads use a new asset ID. Production migration 0021 preserved the existing asset count. Public asset publication remains. |
 | 10 SEO | Verified with local or browser fixtures | Existing draft fields and preview. |
 | 11 Universal publishing | Requires configuration | Two-field CV fixture coverage. Other adapters and production acceptance pending. |
 | 12 Live deployments | Requires configuration | Public GitHub feeds have fixture coverage. Direct Cloudflare feed pending. |
@@ -58,3 +58,4 @@ Use Wrangler with `admin-auth/wrangler.hosted.jsonc` and the existing authorized
 | 05 | [`7d195e5`](https://github.com/mustafa-shah-tech/Portfolio/commit/7d195e54f4659cf81e8430e85534f94f7676c6bd) | 145 tests passed. Chromium created, previewed and reloaded a private draft. All push workflows passed. |
 | 06 | [`4b90527`](https://github.com/mustafa-shah-tech/Portfolio/commit/4b90527209a8ecfd6a5f8c270510ef9d120080a8) | 146 tests and Chromium article creation, preview, reload and revision checks passed. Production migration 0020 followed private export verification and preserved the draft count and initialized owner. |
 | 07 | [`3aef633`](https://github.com/mustafa-shah-tech/Portfolio/commit/3aef633c944baa0a407d780d8b80c6d0f987ceec) | 19 focused tests passed. Chromium saved and reloaded the profile fixture and exercised the skills, history and certificate controls. |
+| 08 | [`e46760b`](https://github.com/mustafa-shah-tech/Portfolio/commit/e46760bb8add7f2fa6a075699c9aa1835c7f94c3) | 12 focused tests passed. Chromium verified the CV print view and contact visibility controls. |
